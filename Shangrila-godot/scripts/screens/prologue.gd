@@ -97,17 +97,17 @@ func _eyes_fx() -> void:
 	tw.tween_callback(lids.queue_free)
 
 
+## The spirit takes hold: a cutscene (the wisp from the stone into the host, and the host's first
+## glimpse of the spirit's memory). The dialogue waits for it.
 func _touch_fx() -> void:
-	var flash := ColorRect.new()
-	flash.color = Color(1, 0.9, 0.6, 0)
-	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(flash)
-	Ui.place(flash, Rect2(0, 0, 640, 480))
-	var tw := create_tween()
-	tw.tween_property(flash, "color:a", 0.85, 0.35)
-	tw.tween_property(flash, "color:a", 0.0, 1.0)
-	tw.tween_callback(flash.queue_free)
-	painting.glow = 1.0
+	box.set_paused(true)
+	box.prompt.text = ""   # no "Paused" hint behind the cutscene
+	var cut := CutoutScene.new()
+	cut.kind = "possess:" + host
+	cut.done.connect(func():
+		painting.glow = 1.0
+		box.set_paused(false))
+	add_child(cut)
 	box.log_line("[center][color=#%s]* * *[/color][/center]" % DialogueBox.SPIRIT.to_html(false))
 
 

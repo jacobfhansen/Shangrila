@@ -34,11 +34,11 @@ func _cutscenes_part() -> void:
 		cut.kind = k
 		Game.main.current.add_child(cut)
 		print("cutscene ", k)
-		var shot := false
+		var shots := [[0.3, "a"], [0.7, "b"]]   # two moments of each (the shot itself takes about 0.4 s)
 		while is_instance_valid(cut):
-			if not shot and cut.t >= CutoutScene.LENGTH * 0.4:
-				shot = true
-				await _shot("cut_" + k)
+			if not shots.is_empty() and cut.t >= cut.length * shots[0][0]:
+				var sh: Array = shots.pop_front()
+				await _shot("cut_%s_%s" % [k.replace(":", "_"), sh[1]])
 			await get_tree().process_frame
 		name_l.queue_free()
 		await get_tree().create_timer(0.8).timeout

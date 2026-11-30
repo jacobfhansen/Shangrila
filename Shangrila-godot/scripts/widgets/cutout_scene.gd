@@ -4,16 +4,20 @@ extends Control
 ## figure that jerks along on its stick. Played from a scene by the effect "cutout:KIND" (the
 ## dialogue pauses until it is over); a click or a key skips it. Emits `done`.
 ## Kinds: "fishman" (Grell's warehouse: the thing rises from behind the barrels, runs for the
-## broken grating and drops into it, with a splash).
+## broken grating and drops into it, with a splash); "possess:KEY" (the prologue: the spirit leaves
+## the shrine stone as a wisp of light and takes hold of one of the Harrow Company, and for a
+## moment the host sees the spirit's memory, drawn in gold ink: a hall of light, a crowd bowing).
+## The spirit's memories have a style of their own: faded gold ink drawing itself on dark parchment.
 
 signal done
 
 ## Every cutscene there is (the cutscenes tour plays them all: tools/cutscenes.sh).
-const KINDS := ["fishman"]
+const KINDS := ["possess:joss", "possess:maera", "possess:ommuk", "possess:ithrae", "possess:tikkat", "fishman"]
 const PANEL := Rect2(100, 40, 440, 300)
-const LENGTH := 4.6
+const LENGTHS := {"fishman": 4.6, "possess": 6.4}
 
 var kind := "fishman"
+var length := 4.6
 var t := 0.0
 var stage: _Stage
 var _over := false
@@ -33,7 +37,11 @@ func _ready() -> void:
 		fr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(fr)
 		Ui.place(fr, PANEL.grow(g[0]))
+	var parts := kind.split(":")
+	length = LENGTHS.get(parts[0], 4.6)
 	stage = _Stage.new()
+	stage.kind = parts[0]
+	stage.who = parts[1] if parts.size() > 1 else "joss"
 	stage.clip_contents = true   # the lantern's glow stays inside the theatre
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(stage)
@@ -43,10 +51,10 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	t += delta
-	modulate.a = clampf(minf(t / 0.3, (LENGTH - t) / 0.4), 0.0, 1.0)
+	modulate.a = clampf(minf(t / 0.3, (length - t) / 0.4), 0.0, 1.0)
 	stage.t = t
 	stage.queue_redraw()
-	if t >= LENGTH:
+	if t >= length:
 		_finish()
 
 
@@ -74,9 +82,18 @@ func _finish() -> void:
 class _Stage:
 	extends Control
 	const INK := Color(0.04, 0.06, 0.06)
+	const GOLD_INK := Color(0.86, 0.7, 0.36)
 	var t := 0.0
+	var kind := "fishman"
+	var who := "joss"
 
 	func _draw() -> void:
+		if kind == "possess":
+			_possess()
+		else:
+			_fishman_scene()
+
+	func _fishman_scene() -> void:
 		var W := size.x
 		var H := size.y
 		var flicker := 0.9 + 0.1 * sin(t * 23.0) * sin(t * 7.0)
@@ -213,3 +230,210 @@ class _Stage:
 			if pass_ == 1:
 				draw_circle(Vector2(hx + 7 * dir, -113), 2.4, Color(0.75, 0.9, 0.8, 0.95))   # a dead, pale eye
 		draw_set_transform_matrix(Transform2D())
+
+
+	# ------------------------------------------------------------ the spirit takes hold
+
+	## The camp at dawn, in card; the wisp from the stone into the chosen one; their memory in gold
+	## ink; back to the camp, the host faintly lit from inside.
+	func _possess() -> void:
+		var W := size.x
+		var H := size.y
+		var mem := smoothstep(2.9, 3.3, t) * (1.0 - smoothstep(5.2, 5.6, t))   # how far into the memory
+		if mem < 1.0:
+			_camp(W, H)
+		if mem > 0.0:
+			_memory(W, H, mem)
+		for i in 23:
+			draw_rect(Rect2(i * 20.0, 0, 20, 3 + (i * 7) % 4), Color("#1a120a"))
+			draw_rect(Rect2(i * 20.0, H - 3 - (i * 5) % 4, 20, 8), Color("#1a120a"))
+
+	const ORDER := ["joss", "maera", "ommuk", "ithrae", "tikkat"]
+	const SPOTS := [Vector2(196, 246), Vector2(254, 240), Vector2(318, 248), Vector2(372, 238), Vector2(414, 250)]
+
+	func _camp(W: float, H: float) -> void:
+		# Dawn: strips of card from pale gold at the horizon to grey-blue above.
+		var bands := [Color("#3a4456"), Color("#4e566a"), Color("#6a6a74"), Color("#9a8a74"), Color("#c8a874")]
+		for i in bands.size():
+			draw_rect(Rect2(0, i * 34, W, 36), bands[i])
+		draw_circle(Vector2(330, 172), 26, Color("#e8c890"))   # the sun, just up
+		# Hills and a line of trees, two layers of card.
+		_card(PackedVector2Array([Vector2(0, 170), Vector2(90, 150), Vector2(200, 166), Vector2(320, 146), Vector2(440, 162), Vector2(440, 200), Vector2(0, 200)]), Color("#3e4a3c"))
+		var trees := PackedVector2Array([Vector2(0, 200)])
+		for i in 23:
+			trees.append(Vector2(i * 20.0, 180 - (i * 13) % 17))
+			trees.append(Vector2(i * 20.0 + 10, 160 - (i * 29) % 23))
+		trees.append(Vector2(440, 200))
+		_card(trees, Color("#263024"))
+		# The clearing.
+		_card(PackedVector2Array([Vector2(0, 196), Vector2(440, 192), Vector2(440, 300), Vector2(0, 300)]), Color("#3a3426"))
+		# The shrine: a stone figure with a crown, in brambles half hacked away.
+		var sh := Vector2(96, 236)
+		_card(PackedVector2Array([sh + Vector2(-30, 0), sh + Vector2(-26, -14), sh + Vector2(26, -14), sh + Vector2(30, 0)]), Color("#6a6a64"))
+		_card(PackedVector2Array([sh + Vector2(-16, -14), sh + Vector2(-18, -70), sh + Vector2(18, -70), sh + Vector2(16, -14)]), Color("#7a7a72"))
+		draw_colored_polygon(_ellipse(sh + Vector2(0, -82), 13, 14), Color("#7a7a72"))
+		draw_colored_polygon(PackedVector2Array([sh + Vector2(-12, -92), sh + Vector2(-10, -104), sh + Vector2(-5, -96), sh + Vector2(0, -106),
+			sh + Vector2(5, -96), sh + Vector2(10, -104), sh + Vector2(12, -92)]), Color("#7a7a72"))   # the crown
+		var stone_glow := (1.0 - smoothstep(1.0, 2.2, t)) * (0.5 + 0.5 * sin(t * 6.0))
+		if t < 2.2:
+			draw_circle(sh + Vector2(0, -60), 30, Color(1.0, 0.85, 0.5, 0.12 * stone_glow))
+		for k in 9:   # brambles: curling canes, half hacked away
+			var bx := sh.x - 60 + k * 15 + (k % 2) * 5
+			var r := 9.0 + (k * 7) % 8
+			draw_arc(Vector2(bx, 240 - r), r, PI * 0.5, PI * (1.6 + (k % 3) * 0.3), 10, Color("#1e2618"), 3.0)
+			draw_arc(Vector2(bx + r * 0.8, 236 - r * 1.8), r * 0.6, PI * (0.2 + (k % 2) * 0.5), PI * 1.5, 8, Color("#1e2618"), 2.5)
+		# The campfire, its smoke, flames of card that flicker.
+		var fire := Vector2(286, 262)
+		for k in 3:
+			var ph := t * 9.0 + k * 2.1
+			draw_colored_polygon(PackedVector2Array([fire + Vector2(-9 + k * 6, 0), fire + Vector2(-3 + k * 6 + sin(ph) * 3, -16 - 6 * absf(sin(ph * 1.3))), fire + Vector2(3 + k * 6, 0)]),
+				[Color("#e07a2a"), Color("#f0b040"), Color("#d05a20")][k])
+		for k in 5:
+			var sm := fmod(t * 0.35 + k * 0.2, 1.0)
+			draw_circle(fire + Vector2(6 + sin(sm * 6.0 + k) * 8, -24 - sm * 110), 5 + sm * 12, Color(0.75, 0.75, 0.75, 0.25 * (1.0 - sm)))
+		# The company: five silhouettes. The chosen one jolts when the wisp reaches them, then glows.
+		var hit := 2.0
+		var chosen := ORDER.find(who)
+		for i in ORDER.size():
+			var at: Vector2 = SPOTS[i]
+			var jolt := 0.0
+			if i == chosen and t > hit and t < hit + 0.5:
+				jolt = sin((t - hit) * 40.0) * 3.0 * (1.0 - (t - hit) / 0.5)
+			var lit := smoothstep(hit, hit + 0.3, t) if i == chosen else 0.0
+			if lit > 0.0:
+				draw_circle(at + Vector2(0, -46), 40 + 4 * sin(t * 5.0), Color(1.0, 0.85, 0.5, 0.18 * lit))
+			_member(ORDER[i], at + Vector2(jolt, 0), Color("#14120e").lerp(Color("#5a4422"), lit * 0.5))
+		# The wisp: motes of light curling out of the stone and into the chosen one's head.
+		if t > 0.6 and t < hit + 0.3:
+			var from := sh + Vector2(0, -70)
+			var to: Vector2 = SPOTS[chosen] + Vector2(0, _head_y(who))
+			for m in 14:
+				var k := clampf((t - 0.6) / (hit - 0.6) - m * 0.035, 0.0, 1.0)
+				if k <= 0.0 or (t > hit and m < int((t - hit) / 0.3 * 14.0)):
+					continue
+				var p := from.lerp(to, k) + Vector2(sin(k * PI * 3.0 + m) * 10.0, -sin(k * PI) * 60.0)
+				draw_circle(p, 4.0 - m * 0.22, Color(1.0, 0.92, 0.7, 0.9 - m * 0.05))
+		if t > hit and t < hit + 0.6:   # the touch: a ring of light
+			var r := (t - hit) / 0.6
+			draw_arc(SPOTS[chosen] + Vector2(0, _head_y(who)), 6 + r * 50, 0, TAU, 28, Color(1.0, 0.9, 0.6, 1.0 - r), 3.0)
+
+	func _head_y(key: String) -> float:
+		return {"joss": -84.0, "maera": -82.0, "ommuk": -60.0, "ithrae": -96.0, "tikkat": -52.0}.get(key, -80.0)
+
+	## One of the Harrow Company in silhouette, feet at `at`.
+	func _member(key: String, at: Vector2, col: Color) -> void:
+		var sway := sin(t * 2.0 + at.x) * 1.2
+		draw_set_transform(at, 0, Vector2.ONE)
+		match key:
+			"joss":   # broad, a sword at his hip
+				draw_polyline(PackedVector2Array([Vector2(-7, -40), Vector2(-9, 0)]), col, 7.0)
+				draw_polyline(PackedVector2Array([Vector2(7, -40), Vector2(9, 0)]), col, 7.0)
+				draw_colored_polygon(PackedVector2Array([Vector2(-12, -38), Vector2(-17, -70), Vector2(17, -70), Vector2(12, -38)]), col)
+				draw_circle(Vector2(0, -80), 10, col)
+				draw_polyline(PackedVector2Array([Vector2(-16, -68), Vector2(-22, -44)]), col, 6.0)
+				draw_polyline(PackedVector2Array([Vector2(16, -68), Vector2(21, -44)]), col, 6.0)
+				draw_line(Vector2(12, -40), Vector2(24, -8), col, 3.0)
+			"maera":   # hooded, a bow across her back
+				draw_polyline(PackedVector2Array([Vector2(-5, -38), Vector2(-7, 0)]), col, 6.0)
+				draw_polyline(PackedVector2Array([Vector2(5, -38), Vector2(7, 0)]), col, 6.0)
+				draw_colored_polygon(PackedVector2Array([Vector2(-10, -36), Vector2(-13, -66), Vector2(13, -66), Vector2(10, -36)]), col)
+				draw_colored_polygon(PackedVector2Array([Vector2(-11, -66), Vector2(0, -94), Vector2(11, -66)]), col)
+				draw_arc(Vector2(-4, -60), 26, -1.2, 1.2, 12, col, 2.5)
+				draw_polyline(PackedVector2Array([Vector2(13, -64), Vector2(20, -42 + sway)]), col, 5.0)
+			"ommuk":   # a Thuug: wide and low, the shell's dome on his back, his head pushed forward
+				draw_polyline(PackedVector2Array([Vector2(-10, -24), Vector2(-12, 0)]), col, 9.0)
+				draw_polyline(PackedVector2Array([Vector2(10, -24), Vector2(12, 0)]), col, 9.0)
+				draw_colored_polygon(_ellipse(Vector2(-2, -38), 24, 20), col)
+				draw_colored_polygon(_ellipse(Vector2(-8, -44), 22, 18, 16, -0.3), col)
+				draw_circle(Vector2(16, -56), 9, col)
+				draw_polyline(PackedVector2Array([Vector2(14, -42), Vector2(26, -30 + sway)]), col, 7.0)
+			"ithrae":   # an Aeldroe: tall and slender, a long robe, long hair
+				draw_colored_polygon(PackedVector2Array([Vector2(-14, 0), Vector2(-8, -78), Vector2(8, -78), Vector2(14, 0)]), col)
+				draw_circle(Vector2(0, -90), 9, col)
+				draw_colored_polygon(PackedVector2Array([Vector2(-8, -96), Vector2(-12, -60), Vector2(-4, -70)]), col)
+				draw_polyline(PackedVector2Array([Vector2(-8, -74), Vector2(-26, -64), Vector2(-40, -62)]), col, 4.0)   # her hand toward the stone
+				draw_polyline(PackedVector2Array([Vector2(8, -74), Vector2(13, -46)]), col, 4.0)
+			"tikkat":   # a Nisk: small, big round ears, a tail
+				draw_polyline(PackedVector2Array([Vector2(-4, -22), Vector2(-6, 0)]), col, 5.0)
+				draw_polyline(PackedVector2Array([Vector2(4, -22), Vector2(6, 0)]), col, 5.0)
+				draw_colored_polygon(_ellipse(Vector2(0, -32), 9, 14), col)
+				draw_circle(Vector2(1, -50), 8, col)
+				draw_circle(Vector2(-7, -58), 6, col)
+				draw_circle(Vector2(9, -58), 6, col)
+				draw_colored_polygon(PackedVector2Array([Vector2(6, -50), Vector2(16, -47), Vector2(6, -45)]), col)
+				draw_polyline(PackedVector2Array([Vector2(-6, -22), Vector2(-20, -16), Vector2(-26, -26 + sway * 2.0)]), col, 3.0)
+		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+
+	## The spirit's memory, in faded gold ink on dark parchment, the lines drawing themselves: a hall
+	## of pillars, a figure crowned on a high seat with light around it, a crowd bowing low.
+	func _memory(W: float, H: float, a: float) -> void:
+		draw_rect(Rect2(0, 0, W, H), Color(0.09, 0.07, 0.05, a))
+		for k in 6:   # the parchment's stains
+			draw_circle(Vector2(40 + k * 73 % 400, 50 + k * 97 % 220), 30 + k * 7, Color(0.16, 0.12, 0.07, 0.35 * a))
+		var mt := t - 3.0   # memory time
+		var ink := Color(GOLD_INK, a * (0.85 + 0.15 * sin(t * 3.0)))
+		# The floor, the pillars and their arches.
+		_ink(PackedVector2Array([Vector2(20, 250), Vector2(420, 250)]), mt / 0.4, ink)
+		for i in 6:
+			var px := 50 + i * 68
+			_ink(PackedVector2Array([Vector2(px, 250), Vector2(px, 70)]), (mt - 0.1 - i * 0.05) / 0.4, ink)
+			_ink(PackedVector2Array([Vector2(px - 8, 70), Vector2(px + 8, 70)]), (mt - 0.4) / 0.2, ink)
+			if i < 5:
+				var arc := PackedVector2Array()
+				for k in 9:
+					var an := PI + k * PI / 8.0
+					arc.append(Vector2(px + 34 + cos(an) * 34, 70 + sin(an) * 30))
+				_ink(arc, (mt - 0.5 - i * 0.05) / 0.4, ink)
+		# The high seat, and the crowned one on it, light around him.
+		var c := Vector2(220, 150)
+		_ink(PackedVector2Array([c + Vector2(-26, 50), c + Vector2(-26, -10), c + Vector2(26, -10), c + Vector2(26, 50)]), (mt - 0.6) / 0.4, ink)
+		_ink(PackedVector2Array([c + Vector2(-14, 46), c + Vector2(-10, 4), c + Vector2(10, 4), c + Vector2(14, 46)]), (mt - 0.8) / 0.3, ink)
+		var head := PackedVector2Array()
+		for k in 13:
+			head.append(c + Vector2(cos(k * TAU / 12.0) * 8, -6 + sin(k * TAU / 12.0) * 8))
+		_ink(head, (mt - 0.9) / 0.25, ink)
+		_ink(PackedVector2Array([c + Vector2(-8, -14), c + Vector2(-7, -22), c + Vector2(-3, -16), c + Vector2(0, -24), c + Vector2(3, -16),
+			c + Vector2(7, -22), c + Vector2(8, -14)]), (mt - 1.0) / 0.25, ink)
+		if mt > 1.1:
+			for k in 12:
+				var an := -PI / 2 + (k - 5.5) * 0.24
+				var r0 := 18.0
+				var r1 := 18.0 + minf(mt - 1.1, 0.6) / 0.6 * (30 + k % 3 * 8)
+				draw_line(c + Vector2(0, -6) + Vector2(cos(an), sin(an)) * r0, c + Vector2(0, -6) + Vector2(cos(an), sin(an)) * r1, Color(ink, ink.a * 0.7), 1.5)
+		# The crowd, two rows kneeling in robes, bowing low toward the seat as they are drawn.
+		for row in 2:
+			for i in 6:
+				var f := Vector2(84 + i * 56 + row * 28, 234 + row * 14)
+				if absf(f.x - c.x) < 30:
+					continue
+				var k := clampf((mt - 0.9 - row * 0.2 - absf(i - 2.5) * 0.08) / 0.5, 0.0, 1.0)
+				if k <= 0.0:
+					continue
+				var dir := 1.0 if f.x < c.x else -1.0
+				var bow := smoothstep(0.2, 1.0, k)
+				var back := f + Vector2(-dir * 10, 0)
+				var shoulder := (f + Vector2(-dir * 2, -22)).lerp(f + Vector2(dir * 4, -14), bow)
+				var nod := (f + Vector2(-dir * 1, -30)).lerp(f + Vector2(dir * 13, -8), bow)
+				_ink(PackedVector2Array([back, back.lerp(shoulder, 0.5) + Vector2(-dir * 4, -3), shoulder, f + Vector2(dir * 9, 0), back]), k * 1.4, ink)
+				if k > 0.7:
+					draw_arc(nod, 4.5, 0, TAU, 10, ink, 1.5)
+
+	## A line of ink drawn as far as `prog` (0 to 1) along it.
+	func _ink(pts: PackedVector2Array, prog: float, col: Color) -> void:
+		prog = clampf(prog, 0.0, 1.0)
+		if prog <= 0.0 or pts.size() < 2:
+			return
+		var total := 0.0
+		for i in pts.size() - 1:
+			total += pts[i].distance_to(pts[i + 1])
+		var left := total * prog
+		var out := PackedVector2Array([pts[0]])
+		for i in pts.size() - 1:
+			var d := pts[i].distance_to(pts[i + 1])
+			if left >= d:
+				out.append(pts[i + 1])
+				left -= d
+			else:
+				out.append(pts[i].lerp(pts[i + 1], left / d))
+				break
+		draw_polyline(out, col, 2.0, true)

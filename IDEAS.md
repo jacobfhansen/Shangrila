@@ -1573,8 +1573,15 @@ attention and says "something new is happening, or being introduced, here".
   - new mechanics: the first fight; the company splitting up; gaining Insight (the spirit's
     sight opening on the party, their natures showing); later, free travel.
 - **Built:** "fishman" (the thing in the warehouse), `scripts/widgets/cutout_scene.gd`, played
-  by the scene effect "cutout:KIND".
-- **Open:** which candidates to do first.
+  by the scene effect "cutout:KIND"; and **"possess"** (Jacob's pick, replacing the prologue's
+  flash of light when the spirit takes hold of its host; the eyes opening stay as they are): the
+  camp at dawn in card, the five of the Harrow Company as silhouettes shaped by race, a wisp of
+  light curling out of the crowned stone into the chosen one, who jolts and glows; then the first
+  memory in the memory style, gold ink drawing itself on dark parchment: a hall of pillars and
+  arches, a crowned figure on a high seat with light around him, two rows of a crowd kneeling and
+  bowing low; then back. The line after it is shortened.
+- **Not built yet:** watching again from the quest log.
+- **Open:** which candidates to do next.
 
 ### The story onward: Aubermont in the north, then the Aeldroe valley (agreed, not built)
 With two remnants merged, the game opens up beyond Lehan's corner of the map. Lehan is a small

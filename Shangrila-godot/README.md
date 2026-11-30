@@ -389,6 +389,10 @@ in the new diggings, and the jailers' oath-bound dead in the sealed galleries. P
   the Warehouse". With his key the party sees it, tall and scaled, go down a broken grating into
   the old sewers, in a short paper-cutout animation (a toy theatre of flat card; a click skips
   it). The sewers come next.
+- **Cutscenes:** short animations at important moments (`CutoutScene`), the present as a paper
+  theatre and the spirit's memories in gold ink on dark parchment. The spirit taking hold of its
+  host in the prologue (a wisp of light from the stone, then a glimpse of the hall where a crowd
+  bows to it) and the thing in Grell's warehouse. `tools/cutscenes.sh` plays them all in turn.
 - **Days, rest and checkpoints:** the game counts days (travel, each night's Sleep, a night at
   the inn). At the inn, *Dismiss* on a badly wounded companion leaves them to rest for 2 days at
   3 silver a day; mustering them sooner gets "Not yet. One more day.", and they heal while the

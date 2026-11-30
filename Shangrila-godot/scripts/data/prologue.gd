@@ -6,7 +6,7 @@ extends RefCounted
 ##   {"n": text}                          narration
 ##   {"s": who, "t": text, "a": aside}    speech ("a" is an optional stage direction)
 ##   {"i": text}                          inner experience (the spirit's touch, the host's thoughts)
-##   {"fx": "touch"}                      the spirit's first touch (a flash of light)
+##   {"fx": "touch"}                      the spirit's first touch (a cutscene: CutoutScene "possess")
 
 ## The Harrow Company. `look` drives RacePortrait; `abilities` are their starting values
 ## (race bonus included, see IDEAS.md).
@@ -82,7 +82,7 @@ const INTRO := [
 const TOUCH := [
 	{"fx": "touch"},
 	{"i": "Something stirs behind your eyes. A pressure, like a hand laid gently on the inside of your skull."},
-	{"i": "For one heartbeat you see a hall full of light, and a crowd bowing low, to you. Then it is gone, and the mist is back."},
+	{"i": "A hall full of light, a crowd bowing low, to you. Then it is gone, and the mist is back."},
 ]
 
 ## How the host choice describes each of them, from the spirit's point of view.

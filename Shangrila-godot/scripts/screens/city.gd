@@ -299,6 +299,7 @@ func _dialog(title: String, lines: Array, quest := "aubermont") -> void:
 	box.effect.connect(func(fx: String):
 		if fx.begins_with("cutout:"):   # a paper-cutout animation; the scene waits for it
 			box.set_paused(true)
+			box.prompt.text = ""   # no "Paused" hint behind the cutscene
 			var cut := CutoutScene.new()
 			cut.kind = fx.substr(7)
 			cut.done.connect(func(): box.set_paused(false))
