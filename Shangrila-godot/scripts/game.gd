@@ -516,9 +516,12 @@ func _estimate_xp_total(c: Dictionary) -> int:
 
 
 ## Story experience: everyone in the party gets `fraction` of a raise.
-## Which inn the party is at, or would be: "aubermont" (the Lamplighter) there, otherwise "lehan".
+## Which inn the party is at, or would be: in Aubermont "docks" (the Gull and Anchor) from the
+## docks, otherwise "aubermont" (the Lamplighter); elsewhere "lehan".
 func inn_here() -> String:
-	return "aubermont" if location == "aubermont" else "lehan"
+	if location == "aubermont":
+		return "docks" if story.get("aub_district", "") == "docks" else "aubermont"
+	return "lehan"
 
 
 ## The followers waiting at this inn. Each inn keeps its own: those left in another town are out
@@ -793,6 +796,7 @@ func party_defeated(wounding := true) -> String:
 		return "village"
 	if cp.get("kind", "") == "city":
 		location = "aubermont"
+		story["aub_district"] = "docks" if cp.get("inn", "") == "docks" else "gate"
 		return "inn"
 	location = "lehan"
 	return "inn"
@@ -806,7 +810,7 @@ func checkpoint_name() -> String:
 	if cp.get("kind", "") == "village":
 		return "in the guest hut at Oggal"
 	if cp.get("kind", "") == "city":
-		return "at the Lamplighter in Aubermont"
+		return "at the Gull and Anchor on Aubermont's docks" if cp.get("inn", "") == "docks" else "at the Lamplighter in Aubermont"
 	return "at the inn in %s" % city.name
 
 
@@ -818,7 +822,7 @@ func reach_checkpoint(screen: String) -> bool:
 	elif screen == "village":
 		story["checkpoint"] = {"kind": "village"}
 	elif screen == "city":
-		story["checkpoint"] = {"kind": "city"}
+		story["checkpoint"] = {"kind": "city", "inn": inn_here()}
 	else:
 		story["checkpoint"] = {"kind": "inn"}
 	return save_game(screen, "auto")

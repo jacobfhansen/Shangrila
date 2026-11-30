@@ -1610,7 +1610,7 @@ the chapter where the truth about the spirit gets darker, a hidden Aeldroe city.
 
 **Build order (proposed):** 1. the trail north and the world map (the city appears, the road
 north) (built); 2. the first district (gate and market) (built); 3. the old town and the library (Aldric) (built); 4.
-the hill and the sect's house (built); 5. the Docks and Below (the smugglers); 6. the heist and the third remnant.
+the hill and the sect's house (built); 5. the Docks (built) and Below (the smugglers); 6. the heist and the third remnant.
 
 **The Docks** (agreed, not built; Jacob's idea: Aubermont lies at the mouth of the Aube, by the
 sea, so it needs a harbour)
@@ -1739,6 +1739,34 @@ sea, so it needs a harbour)
   seats some of the Lions' feast guests and invites the party to come back if they find something
   rotten (`aub_invite=offered`: the invitation route).
 - **A watchman** on the avenue (Nisk watched; rats in the drains).
+
+**As built (step 5, part 1: the Docks)**
+- **The docks** (`AubermontStreets.DISTRICTS.docks`): down steps from the river gate (K on its
+  map). A quay with the Gull and Anchor and Grell's warehouse (tarred timber, lanterns at its
+  chained door), two piers (`=`) out over the harbour (`~`; rows from `sea_row` on are sea, also
+  past the map), the Patient Gull moored at one and the black Morvane ship, the Vigil, at the
+  other. Past the map: the open sea (a water plane with a slow swell), the city going on along
+  the shore, a breakwater with a lighthouse, gulls wheeling. Thinner mist than up in the city.
+- **The Gull and Anchor:** a third inn (`Game.inn_here()` is "docks" when the party is on the
+  docks), its own followers, 1 silver a head a night, an interior with a porthole, a net and an
+  anchor. Its checkpoint wakes the party there.
+- **Wat Finney**, dockhand: the Vigil came in five nights ago, unloaded in the dark by its own crew
+  and grey men; long crates, heavy and cold right through. They go up to House Morvane the night
+  before Founders' Night by the cart road, carried by porters hired off the quay (`aub_crates`).
+- **The black ship:** sign on with the mate as porters (Talk; Hard if Aldric told the house about
+  the party, and then the mate knows your faces; no Nisk on his pier) (`aub_porters=signed`), or
+  watch them work (Perception): a crate splits and holds a shrine stone like the roadside shrine's
+  (`aub_ship=seen`). The house is pulling down the old shrines and bringing them home.
+- **The Patient Gull:** a sailor saw the Vigil come from the marsh coast, digging there for two days.
+- **Old Henne** at the pier's end: the Tidefolk of the mudflats, drowned in one night "when the old
+  king was angry"; some say they hid in the drains (the first hint about the fishmen, and the
+  spirit doesn't want to remember). Sasska's people come and go under the wharves at low tide
+  (`aub_henne`).
+- **Grell Hobbe and the warehouse:** a new quest, "The Thing in the Warehouse" (`aub_thing`):
+  something eats his salt fish at night and bit a man; thirty silver to kill it or drive it off.
+  With his key, the party sees a tall scaled shape go down the broken sewer grating
+  (`aub_thing=trail`). Part 2, the fishmen's sewer dungeon, follows it down.
+- Wick now mentions the docks.
 
 **Open questions**
 - The sect family's name (the dead servant's crest: a tower and a key).

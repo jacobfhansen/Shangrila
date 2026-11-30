@@ -12,8 +12,12 @@ extends RefCounted
 ##   F  the Founders' statue and fountain          L  a lamp post
 ##   s  a stall          B  barrels
 ##   1-9  people (AubermontData.PEOPLE)
+##   K  the steps down to the docks (east)
 ## The old town: A the arch back to the river gate, Y the Great Library (y its front), T the Temple
 ## of the Hours (u its front), + a headstone, w a dead yew, W a well.
+## The docks: R the steps back up to the river gate, N the Gull and Anchor (a sailors' tavern),
+## x a warehouse (X its chained door), = pier planks, ~ the harbour, P a moored ship and Z the black
+## Morvane ship (p the rest of a hull), c crates. Rows from `sea_row` down are the sea, out past the map.
 ## Houses, doors and props block the way; walking into a door or a person uses it.
 
 const DISTRICTS := {
@@ -30,19 +34,20 @@ const DISTRICTS := {
 		"######B......B.#######",
 		"##########.###########",
 		"##########.###########",
-		"#######....###########",
+		"#######.......K#######",
 		"#######.##############",
 		"#######.##############",
 		"#######.##############",
 		"#######G##############",
 		"######################",
-	], "exits": {"G": "gate", "I": "inn", "S": "shop", "O": "oldtown", "H": "hill"},
+	], "exits": {"G": "gate", "I": "inn", "S": "shop", "O": "oldtown", "H": "hill", "K": "docks"},
 	"entrances": {
 		"gate": {"cell": Vector2i(7, 15), "dir": 2},
 		"inn": {"cell": Vector2i(19, 6), "dir": 1},
 		"shop": {"cell": Vector2i(14, 8), "dir": 1},
 		"oldtown": {"cell": Vector2i(1, 6), "dir": 3},
 		"hill": {"cell": Vector2i(10, 2), "dir": 0},
+		"docks": {"cell": Vector2i(13, 12), "dir": 1},
 	}},
 	# The old town, west through the arch: the Great Library on its forecourt, a little square with
 	# a well, the Temple of the Hours and its graveyard, and an alley that goes nowhere.
@@ -96,22 +101,51 @@ const DISTRICTS := {
 		"servants": {"cell": Vector2i(16, 2), "dir": 3},
 		"lion": {"cell": Vector2i(5, 6), "dir": 2},
 	}},
+	# The docks, down the steps from the river gate: a quay along the harbour, the sailors' tavern
+	# and a chained warehouse on it, two piers out into the water with a ship at each, and the open
+	# sea beyond, to the south.
+	"docks": {"name": "the Docks", "sea_row": 7, "map": [
+		"######################",
+		"#########R############",
+		"#########.############",
+		"#########.############",
+		"###N#####.##xxXxxx####",
+		"#.......L.d....L.....#",
+		"#B...........f.....cB#",
+		"~~~~~=~~~~~~~~~=~~~~~~",
+		"~~~~~=p~~~~~~~p=~~~~~~",
+		"~~~~~=Z~~~~~~~P=~~~~~~",
+		"~~~~~=p~~~~~~~p=~~~~~~",
+		"~~~~~=~~~~~~~~~=~~~~~~",
+		"~~~~~=~~~~~~~~~k~~~~~~",
+		"~~~~~~~~~~~~~~~~~~~~~~",
+		"~~~~~~~~~~~~~~~~~~~~~~",
+	], "exits": {"R": "up", "N": "tavern", "X": "warehouse"},
+	"entrances": {
+		"up": {"cell": Vector2i(9, 2), "dir": 0},
+		"tavern": {"cell": Vector2i(3, 5), "dir": 0},
+		"warehouse": {"cell": Vector2i(14, 5), "dir": 0},
+		"ship": {"cell": Vector2i(5, 9), "dir": 1},
+	}},
 }
+## The harbour: water, and the ships moored in it. No floor, no way through.
+const SEA := "~pPZ"
 ## Grand fronts: flat, tall stone, no jutting storeys (the library, the temple, the great houses).
-const FLAT := "yYuTmMVqQjJ"
+const FLAT := "yYuTmMVqQjJxX"
 const FLAT_TEX := {"y": ["aub_library", "aub_library_up"], "Y": ["aub_library_door", "aub_library_up"],
 	"u": ["aub_temple", "aub_temple_up"], "T": ["aub_temple_door", "aub_temple_up"],
 	"m": ["aub_morvane_wall", "aub_morvane_up"], "M": ["aub_morvane_gate", "aub_morvane_up"],
 	"V": ["aub_servants_gate", "aub_morvane_up"], "q": ["aub_noble", "aub_noble_up"],
-	"Q": ["aub_noble_gate", "aub_noble_up"], "j": ["aub_noble", "aub_noble_up"], "J": ["aub_lion_gate", "aub_noble_up"]}
+	"Q": ["aub_noble_gate", "aub_noble_up"], "j": ["aub_noble", "aub_noble_up"], "J": ["aub_lion_gate", "aub_noble_up"],
+	"x": ["aub_warehouse", "aub_warehouse_up"], "X": ["aub_warehouse_door", "aub_warehouse_up"]}
 ## How many storeys a grand front stands (the rest: 4).
-const FLAT_STOREYS := {"m": 5, "M": 5, "V": 5}
+const FLAT_STOREYS := {"m": 5, "M": 5, "V": 5, "x": 3, "X": 3}
 const CELL := DungeonView.CELL
 const GROUND := 2.3      # the stone ground floor
 const UPPER := 1.9       # each storey above it
 const JUT := 0.26        # how much further out each storey sits than the one below...
 const MAX_JUT := 0.78    # ... up to this, so across a narrow street the eaves nearly meet
-const BUILDING := "#IGSOHAYyTumMVqQjJ"
+const BUILDING := "#IGSOHAYyTumMVqQjJKRNxX"
 
 var district := "gate"
 var map: Array = DISTRICTS.gate.map
@@ -131,6 +165,8 @@ func set_district(key: String) -> void:
 
 
 func _char(cell: Vector2i) -> String:
+	if cell.y >= DISTRICTS[district].get("sea_row", 999) and (cell.y >= map.size() or cell.x < 0 or cell.x >= map[0].length()):
+		return "~"   # the sea goes on past the map
 	if cell.y < 0 or cell.y >= map.size() or cell.x < 0 or cell.x >= map[cell.y].length():
 		return "#"
 	return map[cell.y][cell.x]
@@ -148,7 +184,7 @@ func size() -> Vector2i:
 
 
 func is_open(cell: Vector2i) -> bool:
-	return _char(cell) == "." or _gone(_char(cell))
+	return _char(cell) in [".", "="] or _gone(_char(cell))
 
 
 func can_move(from: Vector2i, dir: int) -> bool:
@@ -164,8 +200,12 @@ func _gone(ch: String) -> bool:
 ## / {"kind": "wall"} / {} for open cobbles.
 func thing_at(cell: Vector2i) -> Dictionary:
 	var ch := _char(cell)
-	if ch == "." or _gone(ch):
+	if ch in [".", "="] or _gone(ch):
 		return {}
+	if ch == "~":
+		return {"kind": "water"}
+	if ch == "p" and (_char(cell + Vector2i(0, 1)) == "Z" or _char(cell + Vector2i(0, -1)) == "Z"):
+		return {"kind": "prop", "what": "black_ship"}
 	if exits.has(ch):
 		return {"kind": "exit", "to": exits[ch]}
 	if AubermontData.PEOPLE.has(ch):
@@ -175,7 +215,7 @@ func thing_at(cell: Vector2i) -> Dictionary:
 	if FLAT.contains(ch):
 		return {"kind": "wall"}
 	return {"kind": "prop", "what": {"F": "founders", "L": "lamp", "s": "stall", "B": "barrels", "+": "grave",
-		"w": "yew", "W": "well", "D": "drain"}.get(ch, "")}
+		"w": "yew", "W": "well", "D": "drain", "c": "crates", "P": "ship", "p": "ship", "Z": "black_ship"}.get(ch, "")}
 
 
 func ahead() -> Vector2i:
@@ -219,7 +259,7 @@ func build(root: Node3D, cam: Camera3D) -> void:
 	env.ambient_light_energy = 0.7
 	env.fog_enabled = true   # the smoke of ten thousand chimneys
 	env.fog_light_color = Color(0.3, 0.32, 0.35)
-	env.fog_density = 0.035
+	env.fog_density = 0.024 if DISTRICTS[district].has("sea_row") else 0.035   # sea mist is thinner than chimney smoke
 	var we := WorldEnvironment.new()
 	we.environment = env
 	root.add_child(we)
@@ -239,10 +279,18 @@ func build(root: Node3D, cam: Camera3D) -> void:
 	for y in map.size():
 		for x in map[y].length():
 			var cell := Vector2i(x, y)
-			if BUILDING.contains(_char(cell)):
+			var here := _char(cell)
+			if BUILDING.contains(here):
 				continue
 			var c := Vector3(x * CELL, 0, y * CELL)
-			if district == "oldtown" and x >= 16 and y <= 9:
+			if SEA.contains(here):
+				_quay(by_tex, cell, c, h)   # no floor: the stone (or a pier's edge) where the water starts
+			elif here == "=":
+				_tool(by_tex, "aub_planks")
+				_quad(by_tex["aub_planks"], c, Vector3.UP, Vector3.FORWARD, h, h)
+				for corner in [Vector3(-0.9, 0, -0.9), Vector3(0.9, 0, -0.9), Vector3(-0.9, 0, 0.9), Vector3(0.9, 0, 0.9)]:
+					_cyl(root, c + corner + Vector3(0, -0.75, 0), 0.1, 1.7, _plain(Color(0.14, 0.11, 0.09)))
+			elif district == "oldtown" and x >= 16 and y <= 9:
 				_tool(by_tex, "aub_grass")
 				_quad(by_tex["aub_grass"], c, Vector3.UP, Vector3.FORWARD, h, h)   # the graveyard
 			else:
@@ -261,7 +309,8 @@ func build(root: Node3D, cam: Camera3D) -> void:
 					"G": low = "aub_gate"
 					"I": low = "aub_inn"
 					"S": low = "aub_shop"
-					"O", "A": low = "aub_arch"
+					"O", "A", "K", "R": low = "aub_arch"
+					"N": low = "aub_tavern"
 					"H": low = "aub_hill_gate"
 				var flat := FLAT.contains(ch)
 				var blind := district == "hill" and ch == "#"   # the hill's garden walls: no windows, no jutting
@@ -320,7 +369,7 @@ func build(root: Node3D, cam: Camera3D) -> void:
 						side * e, Vector3.UP, (reach + depth) / 2.0, (top + 2.6 - y_lo) / 2.0)
 				# A spire on some outside corners, and a lantern on some walls.
 				var hs := _hash(n)
-				if ch == "M":   # lanterns either side of the Morvane gate, the only light it gives
+				if ch == "M" or ch == "X":   # lanterns either side of the Morvane gate (the only light it gives), and Grell's door
 					for e3 in [-1, 1]:
 						lanterns.push_front([wall_c + side * (0.75 * e3) + out * 0.18 + Vector3(0, 2.4, 0), out])
 				if ch == "T":
@@ -336,7 +385,7 @@ func build(root: Node3D, cam: Camera3D) -> void:
 	_add(root, floors, cob)
 	for t in by_tex:
 		var m := _mat(t, Color.WHITE)
-		if t.begins_with("aub_up_") or t in ["aub_inn", "aub_library_up", "aub_temple_up", "aub_noble_up", "aub_morvane_up"]:
+		if t.begins_with("aub_up_") or t in ["aub_inn", "aub_tavern", "aub_library_up", "aub_temple_up", "aub_noble_up", "aub_morvane_up"]:
 			m.emission_enabled = true
 			m.emission = Color(1.0, 0.72, 0.4)
 			m.emission_energy_multiplier = 1.4
@@ -358,6 +407,8 @@ func build(root: Node3D, cam: Camera3D) -> void:
 		root.add_child(mi)
 	if district == "hill":
 		_morvane_tower(root)
+	if DISTRICTS[district].has("sea_row"):
+		_harbour(root)
 	var lit := 0
 	for ln in lanterns:
 		_lantern(root, ln[0], ln[1], lit < 8)
@@ -375,6 +426,9 @@ func build(root: Node3D, cam: Camera3D) -> void:
 				"w": _yew(root, at)
 				"W": _well(root, at)
 				"D": _drain(root, at)
+				"c": _crates(root, at)
+				"P": _ship(root, at, false)
+				"Z": _ship(root, at, true)
 				var ch:
 					if AubermontData.PEOPLE.has(ch) and not _gone(ch):
 						_person(root, at, AubermontData.PEOPLE[ch])
@@ -540,6 +594,190 @@ func _morvane_tower(root: Node3D) -> void:
 	glow.emission = Color(1.0, 0.45, 0.2)
 	glow.emission_energy_multiplier = 2.0
 	_box(root, at + Vector3(0, 17.5, 1.81), Vector3(0.5, 1.2, 0.05), glow)
+
+
+# ---------------------------------------------------------------- the docks
+
+## Where a sea cell meets anything else: the quay's stone face down into the water, or the edge of
+## a pier's planks.
+func _quay(by_tex: Dictionary, cell: Vector2i, c: Vector3, h: float) -> void:
+	for d in 4:
+		var ch := _char(cell + Game.DIR_VEC[d])
+		if SEA.contains(ch):
+			continue
+		var dv := Vector3(Game.DIR_VEC[d].x, 0, Game.DIR_VEC[d].y)
+		if ch == "=":
+			_tool(by_tex, "aub_planks")
+			_quad(by_tex["aub_planks"], c + dv * h + Vector3(0, -0.12, 0), -dv, Vector3.UP, h, 0.12)
+		else:
+			_tool(by_tex, "aub_quay")
+			_quad(by_tex["aub_quay"], c + dv * h + Vector3(0, -0.9, 0), -dv, Vector3.UP, h, 0.9)
+
+
+const WATER_Y := -0.9
+
+## The open water out to the horizon, a lighthouse on a rock in the mist, and gulls.
+func _harbour(root: Node3D) -> void:
+	var edge: float = (DISTRICTS[district].sea_row - 0.5) * CELL
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(800, 500)
+	var water := StandardMaterial3D.new()
+	water.albedo_color = Color(0.07, 0.11, 0.12)
+	water.roughness = 0.18
+	water.metallic = 0.3
+	water.metallic_specular = 0.9
+	var ripples := NoiseTexture2D.new()   # a slow swell, as a normal map
+	var noise := FastNoiseLite.new()
+	noise.frequency = 0.02
+	ripples.noise = noise
+	ripples.seamless = true
+	ripples.as_normal_map = true
+	ripples.bump_strength = 6.0
+	water.normal_enabled = true
+	water.normal_texture = ripples
+	water.normal_scale = 0.6
+	water.uv1_scale = Vector3(160, 100, 1)
+	var mi := MeshInstance3D.new()
+	mi.mesh = pm
+	mi.material_override = water
+	mi.position = Vector3(11 * CELL, WATER_Y, edge + 250)
+	root.add_child(mi)
+	# The city goes on along the shore both ways, past the end of the quay: roofs and walls in the mist.
+	var w: int = map[0].length()
+	var dark := _plain(Color(0.1, 0.1, 0.11))
+	var roof := _mat("aub_slate", Color(0.6, 0.6, 0.65))
+	for side in [-1, 1]:
+		for i in 14:
+			var hx: float = (-2.0 - i * 2.6) * CELL if side < 0 else (w + 1.0 + i * 2.6) * CELL
+			var ht := 6.0 + float((i * 37 + side * 11 + 50) % 9)
+			var dz := float((i * 53) % 5) * CELL
+			_box(root, Vector3(hx, ht / 2.0, edge - 4.0 - dz), Vector3(2.4 * CELL, ht, 8.0), dark)
+			_box(root, Vector3(hx, ht + 1.2, edge - 4.0 - dz), Vector3(2.4 * CELL, 0.2, 6.0), roof)
+		# the quay running on, below the houses
+		_box(root, Vector3((-20.0 if side < 0 else w + 19.0) * CELL, -0.45, edge - 2.0), Vector3(40 * CELL, 0.9, 4.0), _plain(Color(0.16, 0.16, 0.17)))
+	# The breakwater, curving out from the east shore, with the lighthouse at its end.
+	var stone_m := _plain(Color(0.2, 0.2, 0.21))
+	for i in 12:
+		var a := i / 11.0
+		var bx := (w + 6.0 - a * 7.0) * CELL
+		var bz := edge + 4.0 + a * 34.0
+		_box(root, Vector3(bx, WATER_Y + 0.6, bz), Vector3(4.0, 1.8, 6.5), stone_m, Vector3(0, a * 0.5, 0))
+	var at := Vector3((w - 1.0) * CELL, WATER_Y, edge + 40.0)
+	_cyl(root, at + Vector3(0, 0.6, 0), 3.5, 1.6, _plain(Color(0.12, 0.12, 0.13)))
+	var tower := CylinderMesh.new()
+	tower.top_radius = 0.8
+	tower.bottom_radius = 1.2
+	tower.height = 11.0
+	var tw := MeshInstance3D.new()
+	tw.mesh = tower
+	tw.material_override = _plain(Color(0.42, 0.42, 0.44))
+	tw.position = at + Vector3(0, 6.9, 0)
+	root.add_child(tw)
+	var lamp := StandardMaterial3D.new()
+	lamp.albedo_color = Color(1.0, 0.8, 0.5)
+	lamp.emission_enabled = true
+	lamp.emission = Color(1.0, 0.75, 0.4)
+	lamp.emission_energy_multiplier = 4.0
+	_cyl(root, at + Vector3(0, 13.0, 0), 0.7, 1.0, lamp)
+	_cyl(root, at + Vector3(0, 13.7, 0), 0.9, 0.3, _plain(Color(0.1, 0.1, 0.1)))
+	var gulls := _Gulls.new()
+	gulls.position = Vector3(10 * CELL, 9.0, 10 * CELL)
+	root.add_child(gulls)
+
+
+## A ship moored along a pier, bow to the north, three cells long: a high stern, two masts with
+## their sails furled, rigging. The Morvane ship is black, with a black pennant.
+func _ship(root: Node3D, at: Vector3, black: bool) -> void:
+	var hull := _plain(Color(0.07, 0.07, 0.08) if black else Color(0.28, 0.19, 0.12))
+	var deck := _plain(Color(0.3, 0.26, 0.2))
+	var wood := _plain(Color(0.18, 0.13, 0.09))
+	var sail := _plain(Color(0.25, 0.25, 0.27) if black else Color(0.6, 0.56, 0.48))
+	var y0 := WATER_Y
+	_box(root, at + Vector3(0, y0 + 0.4, 0.3), Vector3(1.7, 1.5, 4.4), hull)
+	_box(root, at + Vector3(0, y0 + 0.4, -2.0), Vector3(1.2, 1.5, 1.2), hull, Vector3(0, PI / 4, 0))   # the bow
+	_box(root, at + Vector3(0, y0 + 1.6, 2.1), Vector3(1.8, 1.2, 1.0), hull)                           # the stern castle
+	_box(root, at + Vector3(0, y0 + 1.17, 0.0), Vector3(1.5, 0.05, 4.0), deck)
+	_box(root, at + Vector3(0, y0 + 1.0, -3.0), Vector3(0.08, 0.08, 1.6), wood, Vector3(-0.35, 0, 0))   # the bowsprit
+	var tops: Array = []
+	for m in [[-0.6, 8.0], [1.2, 6.5]]:
+		var base: Vector3 = at + Vector3(0, y0 + 1.2, m[0])
+		var tall: float = m[1]
+		_cyl(root, base + Vector3(0, tall / 2.0, 0), 0.08, tall, wood)
+		for k in [0.55, 0.85]:
+			var yy: float = tall * k
+			var span: float = 2.6 * (1.1 - k * 0.5)
+			_box(root, base + Vector3(0, yy, 0), Vector3(span, 0.07, 0.07), wood)
+			_cyl(root, base + Vector3(0, yy - 0.12, 0), 0.13, span * 0.92, sail, Vector3(0, 0, PI / 2))
+		tops.append(base + Vector3(0, tall, 0))
+	var rope := _plain(Color(0.08, 0.07, 0.06))
+	var t0: Vector3 = tops[0]
+	var t1: Vector3 = tops[1]
+	_line(root, t0, at + Vector3(0, y0 + 1.1, -3.7), rope)
+	_line(root, t0, t1, rope)
+	_line(root, t1, at + Vector3(0, y0 + 2.2, 2.6), rope)
+	for e in [-1.0, 1.0]:
+		_line(root, t0 - Vector3(0, 0.3, 0), at + Vector3(0.85 * e, y0 + 1.2, -0.6), rope)
+		_line(root, t1 - Vector3(0, 0.3, 0), at + Vector3(0.85 * e, y0 + 1.2, 1.2), rope)
+	var flag := _plain(Color(0.05, 0.05, 0.06) if black else Color(0.6, 0.15, 0.12))
+	_box(root, t0 + Vector3(0, -0.15, 0.45), Vector3(0.03, 0.25, 0.9), flag)
+
+
+## A thin rope or spar from a to b.
+func _line(root: Node3D, a: Vector3, b: Vector3, m: Material) -> void:
+	var dir := b - a
+	var up := Vector3.UP if absf(dir.normalized().y) < 0.99 else Vector3.RIGHT
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.025, 0.025, dir.length())
+	var mi := MeshInstance3D.new()
+	mi.mesh = bm
+	mi.material_override = m
+	mi.transform = Transform3D(Basis.looking_at(dir.normalized(), up), (a + b) / 2.0)
+	root.add_child(mi)
+
+
+func _crates(root: Node3D, at: Vector3) -> void:
+	var wood := _plain(Color(0.3, 0.24, 0.16))
+	_box(root, at + Vector3(-0.3, 0.4, 0.1), Vector3(0.8, 0.8, 0.8), wood, Vector3(0, 0.2, 0))
+	_box(root, at + Vector3(0.45, 0.35, -0.3), Vector3(0.7, 0.7, 0.7), wood, Vector3(0, -0.1, 0))
+	_box(root, at + Vector3(-0.2, 1.1, 0.0), Vector3(0.6, 0.6, 0.6), wood, Vector3(0, 0.5, 0))
+
+
+## Gulls wheeling slowly over the harbour.
+class _Gulls:
+	extends Node3D
+	var t := 0.0
+	var birds: Array = []
+
+	func _ready() -> void:
+		var white := StandardMaterial3D.new()
+		white.albedo_color = Color(0.85, 0.85, 0.85)
+		white.cull_mode = BaseMaterial3D.CULL_DISABLED
+		for i in 5:
+			var b := Node3D.new()
+			add_child(b)
+			for e in [-1.0, 1.0]:
+				var wing := MeshInstance3D.new()
+				var bm := BoxMesh.new()
+				bm.size = Vector3(0.45, 0.02, 0.14)
+				wing.mesh = bm
+				wing.material_override = white
+				wing.position = Vector3(0.22 * e, 0, 0)
+				var pivot := Node3D.new()
+				pivot.add_child(wing)
+				b.add_child(pivot)
+			birds.append(b)
+
+	func _process(delta: float) -> void:
+		t += delta
+		for i in birds.size():
+			var b: Node3D = birds[i]
+			var r := 6.0 + i * 2.5
+			var a := t * (0.25 + i * 0.04) + i * 1.7
+			b.position = Vector3(cos(a) * r, sin(t * 0.7 + i) * 1.2 + i * 0.8, sin(a) * r * 0.6)
+			b.rotation.y = -a
+			var flap := sin(t * 6.0 + i * 2.0) * 0.5
+			(b.get_child(0) as Node3D).rotation.z = flap
+			(b.get_child(1) as Node3D).rotation.z = -flap
 
 
 ## A heavy iron grate over the old drains, at the end of the lane.

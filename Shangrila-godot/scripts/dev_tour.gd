@@ -1497,6 +1497,67 @@ func _hill() -> void:
 	cm._use_ahead()
 	await get_tree().create_timer(1.0).timeout
 	print("hill: back to ", m.current.area.district, " at ", m.current.area.pos)
+	await _docks()
+
+
+## The docks: down the steps from the river gate, the harbour and the piers, Wat (the crates),
+## Grell (the job) and his warehouse, Old Henne, the Patient Gull, the black ship (porters, then
+## watching), the Gull and Anchor (a third inn), the plan, and back up.
+func _docks() -> void:
+	var m: Node = Game.main
+	var c: Node = m.current
+	c.area.place_at("docks", true)
+	c.view.snap()
+	c._use_ahead()
+	await get_tree().create_timer(1.2).timeout
+	print("docks: screen ", m.current_name, " district ", m.current.area.district, " at ", m.current.area.pos)
+	await _shot("55a_docks_arrival")
+	await _drive(m.current, [])
+	var views := [[Vector2i(9, 5), 2, "55b_harbour"], [Vector2i(5, 7), 2, "55c_pier"], [Vector2i(15, 11), 1, "55d_sea_east"],
+		[Vector2i(12, 6), 3, "55e_quay_west"], [Vector2i(14, 6), 0, "55f_warehouse"], [Vector2i(15, 8), 3, "55g_across"]]
+	for v in views:
+		var cc: Node = m.current
+		cc.area.pos = v[0]
+		cc.area.facing = v[1]
+		cc.view.snap()
+		cc._after_move()
+		await get_tree().create_timer(0.6).timeout
+		await _shot(v[2])
+	for stop in [[Vector2i(9, 5), 1, [], "55h_wat"], [Vector2i(12, 6), 1, [0], "55i_grell"], [Vector2i(14, 5), 0, [0], "55j_warehouse"],
+			[Vector2i(15, 11), 2, [], "55k_henne"], [Vector2i(15, 9), 3, [], ""], [Vector2i(5, 9), 1, [0], "55l_black_ship"],
+			[Vector2i(5, 9), 1, [0], ""]]:
+		var cc: Node = m.current
+		cc.area.pos = stop[0]
+		cc.area.facing = stop[1]
+		cc.view.snap()
+		cc._after_move()
+		await get_tree().create_timer(0.4).timeout
+		cc._use_ahead()
+		await get_tree().create_timer(1.5).timeout
+		if stop[2].is_empty() and stop[3] != "":
+			await _shot(stop[3])
+		await _drive(m.current, stop[2], stop[3] if not stop[2].is_empty() else "")
+	print("docks: crates ", LehanQuests.get_q("aub_crates"), " porters ", LehanQuests.get_q("aub_porters"), " ship ", LehanQuests.get_q("aub_ship"),
+		" thing ", LehanQuests.get_q("aub_thing"), " henne ", LehanQuests.get_q("aub_henne"), " quests ", Journal.listed().map(func(q): return q.key))
+	var ct: Node = m.current
+	ct.area.place_at("tavern", true)
+	ct.view.snap()
+	ct._use_ahead()
+	await get_tree().create_timer(1.0).timeout
+	print("docks: tavern screen ", m.current_name, " inn ", Game.inn_here(), " roster here ", Game.inn_roster().size())
+	await _shot("55m_tavern")
+	m.current._on_leave()
+	await get_tree().create_timer(1.0).timeout
+	print("docks: left the tavern to ", m.current.area.district, " at ", m.current.area.pos)
+	var cm: Node = m.current
+	cm.map_btn.button_pressed = true
+	cm._on_map()
+	await get_tree().create_timer(0.3).timeout
+	await _shot("55n_docks_map")
+	cm._travel("up")
+	cm._use_ahead()
+	await get_tree().create_timer(1.0).timeout
+	print("docks: back to ", m.current.area.district, " at ", m.current.area.pos, " inn ", Game.inn_here())
 
 
 ## Oggal: Orrun at the gate, the boardwalk, Ubba's story, Grath-Ul, Hett's stall, the guest hut.

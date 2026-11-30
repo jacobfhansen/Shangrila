@@ -374,8 +374,20 @@ in the new diggings, and the jailers' oath-bound dead in the sealed galleries. P
   watch it and see the steward's chain: a ward-stone disc, the vault's key), Bett at the
   servants' gate (the feast night: the choir at the second bell, the guards' cider at midnight,
   the vault under the old tower and a grating to the drains), a drain grate with Sasska's chalk
-  mark, and Ysolde Marrin at the Lion house (empty chairs at the Lions' feast table). Below comes
-  next. "Start at..." has "Aubermont, the river gate".
+  mark, and Ysolde Marrin at the Lion house (empty chairs at the Lions' feast table). "Start
+  at..." has "Aubermont, the river gate".
+- **Aubermont, the docks:** down the steps from the river gate to a quay on the harbour: two
+  piers on black piles, a merchant ship and the black Morvane ship moored at them, and the open
+  sea beyond in the mist, with a lighthouse on the breakwater and gulls. The Gull and Anchor, a
+  sailors' tavern, is a third inn with its own followers (1 silver a head a night). Wat Finney the
+  dockhand (the black ship's cold crates go up the hill the night before Founders' Night, carried
+  by porters off the quay), the black ship's mate (sign on as porters; Talk, harder if Aldric told
+  the house about you) or watch them work (Perception: the crates hold shrine stones), a sailor of
+  the Patient Gull (the black ship came from the marsh coast), Old Henne at the end of the pier
+  (the Tidefolk drowned "when the old king was angry"; Sasska's smugglers under the wharves), and
+  Grell Hobbe, whose chained warehouse has something in it at night: a new quest, "The Thing in
+  the Warehouse". With his key the party sees it, tall and scaled, go down a broken grating into
+  the old sewers. The sewers come next.
 - **Days, rest and checkpoints:** the game counts days (travel, each night's Sleep, a night at
   the inn). At the inn, *Dismiss* on a badly wounded companion leaves them to rest for 2 days at
   3 silver a day; mustering them sooner gets "Not yet. One more day.", and they heal while the

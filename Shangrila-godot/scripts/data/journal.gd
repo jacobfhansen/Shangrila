@@ -14,6 +14,7 @@ const QUESTS := [
 	{"key": "skee", "name": "Skee's lights"},
 	{"key": "marsh", "name": "The Drowned Shrine"},
 	{"key": "aubermont", "name": "A House That Knows My Name"},
+	{"key": "aub_thing", "name": "The Thing in the Warehouse"},
 ]
 const STATUS_NAMES := {"current": "Current", "offered": "Not taken yet", "done": "Done"}
 

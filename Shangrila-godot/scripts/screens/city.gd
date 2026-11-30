@@ -19,7 +19,9 @@ var map_btn: Button
 const PLACE_NAMES := {"gate": "River Gate", "inn": "The Lamplighter", "shop": "Corvin's Arms",
 	"oldtown": "To the Old Town", "hill": "Hill Gate", "rivergate": "To the River Gate",
 	"library": "The Great Library", "temple": "Temple of the Hours", "down": "Down to the River Gate",
-	"morvane": "House Morvane", "servants": "Servants' Gate", "lion": "The Lion House"}
+	"morvane": "House Morvane", "servants": "Servants' Gate", "lion": "The Lion House",
+	"docks": "Down to the Docks", "up": "Up to the River Gate", "tavern": "The Gull and Anchor",
+	"warehouse": "Grell's Warehouse", "ship": "The black ship"}
 
 
 func _ready() -> void:
@@ -92,6 +94,9 @@ func _ready() -> void:
 	elif area.district == "hill" and not Game.story.get("hill_entered", false):
 		Game.story["hill_entered"] = true
 		_dialog.call_deferred("The hill", AubermontData.hill_arrival())
+	elif area.district == "docks" and not Game.story.get("docks_entered", false):
+		Game.story["docks_entered"] = true
+		_dialog.call_deferred("The docks", AubermontData.docks_arrival())
 
 
 func _arrival() -> void:
@@ -120,19 +125,34 @@ func _after_move() -> void:
 				"servants": "Ahead: the servants' gate, a low wooden door in the black wall.",
 				"lion": "Ahead: the Lion house's gate, a yard of raked sand beyond the bars.",
 				"noble": "Ahead: the gate of a great house, shut.",
+				"docks": "Ahead: steps going down between the houses, and a smell of salt.  Space to go down.",
+				"up": "Ahead: the steps back up to the river gate.  Space to go up.",
+				"tavern": "Ahead: the Gull and Anchor, its bow window lit.  Space to go in.",
+				"warehouse": "Ahead: a warehouse door, chained shut. Something has been dragged under it.  Space to look.",
 			}.get(t.to, "")
 		"prop":
 			hint.text = {"founders": "Ahead: the Founders, five lords in stone round a broken crown.  Space to look.",
 				"lamp": "An iron lamp post, its lantern lit at midday.", "stall": "A market stall under a sagging awning.",
 				"barrels": "Barrels, smelling of fish and tar.", "grave": "A headstone, the name worn away.",
 				"yew": "A dead yew, black and twisted.", "well": "An old well. The water is a long way down.",
-				"drain": "Ahead: an iron grate over the drains.  Space to look."}.get(t.what, "")
+				"drain": "Ahead: an iron grate over the drains.  Space to look.",
+				"crates": "Crates stencilled with the marks of a dozen ports.",
+				"ship": "Ahead: a merchant ship from the south, the Patient Gull.  Space to look.",
+				"black_ship": "Ahead: a black ship, with a black pennant and no name you can see.  Space to look."}.get(t.what, "")
+		"water":
+			hint.text = "The harbour: black water slapping at the piles, and the sea beyond, lost in mist."
 		_:
 			hint.text = _where()
 
 
 func _where() -> String:
 	var p := area.pos
+	if area.district == "docks":
+		if area.map[p.y][p.x] == "=":
+			return "A pier, out over the water. The planks are slick, and the whole thing creaks with the swell."
+		if p.y <= 4:
+			return "Steps down from the river gate, steep and wet, between the backs of houses."
+		return "The quay. Ropes, nets, fish scales, gulls fighting over guts. Out past the piers, the grey sea."
 	if area.district == "hill":
 		if p.x == 16 and p.y <= 4:
 			return "A side lane along the Morvane wall. It smells of coal smoke and the drains."
@@ -199,12 +219,17 @@ func _use_ahead() -> void:
 func _use(t: Dictionary) -> void:
 	match t.get("kind", ""):
 		"person":
-			await _dialog("Talking to " + AubermontData.PEOPLE[t.id].name, AubermontData.talk(t.id))
+			var who: String = AubermontData.PEOPLE[t.id].key
+			await _dialog("Talking to " + AubermontData.PEOPLE[t.id].name, AubermontData.talk(t.id), "aub_thing" if who == "grell" else "aubermont")
 		"prop":
 			if t.what == "founders":
 				await _dialog("The Founders", AubermontData.founders())
 			elif t.what == "drain":
 				await _dialog("The drain", AubermontData.drain())
+			elif t.what == "ship":
+				await _dialog("The Patient Gull", AubermontData.ship())
+			elif t.what == "black_ship":
+				await _dialog("The black ship", AubermontData.black_ship())
 		"exit":
 			match t.to:
 				"gate":
@@ -237,11 +262,19 @@ func _use(t: Dictionary) -> void:
 					await _dialog("The Lion house", AubermontData.lion_gate())
 				"noble":
 					await _dialog("A great house", AubermontData.noble_gate())
+				"docks":
+					Game.main.goto("city", {"district": "docks", "at": "up"})
+				"up":
+					Game.main.goto("city", {"district": "gate", "at": "docks"})
+				"tavern":
+					Game.main.goto("inn")
+				"warehouse":
+					await _dialog("The warehouse", AubermontData.warehouse(), "aub_thing")
 
 
 # ---------------------------------------------------------------- talking
 
-func _dialog(title: String, lines: Array) -> void:
+func _dialog(title: String, lines: Array, quest := "aubermont") -> void:
 	if lines.is_empty():
 		return
 	talking = true
@@ -259,7 +292,7 @@ func _dialog(title: String, lines: Array) -> void:
 	var box := DialogueBox.new()
 	box.cast = AubermontData.cast()
 	box.host = host
-	box.journal = "aubermont"
+	box.journal = quest
 	box.journal_place = "Aubermont: " + title.to_lower()
 	Ui.place(box, Rect2(20, 180, 600, 286))
 	ov.add_child(box)
@@ -352,13 +385,16 @@ class _Plan:
 			for x in n.x:
 				var c := Vector2i(x, y)
 				var r := _cell_rect(c, cs, o)
-				if area.thing_at(c).get("kind", "") in ["", "person", "prop"]:
+				var kind: String = area.thing_at(c).get("kind", "")
+				if kind == "water" or (kind == "prop" and area.map[y][x] in "pPZ"):
+					draw_rect(r, Color("#8a9aa0"))
+				elif kind in ["", "person", "prop"]:
 					draw_rect(r, Color("#e8dab4"))
 				else:
 					var near := false
 					for d in 4:
 						var t: String = area.thing_at(c + Game.DIR_VEC[d]).get("kind", "")
-						if t in ["", "person", "prop"]:
+						if t in ["", "person", "prop", "water"]:
 							near = true
 					if near:
 						draw_rect(r.grow(-1), Color("#6a5a4a"))
@@ -367,6 +403,16 @@ class _Plan:
 			var founders := _cell_rect(Vector2i(10, 6), cs, o).get_center()
 			draw_arc(founders, cs * 0.4, 0, TAU, 16, ink, 2.0)
 			draw_circle(founders, cs * 0.15, ink)
+		# The ships at their moorings: a hull three squares long, the black one black.
+		for y in n.y:
+			for x in n.x:
+				if area.map[y][x] in "PZ":
+					var hull := _cell_rect(Vector2i(x, y - 1), cs, o).grow(-cs * 0.2)
+					hull.size.y = cs * 2.6
+					var col := Color("#1a1a1e") if area.map[y][x] == "Z" else Color("#6a4a2a")
+					draw_rect(hull, col)
+					draw_colored_polygon(PackedVector2Array([hull.position, hull.position + Vector2(hull.size.x, 0),
+						hull.position + Vector2(hull.size.x / 2.0, -cs * 0.5)]), col)
 		spots.clear()
 		for key in area.entrances:
 			var e: Dictionary = area.entrances[key]

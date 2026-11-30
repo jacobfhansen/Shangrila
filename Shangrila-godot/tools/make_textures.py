@@ -1469,6 +1469,17 @@ def _inn_interior(name, wall, beam, floor, stone, window, lanterns):
     if window == "gothic":
         _gothic(d, wx, 40, wx + 34, 104, (30, 40, 70), beam, 3)
         d.ellipse([wx + 20, 48, wx + 28, 56], fill=(200, 210, 230))   # the moon
+    elif window == "round":
+        # A ship's porthole on grey sea, a net hung from the beams, an anchor on the side wall.
+        d.ellipse([wx, 44, wx + 40, 84], fill=(110, 120, 128), outline=(150, 120, 60), width=5)
+        d.rectangle([wx + 6, 68, wx + 34, 78], fill=(70, 84, 92))
+        for k in range(7):
+            d.line([(56 + k * 12, 26), (64 + k * 10, 70)], fill=(150, 130, 90), width=1)
+        for k in range(4):
+            d.line([(56, 30 + k * 11), (132, 32 + k * 10)], fill=(150, 130, 90), width=1)
+        d.line([(W - 26, 60), (W - 26, 110)], fill=(30, 30, 34), width=5)
+        d.line([(W - 34, 66), (W - 18, 66)], fill=(30, 30, 34), width=4)
+        d.arc([W - 40, 92, W - 12, 120], 0, 180, fill=(30, 30, 34), width=5)
     else:
         d.rectangle([wx, 46, wx + 40, 96], fill=(120, 150, 190), outline=beam, width=4)
         d.line([(wx + 20, 46), (wx + 20, 96)], fill=beam, width=3)
@@ -1528,6 +1539,83 @@ def inn_interiors():
                   window="square", lanterns=[100, 250])
     _inn_interior("inn_lamplighter", wall=(70, 64, 60), beam=(34, 26, 22), floor=(64, 48, 36), stone=(66, 64, 66),
                   window="gothic", lanterns=[100, 180, 250])
+    _inn_interior("inn_tavern", wall=(84, 70, 56), beam=(40, 30, 22), floor=(78, 60, 42), stone=(80, 78, 74),
+                  window="round", lanterns=[180, 250])
+
+
+def aubermont_docks():
+    w = h = 256
+    rng = np.random.default_rng(1400)
+    # Pier planks: weathered grey-brown boards, gaps between, nail heads.
+    rgb = _plaster(w, h, 1401, (92, 80, 66))
+    img = to_img(rgb)
+    d = ImageDraw.Draw(img)
+    for k in range(8):
+        y = k * 32
+        t = int(rng.integers(-10, 10))
+        d.rectangle([0, y + 2, w, y + 30], outline=(40, 34, 28), width=2)
+        d.line([(0, y + 16 + t // 3), (w, y + 14 + t // 3)], fill=(70 + t, 60 + t, 50 + t), width=1)
+        for x in (12, w - 14):
+            d.ellipse([x - 2, y + 14, x + 2, y + 18], fill=(30, 28, 28))
+    img.save(OUT / "aub_planks.png")
+    # The quay face: big stone blocks, green and black with weed below the tide line.
+    img = blocks(w, h, 5, 2, 1402, mortar=3, base=(64, 64, 62), jitter=8)
+    a = np.array(img, float)
+    tide = np.clip((np.arange(h)[:, None] - 90) / 60.0, 0, 1)
+    a = a * (1 - 0.55 * tide[..., None]) + np.array([10, 30, 16]) * tide[..., None]
+    to_img(a).save(OUT / "aub_quay.png")
+    # A warehouse: tarred black boards, iron straps, a hoist door high up.
+    def boards(seed):
+        rgb = _plaster(w, h, seed, (34, 30, 28))
+        im = to_img(rgb)
+        dd = ImageDraw.Draw(im)
+        for x in range(0, w, 21):
+            dd.line([(x, 0), (x, h)], fill=(16, 14, 14), width=3)
+        for y in (0, h - 1):
+            dd.line([(0, y), (w, y)], fill=(16, 14, 14), width=10)
+        return im, dd
+    img, d = boards(1403)
+    d.rectangle([96, 60, 160, 150], fill=(22, 18, 16), outline=(60, 50, 40), width=5)
+    d.line([(128, 60), (128, 150)], fill=(60, 50, 40), width=3)
+    img.save(OUT / "aub_warehouse.png")
+    img, d = boards(1404)
+    d.rectangle([92, 40, 164, 150], fill=(26, 20, 18), outline=(60, 50, 40), width=5)
+    d.line([(128, 6), (128, 40)], fill=(20, 20, 20), width=8)       # the hoist beam
+    d.line([(128, 30), (128, 120)], fill=(130, 110, 80), width=2)   # its rope
+    d.polygon([(122, 120), (134, 120), (128, 132)], fill=(40, 40, 40))
+    img.save(OUT / "aub_warehouse_up.png")
+    # The warehouse door: two great leaves, chained, wet streaks running out under it.
+    img, d = boards(1405)
+    d.rectangle([40, 50, 216, h], fill=(38, 30, 24), outline=(14, 12, 12), width=6)
+    d.line([(128, 50), (128, h)], fill=(14, 12, 12), width=5)
+    for y in (90, 170, 230):
+        d.line([(44, y), (212, y)], fill=(20, 20, 22), width=6)
+    for k in range(9):
+        x = 102 + k * 6
+        d.ellipse([x, 140 + (k % 2) * 4, x + 9, 150 + (k % 2) * 4], outline=(110, 104, 96), width=2)
+    d.rectangle([118, 148, 138, 172], fill=(70, 66, 60))
+    for k in range(5):
+        x = 70 + k * 30 + int(rng.integers(-6, 6))
+        d.line([(x, 236), (x + int(rng.integers(-12, 12)), h)], fill=(30, 44, 40), width=4)
+    d.rectangle([60, 14, 196, 38], fill=(24, 20, 18), outline=(110, 90, 60), width=2)
+    img.save(OUT / "aub_warehouse_door.png")
+    # The sailors' tavern: tarred timber and a bow window, lit, under a sign of a gull on an anchor.
+    img, d = boards(1406)
+    _gothic(d, 24, 96, 104, h, (48, 32, 24), (16, 14, 14), 6, mullion=False)
+    d.rectangle([130, 96, 232, 196], fill=LIT, outline=(20, 16, 14), width=6)
+    for x in (164, 198):
+        d.line([(x, 96), (x, 196)], fill=(20, 16, 14), width=4)
+    d.line([(130, 146), (232, 146)], fill=(20, 16, 14), width=4)
+    d.line([(150, 26), (236, 26)], fill=(20, 20, 20), width=4)
+    d.rectangle([160, 32, 230, 78], fill=(60, 44, 30), outline=(140, 110, 60), width=3)
+    d.line([(195, 40), (195, 70)], fill=(190, 190, 196), width=4)               # the anchor
+    d.arc([182, 56, 208, 74], 0, 180, fill=(190, 190, 196), width=4)
+    d.line([(178, 44), (195, 38), (212, 44)], fill=(230, 230, 230), width=3)   # the gull
+    img.save(OUT / "aub_tavern.png")
+    glow = Image.new("RGB", (w, h), (0, 0, 0))
+    g = ImageDraw.Draw(glow)
+    g.rectangle([136, 102, 226, 190], fill=(255, 200, 120))
+    glow.save(OUT / "aub_tavern_glow.png")
 
 
 if __name__ == "__main__":
@@ -1559,3 +1647,4 @@ if __name__ == "__main__":
     aubermont_old_town()
     aubermont_hill()
     inn_interiors()
+    aubermont_docks()

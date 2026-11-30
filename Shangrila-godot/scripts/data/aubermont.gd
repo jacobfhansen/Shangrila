@@ -8,7 +8,10 @@ extends RefCounted
 ## "token", "aldric" or "stacks"), aub_token (a reader's token bought), aub_aldric ("joined" /
 ## "refused"; aub_aldric_told: he knows what the party is after), aub_temple ("told"), aub_singers
 ## (the temple's singers go up for the feast), aub_odo, aub_hesk ("told"), aub_vault ("heard": the
-## iron door in the Morvane cellars), aub_grey ("seen"). See "The story onward" in IDEAS.md.
+## iron door in the Morvane cellars), aub_grey ("seen"). The docks: aub_crates ("heard": the black
+## ship's crates go up the hill), aub_porters ("signed": porters for that night), aub_ship ("seen":
+## the crates hold shrine stones), aub_thing ("taken" / "trail": Grell's warehouse), aub_henne
+## ("told": the Tidefolk, and Sasska under the wharves). See "The story onward" in IDEAS.md.
 
 const PEOPLE := {
 	"1": {"key": "nan", "name": "Nan Grebe", "race": "Human", "height": 1.6,
@@ -31,6 +34,13 @@ const PEOPLE := {
 	# The hill.
 	"7": {"key": "watchman", "name": "A hill watchman", "race": "Human", "height": 1.85,
 		"look": {"skin": "#d8b494", "hair": "#4a3a2a", "cloth": "#3a4458", "legs": "#22262e"}},
+	# The docks.
+	"d": {"key": "wat", "name": "Wat Finney", "race": "Human", "height": 1.85,
+		"look": {"skin": "#d8a880", "hair": "#6a4a2a", "cloth": "#4a4a3a", "legs": "#2e2c26"}},
+	"f": {"key": "grell", "name": "Grell Hobbe", "race": "Human", "height": 1.8,
+		"look": {"skin": "#e0b494", "hair": "#e0b494", "cloth": "#5a4632", "legs": "#2e2620", "apron": true, "beard": true}},
+	"k": {"key": "henne", "name": "Old Henne", "race": "Human", "height": 1.5,
+		"look": {"skin": "#c89a7a", "hair": "#d0ccc4", "cloth": "#3a4048", "legs": "#2a2c30", "hood": true}},
 }
 const STEWARD := {"name": "Steward Hallam", "race": "Human",
 	"look": {"skin": "#d8c4b0", "hair": "#8a8a8a", "cloth": "#141418", "legs": "#0e0e10"}}
@@ -60,6 +70,11 @@ const SHOP_TALK := [
 	"\"Lockpicks? For the locksmiths' guild, naturally. I don't ask, and neither do they.\"",
 ]
 const INN_NIGHT := 2   # silver a head: city prices
+const TAVERN_NIGHT := 1   # at the Gull and Anchor: sailors' prices
+const SAILOR := {"name": "A sailor of the Patient Gull", "race": "Human",
+	"look": {"skin": "#a87a56", "hair": "#1a1a1a", "cloth": "#6a5a40", "legs": "#3a3226"}}
+const MATE := {"name": "The Vigil's mate", "race": "Human",
+	"look": {"skin": "#c8a080", "hair": "#2a2420", "cloth": "#1e1e22", "legs": "#16161a", "beard": true}}
 
 
 static func q(key: String) -> String:
@@ -79,6 +94,8 @@ static func cast() -> Dictionary:
 	c["gatekeeper"] = GATEKEEPER
 	c["bett"] = BETT
 	c["ysolde"] = YSOLDE
+	c["sailor"] = SAILOR
+	c["mate"] = MATE
 	return c
 
 
@@ -144,6 +161,9 @@ static func talk(id: String) -> Array:
 		"odo": return _odo()
 		"grey": return _grey()
 		"watchman": return _watchman()
+		"wat": return _wat()
+		"grell": return _grell()
+		"henne": return _henne()
 	return []
 
 
@@ -259,6 +279,7 @@ static func _wick() -> Array:
 	var guide: Array = [
 		{"s": "wick", "t": "Right. You're at the river gate, where everything comes in. West through the arch is the old town: temples, the great library, and the poor, and the graves behind the Temple of the Hours."},
 		{"s": "wick", "t": "North is the hill, the five houses and their friends, behind the wall. You'll not get up there. Nobody does, except on Founders' Night."},
+		{"s": "wick", "t": "East, down the steps, the docks: ships, fish, and men who'd knife you for your boots. The Gull and Anchor's cheap, if you don't mind the fleas."},
 		{"s": "wick", "t": "And under it all there's Below: cellars and old drains, all the way up under the hill, they say. That's Sasska's. You don't go Below without Sasska knowing, and you don't come back up without paying her."},
 		_fx("q:aub_wick=paid"),
 	]
@@ -628,4 +649,167 @@ static func _watchman() -> Array:
 		out.append({"s": "watchman", "a": "staring at %s" % _first(nisk), "t": "And that one stays where I can see it."})
 	if q("aub_drain") != "":
 		out.append({"s": "watchman", "t": "Rats in the drains up here, big as dogs. Don't go poking at the grates."})
+	return out
+
+
+# ---------------------------------------------------------------- the docks
+
+static func docks_arrival() -> Array:
+	var out: Array = [
+		{"n": "The steps come out onto a long quay, and the city opens at last: grey water, two piers on black piles, ships moored at them with their sails furled, and beyond the piers the sea itself, flat and pale, going on into the mist until you can't tell where it stops."},
+		{"n": "Gulls scream over the fish crates. A lighthouse stands far out on a rock, its lamp burning in daylight. Everything smells of salt, tar and rot."},
+	]
+	if _host() != "":
+		out.append({"sp": "The sea. That at least is where I left it. It doesn't build walls on you."})
+	return out
+
+
+## Wat Finney, a dockhand: the black ship's crates, and porters wanted for the night before Founders' Night.
+static func _wat() -> Array:
+	var host := _host()
+	var out: Array = []
+	if q("aub_crates") == "":
+		out.append({"n": "A broad young man is coiling a hawser as thick as his arm, the way other men knit."})
+		out.append({"s": "wat", "t": "Mind the rope. Wat Finney. If you're looking for work, there's none, unless you count her."})
+		out.append({"n": "He nods at the black ship on the west pier."})
+		out.append({"s": "wat", "t": "The Vigil. Chartered to the house on the hill that nobody names. Came in five nights ago, and they unloaded her in the dark, her own crew and men in grey, and nobody from the quay let near."})
+		out.append({"s": "wat", "t": "Long crates. Heavy as coffins, and cold, cold right through, like they'd been packed in snow. I put my hand on one and it ached for an hour."})
+		out.append({"s": "wat", "t": "They're still in her hold. The night before Founders' Night they go up the hill by the cart road, into the house's back yard. And for that they want porters off the quay: strong backs, short memories. The mate's taking names on board."})
+		if host != "":
+			out.append({"sp": "Cold, right through. Like the stone at the shrine where I woke."})
+		out.append(_fx("q:aub_crates=heard"))
+		out.append({"n": "(The black ship's crates go up to House Morvane the night before Founders' Night, carried by porters hired off the quay. A way in, as a porter.)"})
+	else:
+		out.append({"s": "wat", "t": "The mate's on the Vigil if you want your name down. Rather you than me."})
+	return out
+
+
+## Grell Hobbe, the warehouse foreman: something wet in his warehouse at night.
+static func _grell() -> Array:
+	var host := _host()
+	var out: Array = []
+	var st := q("aub_thing")
+	if st == "":
+		out.append({"n": "A bald man with forearms like hams stands in front of the chained warehouse with his arms folded, as if daring it to open."})
+		out.append({"s": "grell", "t": "Grell Hobbe. That's my warehouse, and I can't use it. Ten nights now."})
+		out.append({"s": "grell", "t": "Something's in there. It comes at night. First it was the salt fish, barrels torn open and eaten, bones and all. Then the watchman's dog. Davey went in after it with a lamp and a gaff, and came out with a bite in his leg like a pike's, if a pike were the size of a man. He's had the fever since."})
+		out.append({"s": "grell", "t": "The lads call it the sea monster. I call it bad for business. It smells of the deep, and of something else, like an opened grave."})
+		out.append({"s": "grell", "t": "There's an old sewer grating at the back, in the floor. Nobody's lifted it since my grandfather's time. We found it pushed up. From below."})
+		if host != "":
+			out.append({"sp": "Old water, and an opened grave. I know that smell from somewhere. I don't want to know where."})
+		out.append({"s": "grell", "t": "Thirty silver to whoever kills it, or drives it back where it came from. I'll throw in the key."})
+		out.append({"choice": "grell", "options": [
+			{"t": "Take the job.", "silent": true, "say": host,
+				"after": [{"s": host, "t": "We'll deal with it."},
+					{"s": "grell", "a": "handing over a key on a loop of tarred string", "t": "Go in after dark; that's when it stirs. And if it's bigger than you, run. I'd rather lose the fish."},
+					_fx("q:aub_thing=taken"),
+					{"n": "(Grell's warehouse: kill or drive off whatever comes up from the old sewer at night. Thirty silver.)"}]},
+			{"t": "Not now.", "silent": true, "after": [{"s": "grell", "t": "Nobody wants it. Can't think why."}]},
+		]})
+	elif st == "taken":
+		out.append({"s": "grell", "t": "Well? Is it dead? No? Then the key's still in your pocket and my fish are still in its belly."})
+	else:
+		out.append({"s": "grell", "t": "Down the grating, was it? Then I'll have the grating bolted when you're done. If you're done."})
+	return out
+
+
+## Old Henne at the end of the east pier: the old folk of the mudflats, and Sasska's people.
+static func _henne() -> Array:
+	var host := _host()
+	var out: Array = []
+	if q("aub_henne") == "":
+		out.append({"n": "At the very end of the pier an old woman sits on an upturned bucket with a hand-line in the water, her back to the city."})
+		out.append({"s": "henne", "t": "Sixty years I've fished off this pier, and I've never once caught anything worth eating. Sit, if you like. Henne. Old Henne, they say, as if there were a young one."})
+		out.append({"s": "henne", "t": "You want a story? Everyone who walks out this far wants a story. All right. Before the city, before the Founders and their houses, there were folk out on the mudflats where the harbour is now. Fisherfolk, in houses on stilts. The Tidefolk, my gran called them. Webbed hands, she said, but she said a lot of things."})
+		out.append({"s": "henne", "t": "And one night, when the old king was angry, the sea stood up and came in over the flats, and in the morning there was nothing. Not a stilt."})
+		out.append({"s": "henne", "a": "jerking the line", "t": "Some say they went under, into the old drains, where the city is now, and hid. Some say worse. And now Grell's got something in his warehouse that eats salt fish. Make of it what you like."})
+		if host != "":
+			out.append({"sp": "When the old king was angry. I don't- I don't remember being angry. I don't want to remember."})
+		out.append({"s": "henne", "t": "And if you're looking for Sasska, you're not, because nobody is. But her lot come and go under the wharves at low tide, where the drains open on the water. You'll see her claw marks on the piles, if you look."})
+		out.append(_fx("q:aub_henne=told"))
+		out.append({"n": "(The Tidefolk of the mudflats, drowned in one night \"when the old king was angry\". And Sasska's smugglers use the drains that open under the wharves.)"})
+	else:
+		out.append({"s": "henne", "t": "Still nothing biting. There never is. Mind the planks on your way back."})
+	return out
+
+
+## The Patient Gull, a merchant ship from the south: what her crew saw of the black ship.
+static func ship() -> Array:
+	var out: Array = [
+		{"n": "A broad, shabby merchantman from the south, the Patient Gull, her decks heaped with bales. A sailor sits on the rail mending a sail, a needle as long as a finger going in and out."},
+		{"s": "sailor", "t": "The Vigil? Aye, we watched her come in. Funny thing: she didn't come from any port. She came up out of the south, off the marsh coast, where there's nothing but reeds and frogs and the old drowned temples."},
+		{"s": "sailor", "t": "Lay off that coast two days with her boats going in and out. Digging, the cook said. Who digs in a marsh?"},
+	]
+	if _host() != "":
+		out.append({"sp": "The marsh. Oggal, the temple, the broken ward. They were there before us, and they went on looking after we'd gone."})
+	return out
+
+
+## The black ship: the mate takes porters' names; watching her shows what the crates hold.
+static func black_ship() -> Array:
+	var host := _host()
+	var talker := LehanQuests.best("talk")
+	var looker := LehanQuests.best("perception")
+	var known := q("aub_aldric_told") != ""
+	var diff := Game.HARD if known else Game.NORMAL
+	var ok_talk := Game.check(talker, "talk", diff)
+	var ok_look := Game.check(looker, "perception", Game.NORMAL)
+	var nisk := _of_race(Game.NISK)
+	var out: Array = [
+		{"n": "A black ship, black from waterline to rail, with no figurehead and her name painted out. A man in grey stands on her deck doing nothing, the way they do. At the foot of the gangplank the mate, a squat man with a slate, watches the quay."},
+	]
+	var opts: Array = []
+	if q("aub_porters") == "" and q("aub_crates") != "":
+		opts.append({"t": "Ask the mate for porters' work the night before the feast.", "silent": true, "say": host, "ok": ok_talk,
+			"checks": [LehanQuests.chk(talker, "talk", diff)],
+			"after": ([{"s": host, "t": "We hear you want strong backs for a night's carrying."},
+				{"s": "mate", "a": "looking each of you up and down", "t": "Could be. No questions, no lights, no dropping anything. Half a silver each, and a meal after. Names?"},
+				{"n": "%s gives names that aren't theirs. The mate chalks them on his slate." % LehanQuests.host_first()},
+				_fx("q:aub_porters=signed"), _fx("xp:%s" % LehanQuests.CHECK_XP),
+				{"n": "(You're porters for the night before Founders' Night: through House Morvane's back yard, carrying the black ship's crates.)"}]) if ok_talk
+				else ([{"s": host, "t": "We hear you want strong backs for a night's carrying."},
+					{"s": "mate", "a": "glancing up at the man in grey", "t": "Not yours. We've had your faces described to us. Off the pier."}] if known
+					else [{"s": host, "t": "We hear you want strong backs for a night's carrying."},
+						{"s": "mate", "t": "Full up. Try the fish market."},
+						{"n": "(Another day, or another tongue, might do better.)"}])})
+	if not nisk.is_empty() and q("aub_porters") == "":
+		out.append({"s": "mate", "a": "pointing at %s with his chalk" % _first(nisk), "t": "And no Nisk on my pier. They steal anything not nailed down, and some things that are."})
+	if q("aub_ship") == "":
+		opts.append({"t": "Wait on the pier and watch them work.", "silent": true, "ok": ok_look,
+			"checks": [LehanQuests.chk(looker, "perception", Game.NORMAL)],
+			"after": ([{"n": "Toward evening they swing a crate up out of the hold to check its lashings. It knocks against the rail, and a slat splits."},
+				{"n": "%s sees what's inside before the grey man throws a sail over it: a block of old grey stone, carved and weathered, the same kind of stone as the roadside shrine where the spirit woke. Rings of lines, and a socket where something used to sit." % _first(looker)},
+				_fx("q:aub_ship=seen"), _fx("xp:%s" % LehanQuests.CHECK_XP),
+				{"n": "(The black ship's crates hold shrine stones, carved like the roadside shrine. The house is pulling down the old shrines and bringing them home.)"}]
+				+ ([{"sp": "Shrines. Mine. They find them and pull them down and carry them home, and lock them behind iron. Every piece of me they find."}] if host != "" else [])) if ok_look
+				else [{"n": "You watch for an hour. Crates go nowhere, the grey man goes nowhere, and the mate starts watching you back."},
+					{"n": "(Try another time.)"}]})
+	opts.append({"t": "Walk on.", "silent": true, "after": []})
+	out.append({"choice": "black_ship", "options": opts})
+	return out
+
+
+## Grell's warehouse door: chained; with his key, whatever is inside goes back down into the sewer.
+static func warehouse() -> Array:
+	var host := _host()
+	var out: Array = [
+		{"n": "A pair of great doors, black with tar, a chain through the handles and a padlock as big as a fist. Under the doors the planks are wet, and a smear of something grey-green runs in under them, as if something had been dragged. Or had dragged itself."},
+	]
+	var st := q("aub_thing")
+	if st == "":
+		out.append({"n": "(Grell Hobbe, the foreman on the quay, has the key.)"})
+		return out
+	if st != "taken":
+		out.append({"n": "Inside, the broken grating at the back, and the dark below it. Whatever it was went down there."})
+		return out
+	out.append({"choice": "warehouse", "options": [
+		{"t": "Unlock the chain and go in.", "silent": true,
+			"after": [{"n": "The chain rattles free. Inside it's dark and cold, rows of barrels going back into shadow, and a smell of brine and rot strong enough to taste."},
+				{"n": "Far at the back something moves among the barrels: tall, stooped, wet, with a gleam of scales where the lantern touches it. It's gone before the light reaches it, and a moment later comes a splash, far below."},
+				{"n": "At the back of the warehouse the old sewer grating lies pushed aside. Cold air breathes up out of the hole, and the dark down there drips and echoes."},
+				_fx("q:aub_thing=trail")]
+				+ ([{"sp": "Scales. Did you see? It wasn't an animal. It stood like a man."}] if host != "" else [])
+				+ [{"n": "(Whatever it is lives down in the old sewers under the docks. To finish Grell's job you'll have to go down after it.)"}]},
+		{"t": "Not yet.", "silent": true, "after": []},
+	]})
 	return out

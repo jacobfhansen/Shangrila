@@ -15,12 +15,26 @@ var gold_label: Label
 var cmd := {}
 
 
+## Each inn: its title, where it is, its picture, a night's price, and where leaving goes.
+const INNS := {
+	"lehan": {"title": "The Inn", "image": "inn_lehan"},
+	"aubermont": {"title": "The Lamplighter", "sub": "in Aubermont, by the river gate", "image": "inn_lamplighter",
+		"night": AubermontData.INN_NIGHT, "leave": ["city", {"district": "gate", "at": "inn"}]},
+	"docks": {"title": "The Gull and Anchor", "sub": "on Aubermont's docks", "image": "inn_tavern",
+		"night": AubermontData.TAVERN_NIGHT, "leave": ["city", {"district": "docks", "at": "tavern"}]},
+}
+
+
 func _aubermont() -> bool:
-	return Game.inn_here() == "aubermont"
+	return Game.inn_here() != "lehan"
+
+
+func _inn() -> Dictionary:
+	return INNS[Game.inn_here()]
 
 
 func _night() -> int:
-	return AubermontData.INN_NIGHT if _aubermont() else Game.INN_NIGHT
+	return _inn().get("night", Game.INN_NIGHT)
 
 
 func _ready() -> void:
@@ -35,12 +49,12 @@ func _ready() -> void:
 	cmd.rest = Ui.btn(self, "Rest a night", Rect2(20, 88, 100, 28), _on_rest,
 		"A night at the inn: hits and mana back (not past a bad wound). %d silver a head; a day passes" % _night())
 
-	Ui.title(self, "The Lamplighter" if _aubermont() else "The Inn", Vector2(250, 28 if _aubermont() else 26), 24 if _aubermont() else 30)
-	Ui.label(self, "in Aubermont, by the river gate" if _aubermont() else "of " + Game.city.name, Vector2(254, 64), 14, Ui.DIM)
+	Ui.title(self, _inn().title, Vector2(250, 28 if _aubermont() else 26), 22 if Game.inn_here() == "docks" else (24 if _aubermont() else 30))
+	Ui.label(self, _inn().get("sub", "of " + Game.city.name), Vector2(254, 64), 14, Ui.DIM)
 	gold_label = Ui.label(self, "", Vector2(250, 92), 12, Ui.TEXT)
 	Ui.frame(self, Rect2(464, 34, 148, 121), Color(0, 0, 0, 0.6), Color("#a07a40"), 2)
 	# The inn's own room, with the fire going (tools/make_textures.py inn_interiors; FIRE_BOX halved).
-	Ui.image(self, "inn_lamplighter" if _aubermont() else "inn_lehan", Rect2(468, 38, 140, 113))
+	Ui.image(self, _inn().image, Rect2(468, 38, 140, 113))
 	var fire := _Fire.new()
 	add_child(fire)
 	Ui.place(fire, Rect2(468, 38, 140, 113))
@@ -335,7 +349,7 @@ func _on_kill() -> void:
 
 func _on_leave() -> void:
 	if _aubermont():
-		Game.main.goto("city", {"district": "gate", "at": "inn"})
+		Game.main.goto(_inn().leave[0], _inn().leave[1])
 	else:
 		Game.main.goto("streets", {"at": "inn"})
 
