@@ -1,7 +1,8 @@
 extends Node
 ## Developer aid: `godot --path . -- --tour=<dir>` visits every screen and saves screenshots.
 ## Add `--part=quests` to run only the Lehan quests and the council (the whole tour is long), or
-## `--part=mines` for the mines job, from the entrance to the report at the council.
+## `--part=mines` for the mines job, from the entrance to the report at the council, or
+## `--part=cutscenes` to play only the paper-cutout cutscenes, one after another (tools/cutscenes.sh).
 
 var out := ""
 var part := ""
@@ -17,8 +18,32 @@ func _ready() -> void:
 		_quests_only.call_deferred()
 	elif part == "mines":
 		_mines_part.call_deferred()
+	elif part == "cutscenes":
+		_cutscenes_part.call_deferred()
 	else:
 		_run.call_deferred()
+
+
+## Every cutscene in turn (CutoutScene.KINDS), with its name shown, and a screenshot of each
+## halfway through. Run at normal speed by tools/cutscenes.sh, to watch them.
+func _cutscenes_part() -> void:
+	await get_tree().create_timer(0.5).timeout
+	for k in CutoutScene.KINDS:
+		var name_l := Ui.label(Game.main.current, "Cutscene: %s" % k, Vector2(20, 440), 16, Ui.GOLD, 600)
+		var cut := CutoutScene.new()
+		cut.kind = k
+		Game.main.current.add_child(cut)
+		print("cutscene ", k)
+		var shot := false
+		while is_instance_valid(cut):
+			if not shot and cut.t >= CutoutScene.LENGTH * 0.4:
+				shot = true
+				await _shot("cut_" + k)
+			await get_tree().process_frame
+		name_l.queue_free()
+		await get_tree().create_timer(0.8).timeout
+	print("cutscenes part done")
+	get_tree().quit()
 
 
 func _quests_only() -> void:

@@ -8,6 +8,8 @@ extends Control
 
 signal done
 
+## Every cutscene there is (the cutscenes tour plays them all: tools/cutscenes.sh).
+const KINDS := ["fishman"]
 const PANEL := Rect2(100, 40, 440, 300)
 const LENGTH := 4.6
 

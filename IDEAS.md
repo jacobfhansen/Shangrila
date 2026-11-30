@@ -1546,6 +1546,36 @@ door (built); 4. the temple, the test and Insight (built).
 - Is Orrun or Ubba recruitable after the shrine (CHARACTERS.md has them as Tier 2 followers)?
 - Where does the next remnant point? (Proposed: north, see "The story onward".)
 
+### Cutscenes (agreed, not built; the first one is built)
+Jacob's idea, after the paper-cutout of the thing in Grell's warehouse: reading box after box of
+description gets tiring. A short animated cutscene at an important moment catches the player's
+attention and says "something new is happening, or being introduced, here".
+- **Where:** story turning points, the first sight of a place, discoveries and clues, and new
+  mechanics being introduced.
+- **Two styles:** the present as a paper theatre (flat card, drop shadows, figures jerking on
+  their sticks, like the warehouse scene); **the spirit's memories in a style of their own**
+  (proposed: faded gold ink on dark parchment, lines drawing themselves), so a memory is
+  recognisable at once.
+- **Less text:** where a cutscene shows something, the narration around it is cut to a line.
+- **Watch again:** each cutscene is kept in the quest log where it happened, with a button to
+  play it again.
+- **Short and skippable:** about 4 to 6 seconds, a click skips; the dialogue waits for it.
+- **Testing:** `tools/cutscenes.sh` plays every cutscene in turn (`CutoutScene.KINDS`).
+- **Candidates (proposed):**
+  - turning points: the spirit waking at the roadside shrine (the party's campfire, the stone
+    stirring); each remnant merging (as a memory: the king in the white hall, the Aeldroe woman
+    turning away); reaching the tomb gate in the mines;
+  - first sight: Lehan from the road; Oggal rising out of the reeds on its stilts; the drowned
+    temple's door opening; Aubermont's black walls on four hills; the docks and the sea;
+  - discoveries: the black ship's crate splitting on a shrine stone; the steward's ward-stone key
+    glimpsed on its chain; the broken ward and the boot prints in the temple; the jailers' seal
+    in the mines;
+  - new mechanics: the first fight; the company splitting up; gaining Insight (the spirit's
+    sight opening on the party, their natures showing); later, free travel.
+- **Built:** "fishman" (the thing in the warehouse), `scripts/widgets/cutout_scene.gd`, played
+  by the scene effect "cutout:KIND".
+- **Open:** which candidates to do first.
+
 ### The story onward: Aubermont in the north, then the Aeldroe valley (agreed, not built)
 With two remnants merged, the game opens up beyond Lehan's corner of the map. Lehan is a small
 town; the world needs real cities. Next comes a great human city up north, and after it, as
