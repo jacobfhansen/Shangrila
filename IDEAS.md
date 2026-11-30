@@ -1589,7 +1589,13 @@ attention and says "something new is happening, or being introduced, here".
   elder's longhouse, boardwalks between them, smoke hanging low over the water, nets drying, marsh
   lanterns glowing, a Thuug fisher poling a punt, a heron lifting out of the reeds, fish rings,
   reeds swaying in front, and the causeway winding in to the charm-post frame with the company on
-  it. The arrival's first line is cut down to Orrun.
+  it. The arrival's first line is cut down to Orrun. And **"aubermont"**, the first sight of the
+  city on the first trip north: cresting a rise in the rain, four black hills of houses at the
+  mouth of the Aube, windows glimmering down the slopes, a skyline of steep roofs and spires, the
+  highest hill walled again with the pale great houses and the black Morvane house and tower, one
+  window lit; chimney smoke gathering into a brown haze, crows round a spire, the river past the
+  walls to the river gate, masts in the harbour, a dead tree, far lightning, the company on the
+  road. Its message after is shortened.
 - **Not built yet:** watching again from the quest log.
 - **Open:** which candidates to do next.
 

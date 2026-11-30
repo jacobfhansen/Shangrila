@@ -1351,6 +1351,20 @@ func _north_road() -> void:
 	await _drive(m.current, [0], "51c_gravedigger")
 	await get_tree().create_timer(2.5).timeout
 	m._modal_done.emit(true)
+	# The first sight of Aubermont, a cutscene, before its message.
+	var shot_cut := false
+	for i in 200:
+		var cut: Node = null
+		for ch in m.current.get_children():
+			if ch is CutoutScene:
+				cut = ch
+		if cut == null and (shot_cut or i > 20):
+			break
+		if cut != null and not shot_cut and cut.t > 3.5:
+			shot_cut = true
+			await _shot("51e_aubermont_cutscene")
+		await get_tree().create_timer(0.1).timeout
+	print("north: aubermont cutscene seen ", shot_cut)
 	await get_tree().create_timer(0.6).timeout
 	await _shot("51d_aubermont")
 	m._modal_done.emit(true)

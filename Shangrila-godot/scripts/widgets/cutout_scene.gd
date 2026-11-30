@@ -12,14 +12,17 @@ extends Control
 ## "oggal" (arriving at the Thuug village: the mist thins on reed huts on stilts above the water,
 ## boardwalks, low smoke, nets, a fisher poling a punt, a heron lifting off, the causeway winding
 ## in to the charm-post gate with the company on it).
+## "aubermont" (the first sight of Aubermont: cresting a rise in the rain, the black city on four
+## hills at the mouth of the Aube, the great houses walled on the highest and the Morvane tower
+## with one window lit, smoke, crows, masts in the harbour, the company on the road to the gate).
 ## The spirit's memories have a style of their own: faded gold ink drawing itself on dark parchment.
 
 signal done
 
 ## Every cutscene there is (the cutscenes tour plays them all: tools/cutscenes.sh).
-const KINDS := ["lehan", "oggal", "possess:joss", "possess:maera", "possess:ommuk", "possess:ithrae", "possess:tikkat", "fishman"]
+const KINDS := ["lehan", "oggal", "aubermont", "possess:joss", "possess:maera", "possess:ommuk", "possess:ithrae", "possess:tikkat", "fishman"]
 const PANEL := Rect2(100, 40, 440, 300)
-const LENGTHS := {"fishman": 4.6, "possess": 6.4, "lehan": 6.0, "oggal": 6.4}
+const LENGTHS := {"fishman": 4.6, "possess": 6.4, "lehan": 6.0, "oggal": 6.4, "aubermont": 6.6}
 
 var kind := "fishman"
 var length := 4.6
@@ -99,6 +102,8 @@ class _Stage:
 			_lehan()
 		elif kind == "oggal":
 			_oggal()
+		elif kind == "aubermont":
+			_aubermont()
 		else:
 			_fishman_scene()
 
@@ -737,3 +742,162 @@ class _Stage:
 		draw_rect(Rect2(at + Vector2(-3, -h * 0.6), Vector2(6, h * 0.6)), Color("#2a2018"))
 		_card(PackedVector2Array([at + Vector2(-w / 2 - 6, -h + 2), at + Vector2(0, -h - w * 0.9), at + Vector2(w / 2 + 6, -h + 2)]), Color("#7a6c3c"))
 		draw_line(at + Vector2(-w / 2 - 6, -h + 2), at + Vector2(w / 2 + 6, -h + 2), Color("#5a4e2a"), 2.0)
+
+
+	# ------------------------------------------------------------ the first sight of Aubermont
+
+	## The ground of the four hills at x (the highest, the hill of the great houses, at 278).
+	func _aub_hill(x: float) -> float:
+		var y := 248.0
+		for h in [[96.0, 58.0, 38.0], [182.0, 84.0, 42.0], [278.0, 128.0, 34.0], [358.0, 66.0, 34.0]]:
+			y -= h[1] * exp(-pow((x - h[0]) / h[2], 2.0))
+		return y
+
+	## Rain and smoke over a black city on four hills; the hill with the great houses; the sea.
+	func _aubermont() -> void:
+		var W := size.x
+		var H := size.y
+		# The sky: low, heavy, grey-brown, clouds dragging past.
+		var bands := [Color("#2e3036"), Color("#3a3c42"), Color("#46474c"), Color("#545352"), Color("#625e58"), Color("#6e685e")]
+		for i in bands.size():
+			draw_rect(Rect2(0, i * 40, W, 42), bands[i])
+		for k in 5:
+			var cx := fmod(k * 110.0 + t * (5 + k), W + 160) - 80
+			for e in 3:
+				draw_colored_polygon(_ellipse(Vector2(cx + e * 28, 30 + k * 16 + (e % 2) * 5), 46, 9 + e * 2, 14), Color(0.16, 0.16, 0.18, 0.35))
+		# The sea, beyond the city on the right, and masts in the harbour.
+		_card(PackedVector2Array([Vector2(280, 214), Vector2(W, 206), Vector2(W, 250), Vector2(280, 250)]), Color("#3e464a"))
+		for k in 5:
+			var mx := 392 + k * 9
+			draw_line(Vector2(mx, 222), Vector2(mx, 198 - (k % 2) * 7), Color("#1e1e22"), 1.5)
+			draw_line(Vector2(mx - 4, 205), Vector2(mx + 4, 205), Color("#1e1e22"), 1.0)
+		# The four hills, black with houses: a dark slope, windows scattered down it.
+		var ground := PackedVector2Array([Vector2(0, 252)])
+		for k in 45:
+			var gx := k * 10.0
+			ground.append(Vector2(gx, _aub_hill(gx) + 4))
+		ground.append(Vector2(W, 252))
+		_card(ground, Color("#1a1a1e"))
+		for k in 60:
+			var wx := 20.0 + float((k * 73) % 390)
+			var top := _aub_hill(wx)
+			var wy := top + 10 + float((k * 41) % int(maxf(252 - top - 14, 1)))
+			if wx > 256 and wx < 300 and wy < top + 24:
+				continue
+			var on := smoothstep(float(k % 10) * 0.5, float(k % 10) * 0.5 + 0.3, t)
+			draw_rect(Rect2(wx, wy, 2, 2), Color("#2a2620").lerp(Color("#d89848"), on * (0.6 + 0.4 * float(k % 3) / 2.0)))
+		# The skyline along the crests: steep roofs, gables, towers, spires.
+		var spires: Array = []
+		var x := 6.0
+		var n := 0
+		while x < 434:
+			var bw := 6.0 + float((n * 37) % 6)
+			if x > 254 and x < 302:
+				x += bw
+				n += 1
+				continue   # the great houses' hilltop is drawn on its own
+			var top := _aub_hill(x + bw / 2.0)
+			var bh := 6.0 + float((n * 53) % 9)
+			var col := Color("#18181c").lerp(Color("#2a2a30"), float((n * 17) % 7) / 7.0)
+			var roof := bw * (0.6 + float(n % 3) * 0.4)
+			_card(PackedVector2Array([Vector2(x, top + 6), Vector2(x, top - bh), Vector2(x + bw * 0.5, top - bh - roof), Vector2(x + bw, top - bh), Vector2(x + bw, top + 6)]), col)
+			if n % 4 == 1:
+				var on := smoothstep(float(n % 9) * 0.6, float(n % 9) * 0.6 + 0.3, t)
+				draw_rect(Rect2(x + bw * 0.35, top - bh + 3, 2, 3), Color("#3a3028").lerp(Color("#e8a850"), on))
+			if n % 9 == 4:
+				spires.append(Vector2(x + bw * 0.5, top - bh - roof + 2))
+			x += bw
+			n += 1
+		for sp in spires:
+			draw_colored_polygon(PackedVector2Array([sp + Vector2(-3, 6), sp + Vector2(0, -26), sp + Vector2(3, 6)]), Color("#141418"))
+		# The hill of the great houses: its own wall round the top, pale fronts, the black house.
+		var ring := PackedVector2Array()
+		for k in 11:
+			var rx := 254.0 + k * 4.8
+			ring.append(Vector2(rx, _aub_hill(rx) + 8))
+		for k in range(10, -1, -1):
+			var rx := 254.0 + k * 4.8
+			ring.append(Vector2(rx, _aub_hill(rx) + 2))
+		draw_colored_polygon(ring, Color("#4a4a50"))
+		for gh in [[258.0, 9.0, 10.0], [268.0, 8.0, 13.0], [291.0, 9.0, 11.0]]:
+			var gy := _aub_hill(gh[0] + gh[1] / 2.0) + 3
+			_card(PackedVector2Array([Vector2(gh[0], gy), Vector2(gh[0], gy - gh[2]), Vector2(gh[0] + gh[1], gy - gh[2]), Vector2(gh[0] + gh[1], gy)]), Color("#86868c"))
+			draw_rect(Rect2(gh[0] + 3, gy - gh[2] + 3, 2, 3), Color("#e8a850"))
+		var mh := Vector2(278, _aub_hill(278) + 2)   # House Morvane: black, and its old tower
+		_card(PackedVector2Array([mh + Vector2(-4, 0), mh + Vector2(-4, -16), mh + Vector2(9, -16), mh + Vector2(9, 0)]), Color("#0e0e10"))
+		_card(PackedVector2Array([mh + Vector2(0, -14), mh + Vector2(0, -52), mh + Vector2(6, -52), mh + Vector2(6, -14)]), Color("#0e0e10"))
+		draw_colored_polygon(PackedVector2Array([mh + Vector2(-1, -52), mh + Vector2(3, -66), mh + Vector2(7, -52)]), Color("#0e0e10"))
+		var gl := 0.8 + 0.2 * sin(t * 4.0)
+		draw_circle(mh + Vector2(3, -44), 4, Color(1.0, 0.5, 0.2, 0.25 * gl))
+		draw_rect(Rect2(mh + Vector2(2, -46), Vector2(2, 4)), Color(1.0, 0.55, 0.25, gl))
+		# The city wall along the river, and the river gate.
+		var wall := PackedVector2Array([Vector2(20, 256)])
+		for k in 39:
+			var wx := 20 + k * 10.0
+			wall.append(Vector2(wx, 240))
+			wall.append(Vector2(wx + 5, 240))
+			wall.append(Vector2(wx + 5, 244))
+			wall.append(Vector2(wx + 10, 244))
+		wall.append(Vector2(410, 256))
+		_card(wall, Color("#16161a"))
+		var gate := Vector2(150, 256)
+		_card(PackedVector2Array([gate + Vector2(-12, 0), gate + Vector2(-12, -28), gate + Vector2(12, -28), gate + Vector2(12, 0)]), Color("#1c1c20"))
+		draw_colored_polygon(PackedVector2Array([gate + Vector2(-5, 0), gate + Vector2(-5, -12), gate + Vector2(0, -18), gate + Vector2(5, -12), gate + Vector2(5, 0)]), Color("#3a3020"))
+		# The Aube, running past the walls to the sea.
+		_card(PackedVector2Array([Vector2(0, 262), Vector2(150, 258), Vector2(300, 252), Vector2(W, 246), Vector2(W, 268), Vector2(300, 272), Vector2(140, 276), Vector2(0, 282)]), Color("#3a4448"))
+		for k in 6:
+			var rx := fmod(k * 80.0 + t * 14.0, W)
+			draw_line(Vector2(rx, 266 - rx * 0.03), Vector2(rx + 20, 265 - rx * 0.03), Color("#56646a"), 1.0)
+		# Smoke from ten thousand chimneys, gathering into a brown haze over the roofs.
+		for k in 26:
+			var sx := 34.0 + k * 15.0
+			if sx > 252 and sx < 304:
+				continue
+			var sy := _aub_hill(sx) - 14
+			for j in 3:
+				var a := fmod(t * 0.22 + j * 0.33 + k * 0.071, 1.0)
+				draw_circle(Vector2(sx + a * 18.0, sy - a * 44.0), 1 + a * 4, Color(0.4, 0.36, 0.32, 0.18 * (1.0 - a)))
+		for k in 3:   # the haze they make, lying over the roofs
+			draw_colored_polygon(_ellipse(Vector2(120 + k * 110, 118 + k * 6), 110, 14, 18), Color(0.32, 0.28, 0.24, 0.1 + 0.06 * smoothstep(0.0, 6.0, t)))
+		# Crows wheeling over a spire.
+		var cc: Vector2 = spires[1] if spires.size() > 1 else Vector2(180, 120)
+		for k in 5:
+			var a := t * (0.9 + k * 0.1) + k * 1.3
+			var cp := cc + Vector2(cos(a) * (18 + k * 5), -30 + sin(a) * 8)
+			var wf := sin(t * 10.0 + k) * 2.0
+			draw_polyline(PackedVector2Array([cp + Vector2(-4, -wf), cp, cp + Vector2(4, -wf)]), Color("#0c0c0e"), 1.5)
+		# The road across the moor to the river gate, and the company on it.
+		var road := PackedVector2Array()
+		for k in 21:
+			var f := k / 20.0
+			road.append(Vector2(lerpf(330.0, gate.x, f) + sin(f * PI * 1.6) * 50.0 * (1.0 - f), lerpf(300.0, 280.0, f)))
+		# The rise the party comes over: the near ground sinks as they crest it.
+		var crest := 1.0 - smoothstep(0.0, 1.8, t)
+		var moor := PackedVector2Array([Vector2(0, 278 + 0), Vector2(120, 282), Vector2(260, 276), Vector2(W, 280), Vector2(W, H), Vector2(0, H)])
+		_card(moor, Color("#24241e"))
+		for k in road.size() - 1:
+			draw_line(road[k], road[k + 1], Color("#4a4434"), lerpf(14.0, 4.0, float(k) / road.size()))
+		var go := clampf(t / 6.6, 0.0, 1.0)
+		for m in 5:
+			var f := clampf(0.08 + go * 0.4 - m * 0.04, 0.0, 1.0)
+			var idx := int(f * 20.0)
+			var p := road[idx].lerp(road[mini(idx + 1, 20)], f * 20.0 - idx)
+			var bob := absf(sin(t * 6.0 + m)) * 1.0
+			draw_line(p + Vector2(0, -bob), p + Vector2(0, -11 - bob), Color("#0c0c0c"), 3.5)
+			draw_circle(p + Vector2(0, -13 - bob), 2.5, Color("#0c0c0c"))
+		# A crooked dead tree and a milestone by the road.
+		draw_polyline(PackedVector2Array([Vector2(40, 300), Vector2(46, 250), Vector2(36, 226), Vector2(30, 214)]), Color("#0e0e0c"), 5.0)
+		draw_polyline(PackedVector2Array([Vector2(44, 256), Vector2(62, 236), Vector2(70, 238)]), Color("#0e0e0c"), 3.0)
+		draw_polyline(PackedVector2Array([Vector2(38, 230), Vector2(20, 220)]), Color("#0e0e0c"), 2.0)
+		# The crest of the rise, in front of everything, sinking away.
+		_card(PackedVector2Array([Vector2(0, H - 150 * crest + 10), Vector2(140, H - 170 * crest + 10), Vector2(300, H - 160 * crest + 10), Vector2(W, H - 175 * crest + 10), Vector2(W, H + 10), Vector2(0, H + 10)]), Color("#141410"))
+		# Rain, slanting.
+		for k in 70:
+			var rx := fmod(k * 37.0 + t * 120.0, W + 40) - 20
+			var ry := fmod(k * 53.0 + t * 380.0, H + 20) - 10
+			draw_line(Vector2(rx, ry), Vector2(rx - 4, ry + 12), Color(0.7, 0.72, 0.78, 0.22), 1.0)
+		if fmod(t, 4.3) > 4.15:   # far lightning, once
+			draw_rect(Rect2(0, 0, W, H), Color(0.9, 0.9, 1.0, 0.12))
+		for i in 23:
+			draw_rect(Rect2(i * 20.0, 0, 20, 3 + (i * 7) % 4), Color("#1a120a"))
+			draw_rect(Rect2(i * 20.0, H - 3 - (i * 5) % 4, 20, 8), Color("#1a120a"))

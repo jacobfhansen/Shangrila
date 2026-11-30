@@ -213,6 +213,10 @@ func _travel_days(key: String, days: int, scenes: Dictionary) -> void:
 	await Game.main.message("\n".join(lines))
 	if key == "aubermont" and not Game.story.get("aubermont_seen", false):
 		Game.story["aubermont_seen"] = true
+		var cut := CutoutScene.new()   # the first sight of the city, a cutscene
+		cut.kind = "aubermont"
+		add_child(cut)
+		await cut.done
 		await Game.main.message(NorthRoad.first_sight())
 	Game.main.goto(loc.screen if loc.screen != "" else "world")
 

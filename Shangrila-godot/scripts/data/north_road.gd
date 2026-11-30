@@ -160,6 +160,6 @@ static func _gravedigger() -> Array:
 	return out
 
 
-## The first sight of Aubermont, added to the arrival summary on the first trip.
+## The first sight of Aubermont, after its cutscene on the first trip.
 static func first_sight() -> String:
-	return "Aubermont: walls of soot-black stone climbing four hills above the mouth of the Aube. Spires and steep roofs crowd together under a low grey sky, and ten thousand chimneys smoke. On the highest hill, behind a second wall, the great houses look down on it all."
+	return "Aubermont, at the mouth of the Aube: four hills of soot-black stone and ten thousand chimneys. On the highest, behind a second wall, the great houses look down on it all."
