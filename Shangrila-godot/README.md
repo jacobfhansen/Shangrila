@@ -393,7 +393,8 @@ in the new diggings, and the jailers' oath-bound dead in the sealed galleries. P
   theatre and the spirit's memories in gold ink on dark parchment. The spirit taking hold of its
   host in the prologue (a wisp of light from the stone, then a glimpse of the hall where a crowd
   bows to it), the first sight of Lehan at evening (chimneys smoking, a windmill turning, the
-  company walking up the road), and the thing in Grell's warehouse. `tools/cutscenes.sh` plays them all in turn.
+  company walking up the road), arriving at Oggal (the mist thinning off the stilt huts, a punt,
+  a heron), and the thing in Grell's warehouse. `tools/cutscenes.sh` plays them all in turn.
 - **Days, rest and checkpoints:** the game counts days (travel, each night's Sleep, a night at
   the inn). At the inn, *Dismiss* on a badly wounded companion leaves them to rest for 2 days at
   3 silver a day; mustering them sooner gets "Not yet. One more day.", and they heal while the

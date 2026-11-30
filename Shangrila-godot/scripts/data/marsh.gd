@@ -73,7 +73,8 @@ static func _first(c: Dictionary) -> String:
 static func meet_orrun() -> Array:
 	var host := _host()
 	var out: Array = [
-		{"n": "The causeway passes under a frame of two tall posts hung with bone charms. Beyond it, boardwalks run between reed huts on stilts, and smoke hangs low over the water. A broad Thuug in a coat of shell plates steps out with a spear and plants it across the planks."},
+		{"fx": "cutout:oggal", "wait": 0.3},
+		{"n": "Under the frame of charm posts, a broad Thuug in a coat of shell plates steps out with a spear and plants it across the planks."},
 		{"s": "orrun", "t": "Hold. Strangers don't come down the causeway in a crowd. What do you want in Oggal?"},
 	]
 	var ommuk := _with("ommuk")

@@ -207,6 +207,14 @@ func _dialog(title: String, lines: Array) -> void:
 	Ui.place(box, Rect2(20, 180, 600, 286))
 	ov.add_child(box)
 	box.effect.connect(func(fx: String):
+		if fx.begins_with("cutout:"):   # a cutscene; the scene waits for it
+			box.set_paused(true)
+			box.prompt.text = ""
+			var cut := CutoutScene.new()
+			cut.kind = fx.substr(7)
+			cut.done.connect(func(): box.set_paused(false))
+			add_child(cut)
+			return
 		var l := MarshRoad.apply(fx)
 		if l != "":
 			box.log_line(l))

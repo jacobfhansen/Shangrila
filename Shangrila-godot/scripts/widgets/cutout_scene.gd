@@ -9,14 +9,17 @@ extends Control
 ## moment the host sees the spirit's memory, drawn in gold ink: a hall of light, a crowd bowing).
 ## "lehan" (the first sight of Lehan at evening: a small town on a rise among fields, chimneys
 ## smoking, a windmill turning, windows lighting, the company walking up the road to the gate).
+## "oggal" (arriving at the Thuug village: the mist thins on reed huts on stilts above the water,
+## boardwalks, low smoke, nets, a fisher poling a punt, a heron lifting off, the causeway winding
+## in to the charm-post gate with the company on it).
 ## The spirit's memories have a style of their own: faded gold ink drawing itself on dark parchment.
 
 signal done
 
 ## Every cutscene there is (the cutscenes tour plays them all: tools/cutscenes.sh).
-const KINDS := ["lehan", "possess:joss", "possess:maera", "possess:ommuk", "possess:ithrae", "possess:tikkat", "fishman"]
+const KINDS := ["lehan", "oggal", "possess:joss", "possess:maera", "possess:ommuk", "possess:ithrae", "possess:tikkat", "fishman"]
 const PANEL := Rect2(100, 40, 440, 300)
-const LENGTHS := {"fishman": 4.6, "possess": 6.4, "lehan": 6.0}
+const LENGTHS := {"fishman": 4.6, "possess": 6.4, "lehan": 6.0, "oggal": 6.4}
 
 var kind := "fishman"
 var length := 4.6
@@ -94,6 +97,8 @@ class _Stage:
 			_possess()
 		elif kind == "lehan":
 			_lehan()
+		elif kind == "oggal":
+			_oggal()
 		else:
 			_fishman_scene()
 
@@ -567,3 +572,168 @@ class _Stage:
 			draw_colored_polygon(PackedVector2Array([hub + d * 4, hub + d * 26, hub + d * 26 + n * 6, hub + d * 6 + n * 6]), Color("#e8dcc4").darkened(0.35 * dusk))
 			draw_line(hub, hub + d * 26, Color("#4a3a2a"), 1.5)
 		draw_circle(hub, 2, Color("#4a3a2a"))
+
+
+	# ------------------------------------------------------------ arriving at Oggal
+
+	## Grey-green morning over the marsh; the mist thins and Oggal stands out of the reeds.
+	func _oggal() -> void:
+		var W := size.x
+		var H := size.y
+		var water_y := 190.0
+		# The sky, pale and wet.
+		var bands := [Color("#7a8a84"), Color("#8e9c92"), Color("#a4ae9e"), Color("#b8bca8")]
+		for i in bands.size():
+			draw_rect(Rect2(0, i * 48, W, 50), bands[i])
+		draw_circle(Vector2(320, 96), 18, Color(0.95, 0.95, 0.85, 0.45))   # a sun you can look at
+		# Far reed beds and dead trees.
+		var far := PackedVector2Array([Vector2(0, water_y)])
+		for i in 45:
+			far.append(Vector2(i * 10.0, water_y - 14 - (i * 37) % 11))
+			far.append(Vector2(i * 10.0 + 5, water_y - 8))
+		far.append(Vector2(W, water_y))
+		_card(far, Color("#6a7660"))
+		for tx in [60.0, 395.0]:
+			draw_polyline(PackedVector2Array([Vector2(tx, water_y - 6), Vector2(tx + 2, water_y - 46), Vector2(tx - 10, water_y - 62)]), Color("#4a5244"), 3.0)
+			draw_line(Vector2(tx + 2, water_y - 36), Vector2(tx + 14, water_y - 52), Color("#4a5244"), 2.0)
+		# The water.
+		draw_rect(Rect2(0, water_y, W, H - water_y), Color("#3e4c44"))
+		for k in 10:
+			var ry := water_y + 8 + k * 11
+			var rx := fmod(k * 97.0 + t * (6 + k), W + 60) - 30
+			draw_line(Vector2(rx, ry), Vector2(rx + 24 + k * 2, ry), Color("#566a5e"), 1.0)
+		# Oggal: huts on stilts, boardwalks between them, the elder's longhouse in the middle.
+		var huts := [[150, 150, 22, 18], [196, 140, 26, 22], [292, 142, 24, 20], [336, 152, 20, 16], [118, 160, 18, 15], [372, 162, 18, 14]]
+		var walk := Color("#5a4a34")
+		_board(Vector2(108, 166), Vector2(392, 168), walk)
+		_board(Vector2(150, 156), Vector2(340, 156), walk)
+		for hd in huts:
+			_hut(Vector2(hd[0], hd[1]), hd[2], hd[3], water_y, false)
+		var lh := Vector2(244, 146)   # the longhouse
+		for sx in [-30, -14, 2, 18, 30]:
+			draw_line(lh + Vector2(sx, 0), Vector2(lh.x + sx, water_y + 4), Color("#3a3024"), 3.0)
+		_card(PackedVector2Array([lh + Vector2(-36, 0), lh + Vector2(-36, -20), lh + Vector2(36, -20), lh + Vector2(36, 0)]), Color("#a0905c"))
+		for k in 12:
+			draw_line(lh + Vector2(-34 + k * 6, -19), lh + Vector2(-34 + k * 6, -1), Color("#8a7a4a"), 1.0)
+		_card(PackedVector2Array([lh + Vector2(-44, -18), lh + Vector2(-24, -46), lh + Vector2(24, -46), lh + Vector2(44, -18)]), Color("#7a6a3a"))
+		draw_rect(Rect2(lh + Vector2(-5, -15), Vector2(10, 15)), Color("#2a2018"))
+		# Nets drying on poles, a lantern or two of marsh light.
+		for np in [Vector2(176, 168), Vector2(316, 170)]:
+			draw_line(np, np + Vector2(0, -26), Color("#3a3024"), 2.0)
+			draw_line(np + Vector2(18, 0), np + Vector2(18, -22), Color("#3a3024"), 2.0)
+			for k in 4:
+				draw_line(np + Vector2(0, -24 + k * 6), np + Vector2(18, -20 + k * 5), Color("#7a7060"), 1.0)
+				draw_line(np + Vector2(k * 6, -25 + k), np + Vector2(k * 6, -2), Color("#7a7060"), 1.0)
+		for lp in [Vector2(212, 136), Vector2(282, 138), Vector2(128, 154)]:
+			var gl := 0.6 + 0.4 * sin(t * 3.0 + lp.x)
+			draw_circle(lp, 7, Color(0.7, 1.0, 0.6, 0.18 * gl))
+			draw_circle(lp, 2.5, Color(0.8, 1.0, 0.7, 0.9))
+		# Smoke from the huts' roof holes, hanging low and drifting flat across the water.
+		for i in 4:
+			var sp := Vector2([196, 244, 292, 150][i], [112, 100, 118, 128][i])
+			for k in 6:
+				var a := fmod(t * 0.18 + k * 0.166 + i * 0.1, 1.0)
+				draw_circle(sp + Vector2(a * 70.0, -a * 16.0 - sin(a * 3.0) * 6.0), 3 + a * 10, Color(0.85, 0.87, 0.82, 0.28 * (1.0 - a)))
+		# Reflections: a faint, broken copy of the stilts in the water.
+		for k in 18:
+			var rx := 110 + k * 16
+			draw_line(Vector2(rx, water_y + 4), Vector2(rx + sin(t + k) * 2.0, water_y + 22 + (k % 3) * 6), Color("#2e3a34"), 2.0)
+		# A Thuug fisher poling a punt slowly across.
+		var px := lerpf(410.0, 330.0, clampf(t / 6.4, 0.0, 1.0))
+		var punt := Vector2(px, 214)
+		_card(PackedVector2Array([punt + Vector2(-26, 0), punt + Vector2(-22, 6), punt + Vector2(22, 6), punt + Vector2(26, 0)]), Color("#3a2c1e"))
+		draw_colored_polygon(_ellipse(punt + Vector2(0, -12), 10, 9), Color("#1e2a20"))   # the shell
+		draw_circle(punt + Vector2(-9, -18), 4, Color("#1e2a20"))
+		var pole := sin(t * 1.6) * 0.25
+		draw_line(punt + Vector2(-6, -16), punt + Vector2(-6, -16) + Vector2(sin(pole) * 34, 40), Color("#2a2018"), 2.0)
+		# Fish rising: rings spreading on the water.
+		for k in 3:
+			var ft := fmod(t + k * 1.7, 2.4) / 2.4
+			draw_arc(Vector2(70 + k * 140, 236 + k * 12), 3 + ft * 18, 0, TAU, 16, Color(0.6, 0.72, 0.66, 0.6 * (1.0 - ft)), 1.0)
+		# The causeway winding in from the bottom to the charm-post gate, the company on it.
+		var cw := PackedVector2Array()
+		for k in 21:
+			var f := k / 20.0
+			cw.append(Vector2(lerpf(90.0, 112.0, f) + sin(f * PI * 2.2) * 60.0 * (1.0 - f), lerpf(310.0, 172.0, f)))
+		for k in cw.size() - 1:
+			var wdt := lerpf(22.0, 6.0, float(k) / cw.size())
+			draw_line(cw[k], cw[k + 1], Color("#6a5a40"), wdt)
+			if k % 2 == 0:
+				draw_line(cw[k] + Vector2(-wdt * 0.4, 0), cw[k] + Vector2(-wdt * 0.4, 10 * (1.0 - k / 20.0)), Color("#2a2018"), 2.0)
+				draw_line(cw[k] + Vector2(wdt * 0.4, 0), cw[k] + Vector2(wdt * 0.4, 10 * (1.0 - k / 20.0)), Color("#2a2018"), 2.0)
+		var gate := cw[20]
+		for e in [-1.0, 1.0]:   # the frame: two tall posts with bone charms, a crossbar
+			draw_line(gate + Vector2(e * 8, 2), gate + Vector2(e * 8, -34), Color("#3a2e20"), 3.0)
+		draw_line(gate + Vector2(-11, -32), gate + Vector2(11, -32), Color("#3a2e20"), 3.0)
+		for k in 5:
+			var bx := gate.x - 8 + k * 4
+			var sw := sin(t * 2.0 + k) * 1.5
+			draw_line(Vector2(bx, gate.y - 31), Vector2(bx + sw, gate.y - 24), Color("#c8c0a8"), 1.0)
+			draw_circle(Vector2(bx + sw, gate.y - 23), 1.4, Color("#d8d0b8"))
+		var go := clampf(t / 6.4, 0.0, 1.0)
+		for m in 5:
+			var f := clampf(0.05 + go * 0.5 - m * 0.045, 0.0, 1.0)
+			var idx := int(f * 20.0)
+			var p := cw[idx].lerp(cw[mini(idx + 1, 20)], f * 20.0 - idx)
+			var sc := lerpf(1.0, 0.5, f)
+			var bob := absf(sin(t * 6.0 + m)) * 1.5 * sc
+			var col := Color("#161a14")
+			if m == 2:   # Ommuk, or any Thuug: a shell
+				draw_colored_polygon(_ellipse(p + Vector2(0, -11 * sc - bob), 7 * sc, 7 * sc), col)
+				draw_circle(p + Vector2(4 * sc, -18 * sc - bob), 3 * sc, col)
+			else:
+				draw_line(p + Vector2(0, -bob), p + Vector2(0, -16 * sc - bob), col, 5.0 * sc)
+				draw_circle(p + Vector2(0, -20 * sc - bob), 3.5 * sc, col)
+		# A heron lifts out of the reeds and flaps away.
+		if t > 1.8:
+			var ht := t - 1.8
+			var hp := Vector2(40 + ht * 46, 210 - ht * 30 - ht * ht * 3)
+			var fl := sin(ht * 7.0)
+			draw_colored_polygon(_ellipse(hp, 8, 3, 10), Color("#4a4e4c"))
+			draw_line(hp + Vector2(7, -1), hp + Vector2(15, -4), Color("#4a4e4c"), 2.0)
+			draw_polyline(PackedVector2Array([hp + Vector2(-14, fl * 10 - 2), hp + Vector2(-2, -1), hp + Vector2(10, fl * 10 - 2)]), Color("#4a4e4c"), 3.0)
+			draw_line(hp + Vector2(-7, 1), hp + Vector2(-18, 4), Color("#4a4e4c"), 1.0)
+		# Reeds in the foreground, swaying.
+		for k in 34:
+			var rx := float(k) * 13.0 + (k % 3) * 4.0
+			if rx > 60 and rx < 150:
+				continue   # the causeway goes through here
+			var hgt := 40.0 + (k * 29) % 34
+			var sw := sin(t * 1.4 + k * 0.7) * 6.0
+			draw_polyline(PackedVector2Array([Vector2(rx, H), Vector2(rx + sw * 0.4, H - hgt * 0.6), Vector2(rx + sw, H - hgt)]), Color("#2a3420"), 3.0)
+			if k % 3 == 0:
+				draw_colored_polygon(_ellipse(Vector2(rx + sw, H - hgt - 4), 2.5, 7), Color("#4a3a24"))
+		# The mist: thick at first, thinning off the village; a band always lies on the water.
+		var thick := 1.0 - smoothstep(0.3, 2.6, t)
+		draw_rect(Rect2(0, 0, W, H), Color(0.78, 0.82, 0.78, 0.75 * thick))
+		for k in 4:   # soft banks of mist: overlapping long ovals, drifting
+			var my := 160.0 + k * 22
+			for j in 3:
+				var mx := fmod(t * (8 + k * 3) + k * 90 + j * 190, W + 240) - 120
+				for e in 3:
+					draw_colored_polygon(_ellipse(Vector2(mx + e * 30 - 30, my + (e % 2) * 3), 70 - e * 12, 6 + k * 1.5, 16),
+						Color(0.85, 0.88, 0.84, (0.07 + 0.12 * thick)))
+		for i in 23:
+			draw_rect(Rect2(i * 20.0, 0, 20, 3 + (i * 7) % 4), Color("#1a120a"))
+			draw_rect(Rect2(i * 20.0, H - 3 - (i * 5) % 4, 20, 8), Color("#1a120a"))
+
+	## A boardwalk on posts from a to b.
+	func _board(a: Vector2, b: Vector2, col: Color) -> void:
+		draw_line(a, b, col, 4.0)
+		var n := int(a.distance_to(b) / 18.0)
+		for k in n + 1:
+			var p := a.lerp(b, float(k) / maxf(n, 1))
+			draw_line(p, p + Vector2(0, 26), Color("#3a3024"), 2.0)
+
+	## A round reed hut on stilts with a cone of thatch.
+	func _hut(at: Vector2, w: float, h: float, water_y: float, _x: bool) -> void:
+		for sx in [-w * 0.35, 0.0, w * 0.35]:
+			draw_line(at + Vector2(sx, 0), Vector2(at.x + sx, water_y + 4), Color("#3a3024"), 2.0)
+		_card(PackedVector2Array([at + Vector2(-w / 2, 0), at + Vector2(-w / 2, -h), at + Vector2(w / 2, -h), at + Vector2(w / 2, 0)]), Color("#a8985e"))
+		var k := 0.0
+		while k < w:
+			draw_line(at + Vector2(-w / 2 + k, -h + 1), at + Vector2(-w / 2 + k, -1), Color("#8e7e48"), 1.0)
+			k += 4.0
+		draw_rect(Rect2(at + Vector2(-3, -h * 0.6), Vector2(6, h * 0.6)), Color("#2a2018"))
+		_card(PackedVector2Array([at + Vector2(-w / 2 - 6, -h + 2), at + Vector2(0, -h - w * 0.9), at + Vector2(w / 2 + 6, -h + 2)]), Color("#7a6c3c"))
+		draw_line(at + Vector2(-w / 2 - 6, -h + 2), at + Vector2(w / 2 + 6, -h + 2), Color("#5a4e2a"), 2.0)

@@ -1584,7 +1584,12 @@ attention and says "something new is happening, or being introduced, here".
   evening light over the fields, the town on its rise with whitewashed houses and red roofs, a low
   wall and gate, the council tower, a windmill turning, smoke from every chimney, windows lighting
   one by one, the mine hills blue behind with a headframe, birds going home, and the company
-  walking up the winding road to the gate.
+  walking up the winding road to the gate. And **"oggal"**, arriving at the Thuug village (before
+  Orrun stops the party): thick mist thinning off reed huts on stilts with cones of thatch and the
+  elder's longhouse, boardwalks between them, smoke hanging low over the water, nets drying, marsh
+  lanterns glowing, a Thuug fisher poling a punt, a heron lifting out of the reeds, fish rings,
+  reeds swaying in front, and the causeway winding in to the charm-post frame with the company on
+  it. The arrival's first line is cut down to Orrun.
 - **Not built yet:** watching again from the quest log.
 - **Open:** which candidates to do next.
 
