@@ -90,7 +90,14 @@ func _road_scene() -> void:
 	Ui.place(box, Rect2(20, 52, 600, 248))
 	add_child(box)
 	box.effect.connect(func(name: String):
-		if name.begins_with("consent_"):
+		if name.begins_with("cutout:"):   # a cutscene; the scene waits for it
+			box.set_paused(true)
+			box.prompt.text = ""
+			var cut := CutoutScene.new()
+			cut.kind = name.substr(7)
+			cut.done.connect(func(): box.set_paused(false))
+			add_child(cut)
+		elif name.begins_with("consent_"):
 			Game.story["consent"] = "given" if name == "consent_given" else "forced")
 	_move_marker(a, b, 0.0, 0.5, 6.0)
 	box.play(RoadData.before(host))

@@ -70,6 +70,7 @@ static func after(host: String, result: String, used: Dictionary) -> Array:
 	steps.append_array(consent(host))
 	steps.append({"n": "(From now on you control %s fully in combat. The others still act on their own.)" % h})
 	steps.append({"n": "By evening the walls of Lehan rise out of the fields."})
+	steps.append({"fx": "cutout:lehan", "wait": 0.3})
 	return steps
 
 

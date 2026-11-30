@@ -1579,7 +1579,12 @@ attention and says "something new is happening, or being introduced, here".
   light curling out of the crowned stone into the chosen one, who jolts and glows; then the first
   memory in the memory style, gold ink drawing itself on dark parchment: a hall of pillars and
   arches, a crowned figure on a high seat with light around him, two rows of a crowd kneeling and
-  bowing low; then back. The line after it is shortened.
+  bowing low; then back. The line after it is shortened. And **"lehan"**, the first sight of
+  Lehan at the end of the first road scene (Jacob: an idyllic small town, chimneys smoking):
+  evening light over the fields, the town on its rise with whitewashed houses and red roofs, a low
+  wall and gate, the council tower, a windmill turning, smoke from every chimney, windows lighting
+  one by one, the mine hills blue behind with a headframe, birds going home, and the company
+  walking up the winding road to the gate.
 - **Not built yet:** watching again from the quest log.
 - **Open:** which candidates to do next.
 

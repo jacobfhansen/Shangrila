@@ -7,14 +7,16 @@ extends Control
 ## broken grating and drops into it, with a splash); "possess:KEY" (the prologue: the spirit leaves
 ## the shrine stone as a wisp of light and takes hold of one of the Harrow Company, and for a
 ## moment the host sees the spirit's memory, drawn in gold ink: a hall of light, a crowd bowing).
+## "lehan" (the first sight of Lehan at evening: a small town on a rise among fields, chimneys
+## smoking, a windmill turning, windows lighting, the company walking up the road to the gate).
 ## The spirit's memories have a style of their own: faded gold ink drawing itself on dark parchment.
 
 signal done
 
 ## Every cutscene there is (the cutscenes tour plays them all: tools/cutscenes.sh).
-const KINDS := ["possess:joss", "possess:maera", "possess:ommuk", "possess:ithrae", "possess:tikkat", "fishman"]
+const KINDS := ["lehan", "possess:joss", "possess:maera", "possess:ommuk", "possess:ithrae", "possess:tikkat", "fishman"]
 const PANEL := Rect2(100, 40, 440, 300)
-const LENGTHS := {"fishman": 4.6, "possess": 6.4}
+const LENGTHS := {"fishman": 4.6, "possess": 6.4, "lehan": 6.0}
 
 var kind := "fishman"
 var length := 4.6
@@ -90,6 +92,8 @@ class _Stage:
 	func _draw() -> void:
 		if kind == "possess":
 			_possess()
+		elif kind == "lehan":
+			_lehan()
 		else:
 			_fishman_scene()
 
@@ -437,3 +441,129 @@ class _Stage:
 				out.append(pts[i].lerp(pts[i + 1], left / d))
 				break
 		draw_polyline(out, col, 2.0, true)
+
+
+	# ------------------------------------------------------------ the first sight of Lehan
+
+	## Evening over the fields; Lehan on its rise, smoke going up from every chimney.
+	func _lehan() -> void:
+		var W := size.x
+		var H := size.y
+		var dusk := smoothstep(0.0, 6.0, t)   # the light going, the windows coming on
+		var drift := t * 2.0                    # layers drift past, the near ones faster
+		# The sky: card strips from rose at the top to gold at the horizon, the sun going down.
+		var bands := [Color("#5a5a7a"), Color("#8a6a7a"), Color("#c08070"), Color("#e0a060"), Color("#f0c070")]
+		for i in bands.size():
+			draw_rect(Rect2(0, i * 30, W, 32), bands[i].darkened(0.25 * dusk))
+		draw_circle(Vector2(118, 124 + t * 3.0), 20, Color("#f8d890").darkened(0.15 * dusk))   # sinking behind the hills
+		# Far hills, blue-grey, where the mines are: a headframe on one.
+		_card(PackedVector2Array([Vector2(0, 150), Vector2(60, 124), Vector2(130, 138), Vector2(200, 112), Vector2(290, 132),
+			Vector2(360, 108), Vector2(440, 126), Vector2(440, 170), Vector2(0, 170)]), Color("#6a7088").darkened(0.2 * dusk))
+		var hf := Vector2(362, 108)
+		draw_polyline(PackedVector2Array([hf + Vector2(-6, 0), hf + Vector2(0, -14), hf + Vector2(6, 0)]), Color("#4a4e60"), 2.0)
+		draw_circle(hf + Vector2(0, -14), 3, Color("#4a4e60"))
+		# Birds, going home.
+		for i in 4:
+			var bp := Vector2(150 + i * 22 + t * 18.0, 70 + (i % 2) * 10 + sin(t * 2.0 + i) * 3.0)
+			var wf := 4.0 + sin(t * 8.0 + i) * 2.0
+			draw_polyline(PackedVector2Array([bp + Vector2(-6, -wf * 0.5), bp, bp + Vector2(6, -wf * 0.5)]), Color("#3a3040"), 1.5)
+		# Rolling fields, two layers, with furrows and hedgerows.
+		_card(PackedVector2Array([Vector2(0, 168), Vector2(110, 154), Vector2(240, 162), Vector2(330, 150), Vector2(440, 160),
+			Vector2(440, 220), Vector2(0, 220)]), Color("#7a8a44").darkened(0.25 * dusk))
+		for k in 7:
+			var fx := fmod(k * 70.0 - drift * 0.4, 500.0) - 30.0
+			draw_line(Vector2(fx, 164), Vector2(fx - 30, 216), Color("#6a7a3a").darkened(0.25 * dusk), 1.0)
+		# The town on its rise: wall, houses, the council tower, the windmill.
+		var tx := 252.0 - drift * 0.6
+		_card(PackedVector2Array([Vector2(tx - 120, 176), Vector2(tx - 60, 150), Vector2(tx + 70, 148), Vector2(tx + 130, 178)]), Color("#8a9a4c").darkened(0.25 * dusk))
+		_windmill(Vector2(tx - 100, 166), dusk)
+		var tower := Vector2(tx + 8, 150)
+		_card(PackedVector2Array([tower + Vector2(-9, 0), tower + Vector2(-9, -48), tower + Vector2(9, -48), tower + Vector2(9, 0)]), Color("#d8ccb0").darkened(0.3 * dusk))
+		_card(PackedVector2Array([tower + Vector2(-12, -48), tower + Vector2(0, -76), tower + Vector2(12, -48)]), Color("#8a3a2a").darkened(0.3 * dusk))
+		_lit(tower + Vector2(0, -36), Vector2(5, 7), 0.15, dusk)
+		# Houses: [x offset, width, wall height, roof height, wall colour, roof colour, chimney side].
+		var houses := [[-64, 26, 18, 16, "#e8dcc0", "#a04a30", 1], [-40, 22, 16, 14, "#d8b880", "#8a4028", -1],
+			[-20, 28, 20, 18, "#f0e4cc", "#b05a38", 1], [24, 24, 18, 15, "#e0c890", "#904430", 1],
+			[46, 30, 22, 18, "#ece0c8", "#a85030", -1], [70, 22, 16, 14, "#d8c098", "#8a4a2a", 1],
+			[-52, 30, 20, 16, "#f0e0c0", "#9a4630", -1], [-6, 26, 18, 16, "#e4d0a8", "#a85434", 1], [38, 28, 20, 16, "#f2e6d0", "#b4583a", -1]]
+		var smoke_from: Array = []
+		for i in houses.size():
+			var hd: Array = houses[i]
+			var front := i >= 6
+			var base := Vector2(tx + hd[0], 160.0 if front else 152.0)
+			var w: float = hd[1]
+			var wh: float = hd[2]
+			var rh: float = hd[3]
+			var wall := Color(hd[4]).darkened(0.3 * dusk)
+			var roof := Color(hd[5]).darkened(0.3 * dusk)
+			var cx: float = base.x + w * 0.25 * hd[6]
+			var ctop := base.y - wh - rh * 0.4 - 8
+			var cbot := base.y - wh - rh * 0.3
+			_card(PackedVector2Array([Vector2(cx - 2, cbot), Vector2(cx - 2, ctop), Vector2(cx + 4, ctop), Vector2(cx + 4, cbot)]), roof.darkened(0.3))
+			smoke_from.append(Vector2(cx + 1, base.y - wh - rh * 0.4 - 8))
+			_card(PackedVector2Array([base + Vector2(-w / 2, 0), base + Vector2(-w / 2, -wh), base + Vector2(w / 2, -wh), base + Vector2(w / 2, 0)]), wall)
+			_card(PackedVector2Array([base + Vector2(-w / 2 - 3, -wh), base + Vector2(0, -wh - rh), base + Vector2(w / 2 + 3, -wh)]), roof)
+			_lit(base + Vector2(-w / 4, -wh * 0.55), Vector2(4, 5), 0.2 + i * 0.07, dusk)
+			if w > 24:
+				_lit(base + Vector2(w / 4, -wh * 0.55), Vector2(4, 5), 0.4 + i * 0.05, dusk)
+		# The town wall and its gate.
+		_card(PackedVector2Array([Vector2(tx - 84, 172), Vector2(tx - 84, 160), Vector2(tx - 14, 158), Vector2(tx - 14, 170)]), Color("#b0a488").darkened(0.3 * dusk))
+		_card(PackedVector2Array([Vector2(tx + 14, 170), Vector2(tx + 14, 158), Vector2(tx + 92, 160), Vector2(tx + 92, 172)]), Color("#b0a488").darkened(0.3 * dusk))
+		_card(PackedVector2Array([Vector2(tx - 14, 172), Vector2(tx - 14, 150), Vector2(tx + 14, 150), Vector2(tx + 14, 172)]), Color("#a09478").darkened(0.3 * dusk))
+		draw_colored_polygon(PackedVector2Array([Vector2(tx - 6, 172), Vector2(tx - 6, 160), Vector2(tx, 156), Vector2(tx + 6, 160), Vector2(tx + 6, 172)]), Color("#3a2a1a"))
+		# Smoke from every chimney, puffs of card rising and leaning in the breeze.
+		for i in smoke_from.size():
+			var sp: Vector2 = smoke_from[i]
+			for k in 5:
+				var a := fmod(t * 0.3 + k * 0.2 + i * 0.13, 1.0)
+				draw_circle(sp + Vector2(a * 30.0 + sin(a * 5.0 + i) * 3.0, -a * 60.0), 1.5 + a * 5.0, Color(0.92, 0.9, 0.88, 0.3 * (1.0 - a)))
+		# The near field, the road winding up to the gate, hedges.
+		_card(PackedVector2Array([Vector2(0, 214), Vector2(150, 204), Vector2(300, 212), Vector2(440, 200), Vector2(440, 300), Vector2(0, 300)]), Color("#5a6a30").darkened(0.3 * dusk))
+		var road := PackedVector2Array()
+		for k in 21:
+			var f := k / 20.0
+			road.append(Vector2(lerpf(150.0, tx, f) + sin(f * PI * 2.0) * 40.0 * (1.0 - f), lerpf(300.0, 172.0, f)))
+		for k in road.size() - 1:
+			var wdt := lerpf(26.0, 4.0, float(k) / road.size())
+			draw_line(road[k], road[k + 1], Color("#b89a6a").darkened(0.3 * dusk), wdt)
+		for hx in [30.0, 90.0, 330.0, 400.0]:
+			var hp := Vector2(hx - drift * 1.4, 236 + int(hx) % 17)
+			_card(_ellipse(hp, 26, 10), Color("#3a4a22").darkened(0.3 * dusk))
+		# The company walking up the road, small against it all.
+		var walk := clampf(t / 6.0, 0.0, 1.0)
+		for m in 5:
+			var f := clampf(0.06 + walk * 0.55 - m * 0.04, 0.0, 1.0)
+			var idx := int(f * 20.0)
+			var p := road[idx].lerp(road[mini(idx + 1, 20)], f * 20.0 - idx)
+			var sc := lerpf(1.0, 0.45, f)
+			var bob := absf(sin(t * 7.0 + m)) * 1.5 * sc
+			var col := Color("#1a140e")
+			draw_line(p + Vector2(0, -bob), p + Vector2(0, -16 * sc - bob), col, 5.0 * sc)
+			draw_circle(p + Vector2(0, -20 * sc - bob), 3.5 * sc, col)
+		# Fireflies of the near field, as the light goes.
+		if dusk > 0.4:
+			for k in 6:
+				var fp := Vector2(fmod(k * 83.0 + t * 6.0, 440.0), 250 + sin(t * 2.0 + k) * 14.0)
+				draw_circle(fp, 1.5, Color(1.0, 0.9, 0.5, (dusk - 0.4) * (0.5 + 0.5 * sin(t * 5.0 + k))))
+		for i in 23:
+			draw_rect(Rect2(i * 20.0, 0, 20, 3 + (i * 7) % 4), Color("#1a120a"))
+			draw_rect(Rect2(i * 20.0, H - 3 - (i * 5) % 4, 20, 8), Color("#1a120a"))
+
+	## A small window that lights once the dusk passes `when`.
+	func _lit(c: Vector2, sz: Vector2, when: float, dusk: float) -> void:
+		var on := smoothstep(when, when + 0.08, dusk)
+		draw_rect(Rect2(c - sz / 2.0, sz), Color("#3a2a20").lerp(Color("#f8c860"), on))
+
+	## A windmill, its sails turning slowly.
+	func _windmill(at: Vector2, dusk: float) -> void:
+		var body := Color("#d8ccb0").darkened(0.3 * dusk)
+		_card(PackedVector2Array([at + Vector2(-8, 0), at + Vector2(-5, -30), at + Vector2(5, -30), at + Vector2(8, 0)]), body)
+		_card(PackedVector2Array([at + Vector2(-7, -30), at + Vector2(0, -38), at + Vector2(7, -30)]), Color("#7a3a28").darkened(0.3 * dusk))
+		var hub := at + Vector2(0, -30)
+		for k in 4:
+			var a := t * 0.8 + k * PI / 2.0
+			var d := Vector2(cos(a), sin(a))
+			var n := Vector2(-d.y, d.x)
+			draw_colored_polygon(PackedVector2Array([hub + d * 4, hub + d * 26, hub + d * 26 + n * 6, hub + d * 6 + n * 6]), Color("#e8dcc4").darkened(0.35 * dusk))
+			draw_line(hub, hub + d * 26, Color("#4a3a2a"), 1.5)
+		draw_circle(hub, 2, Color("#4a3a2a"))

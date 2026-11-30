@@ -424,6 +424,21 @@ func _new_game_route() -> void:
 	await _shot("22b_consent_retry")
 	rb.choose(0)    # one that does
 	rb.skip_to_choice()
+	# The first sight of Lehan, a cutscene: the scene waits for it.
+	var shot_cut := false
+	for i in 200:
+		var cut: Node = null
+		for ch in world.get_children():
+			if ch is CutoutScene:
+				cut = ch
+		if cut == null and shot_cut:
+			break
+		if cut != null and not shot_cut and cut.t > 3.0:
+			shot_cut = true
+			await _shot("22c_lehan_cutscene")
+		await get_tree().create_timer(0.1).timeout
+	print("road: lehan cutscene seen ", shot_cut)
+	rb.skip_to_choice()
 	await get_tree().create_timer(0.3).timeout
 	if m.modal_open:
 		m._modal_done.emit(true)
