@@ -1610,7 +1610,42 @@ the chapter where the truth about the spirit gets darker, a hidden Aeldroe city.
 
 **Build order (proposed):** 1. the trail north and the world map (the city appears, the road
 north) (built); 2. the first district (gate and market) (built); 3. the old town and the library (Aldric) (built); 4.
-the hill and the sect's house (built); 5. below (the smugglers); 6. the heist and the third remnant.
+the hill and the sect's house (built); 5. the Docks and Below (the smugglers); 6. the heist and the third remnant.
+
+**The Docks** (agreed, not built; Jacob's idea: Aubermont lies at the mouth of the Aube, by the
+sea, so it needs a harbour)
+- **Sasska's home, merged with step 5:** the Docks are the smugglers' quarter, a fifth district.
+  Wharves, warehouses, boathouses and net sheds, and a waterfront tavern. The way Below starts
+  here: a drain outlet or sea-cave under the wharves leads into the old drains that run under
+  the hill (to the grate with Sasska's three-claw mark).
+- **Open from the river gate:** anyone can walk down along the Aube to the harbour, like the old
+  town arch. No gate, no guard.
+- **The sea in view:** open grey water at the end of the piers, moored ships with masts and
+  rigging, fog, gulls. The same leaning gothic houses, more tarred timber and salt-stained.
+- **A second inn:** a rough sailors' tavern where the party can rest and leave followers, like
+  the Lamplighter (its own roster, `Game.inn_here()` gets a third inn).
+- **A recruit** who can join there. Proposed: Sasska herself (Nisk smuggler, already on the list
+  of followers to place), once the party has earned her trust. Open: Sasska, or a sailor.
+- **A heist lead by ship:** proposed, a Morvane-chartered ship in from the south unloads sealed
+  crates (what the grey men dug up while hunting remnants). Dockhands talk; the crates go up to
+  the hill before Founders' Night, which gives a way in as porters or a look at the manifest.
+  Open: the details.
+- **A mini quest of the harbour's own: the thing in the warehouse.** Dockhands won't go into a
+  warehouse; something wet moves in there at night ("a sea monster"). It is an undead fishman
+  that escaped from a sewer dungeon below the docks. Following its trail down leads into that
+  dungeon: flooded tunnels with more undead fishmen, some treasure, and a lore piece tied to the
+  main story. The dungeon sits beside the smugglers' Below but is its own place; Sasska's people
+  avoid it.
+- **The lore piece (dark on purpose):** the fishmen were collateral victims of the spirit's
+  wrath, long ago. They fled whatever it did and hid in the sewers, where they died one by one,
+  and came back as the undead the party now fights. The spirit finds out it made these monsters;
+  the host and the party react to that each in their own way.
+- **Its purpose in the story:** the first clear hint that the spirit is not only the victim of
+  its nobles' plot, but did cruel things in its time. Until now the story frames it as betrayed
+  and buried; the fishmen show innocents paid for its wrath, so the overthrow may have had its
+  reasons (the old question "Was the sealing just?"). The hint stays a hint: the player learns
+  what happened to the fishmen, not yet why the spirit raged, and can weigh it against the
+  sect's view later.
 
 **As built (step 1)**
 - At the basin, after the merge, the spirit feels the next piece "north, behind iron, in a house
