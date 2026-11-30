@@ -297,6 +297,13 @@ func _dialog(title: String, lines: Array, quest := "aubermont") -> void:
 	Ui.place(box, Rect2(20, 180, 600, 286))
 	ov.add_child(box)
 	box.effect.connect(func(fx: String):
+		if fx.begins_with("cutout:"):   # a paper-cutout animation; the scene waits for it
+			box.set_paused(true)
+			var cut := CutoutScene.new()
+			cut.kind = fx.substr(7)
+			cut.done.connect(func(): box.set_paused(false))
+			add_child(cut)
+			return
 		var l := AubermontData.apply(fx)
 		if l != "":
 			box.log_line(l))

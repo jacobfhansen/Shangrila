@@ -805,6 +805,7 @@ static func warehouse() -> Array:
 	out.append({"choice": "warehouse", "options": [
 		{"t": "Unlock the chain and go in.", "silent": true,
 			"after": [{"n": "The chain rattles free. Inside it's dark and cold, rows of barrels going back into shadow, and a smell of brine and rot strong enough to taste."},
+				{"fx": "cutout:fishman", "wait": 0.3},
 				{"n": "Far at the back something moves among the barrels: tall, stooped, wet, with a gleam of scales where the lantern touches it. It's gone before the light reaches it, and a moment later comes a splash, far below."},
 				{"n": "At the back of the warehouse the old sewer grating lies pushed aside. Cold air breathes up out of the hole, and the dark down there drips and echoes."},
 				_fx("q:aub_thing=trail")]

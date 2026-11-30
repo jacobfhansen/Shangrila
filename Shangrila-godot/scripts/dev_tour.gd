@@ -1558,6 +1558,15 @@ func _docks() -> void:
 	cm._use_ahead()
 	await get_tree().create_timer(1.0).timeout
 	print("docks: back to ", m.current.area.district, " at ", m.current.area.pos, " inn ", Game.inn_here())
+	# The paper-cutout of the thing in the warehouse, caught at four moments.
+	var cut := CutoutScene.new()
+	m.current.add_child(cut)
+	for moment in [[0.5, "55o_cut_rise"], [1.35, "55p_cut_run"], [2.2, "55q_cut_sink"], [2.55, "55r_cut_splash"]]:
+		while is_instance_valid(cut) and cut.t < moment[0]:
+			await get_tree().process_frame
+		await _shot(moment[1])
+	await get_tree().create_timer(2.0).timeout
+	print("docks: cutout gone ", not is_instance_valid(cut))
 
 
 ## Oggal: Orrun at the gate, the boardwalk, Ubba's story, Grath-Ul, Hett's stall, the guest hut.

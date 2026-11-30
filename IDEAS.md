@@ -1765,7 +1765,11 @@ sea, so it needs a harbour)
 - **Grell Hobbe and the warehouse:** a new quest, "The Thing in the Warehouse" (`aub_thing`):
   something eats his salt fish at night and bit a man; thirty silver to kill it or drive it off.
   With his key, the party sees a tall scaled shape go down the broken sewer grating
-  (`aub_thing=trail`). Part 2, the fishmen's sewer dungeon, follows it down.
+  (`aub_thing=trail`), shown as a short paper-cutout animation (Jacob's idea): a toy-theatre
+  warehouse of flat card, the shape rising from behind the barrels, scuttling for the grating on
+  its trembling stick and pulled down into it, with a splash (`CutoutScene`, played by the scene
+  effect "cutout:fishman"; the dialogue waits for it, a click skips it). Part 2, the fishmen's
+  sewer dungeon, follows it down.
 - Wick now mentions the docks.
 
 **Open questions**

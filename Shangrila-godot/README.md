@@ -387,7 +387,8 @@ in the new diggings, and the jailers' oath-bound dead in the sealed galleries. P
   (the Tidefolk drowned "when the old king was angry"; Sasska's smugglers under the wharves), and
   Grell Hobbe, whose chained warehouse has something in it at night: a new quest, "The Thing in
   the Warehouse". With his key the party sees it, tall and scaled, go down a broken grating into
-  the old sewers. The sewers come next.
+  the old sewers, in a short paper-cutout animation (a toy theatre of flat card; a click skips
+  it). The sewers come next.
 - **Days, rest and checkpoints:** the game counts days (travel, each night's Sleep, a night at
   the inn). At the inn, *Dismiss* on a badly wounded companion leaves them to rest for 2 days at
   3 silver a day; mustering them sooner gets "Not yet. One more day.", and they heal while the
