@@ -35,6 +35,18 @@ static func begin(quest: String, place: String) -> Array:
 	return lines
 
 
+## A line for the quest log that plays a cutscene again when clicked (see QuestLog).
+static func cutscene_link(kind: String) -> String:
+	return "[center][url=cut:%s][color=#e8c46a]▶ Watch again: %s[/color][/url][/center]" % [kind, CutoutScene.title_of(kind)]
+
+
+## Keeps a cutscene played outside a conversation in a quest's record, in its latest scene.
+static func add_cutscene(quest: String, kind: String, place: String) -> void:
+	var all := scenes(quest)
+	var lines: Array = all.back().lines if not all.is_empty() else begin(quest, place)
+	lines.append(cutscene_link(kind))
+
+
 static func scenes(quest: String) -> Array:
 	return _all().get(quest, [])
 

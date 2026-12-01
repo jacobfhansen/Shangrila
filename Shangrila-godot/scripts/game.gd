@@ -1137,7 +1137,7 @@ func start_company(host: String, reply: int) -> void:
 		party.append(c)
 	location = "shrine"
 	known = ["shrine", "lehan"]
-	story = {"host": host, "prologue_reply": reply}
+	story = {"host": host, "prologue_reply": reply, "cutscenes": ["possess:" + host]}   # seen in the prologue
 
 
 ## The file for a save slot: 1 .. SAVE_SLOTS, or "auto" for the checkpoint saves.

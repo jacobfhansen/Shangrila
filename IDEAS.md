@@ -1596,7 +1596,12 @@ attention and says "something new is happening, or being introduced, here".
   window lit; chimney smoke gathering into a brown haze, crows round a spire, the river past the
   walls to the river gate, masts in the harbour, a dead tree, far lightning, the company on the
   road. Its message after is shortened.
-- **Not built yet:** watching again from the quest log.
+- **Watch again (built):** every cutscene seen is kept (Game.story.cutscenes, in the order
+  seen; a new game starts with the prologue's, older saves get what they must have seen). In a
+  quest's record a "▶ Watch again: ..." line sits where it happened (written by the dialogue when
+  it plays the effect, or by the screen for the first sight of Aubermont), and a "Cutscenes" entry
+  at the end of the quest log's list holds all of them. Clicking one plays it over the log.
+  The first sights of Lehan and the prologue's belong to no quest, so they are only in that list.
 - **Open:** which candidates to do next.
 
 ### The story onward: Aubermont in the north, then the Aeldroe valley (agreed, not built)

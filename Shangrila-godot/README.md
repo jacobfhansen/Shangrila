@@ -396,6 +396,8 @@ in the new diggings, and the jailers' oath-bound dead in the sealed galleries. P
   company walking up the road), arriving at Oggal (the mist thinning off the stilt huts, a punt,
   a heron), the first sight of Aubermont (four black hills in the rain, the Morvane tower's one
   lit window), and the thing in Grell's warehouse. `tools/cutscenes.sh` plays them all in turn.
+  Each one seen can be watched again from the quest log: a "▶ Watch again" link where it happened
+  in a quest's record, and all of them under "Cutscenes" at the end of the list.
 - **Days, rest and checkpoints:** the game counts days (travel, each night's Sleep, a night at
   the inn). At the inn, *Dismiss* on a badly wounded companion leaves them to rest for 2 days at
   3 silver a day; mustering them sooner gets "Not yet. One more day.", and they heal while the

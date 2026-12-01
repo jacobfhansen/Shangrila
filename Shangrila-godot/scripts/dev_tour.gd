@@ -1621,6 +1621,32 @@ func _docks() -> void:
 		await _shot(moment[1])
 	await get_tree().create_timer(2.0).timeout
 	print("docks: cutout gone ", not is_instance_valid(cut))
+	# Watching again from the quest log: the warehouse's record keeps the cutscene where it happened.
+	var linked := []
+	for q in ["aub_thing", "aubermont"]:
+		for sc in Journal.scenes(q):
+			for l in sc.lines:
+				if "[url=cut:" in l:
+					linked.append([q, l.get_slice("[url=", 1).get_slice("]", 0)])
+	print("quest log: cutscene links ", linked, " seen ", CutoutScene.seen())
+	QuestLog.open()
+	await get_tree().create_timer(0.4).timeout
+	var log: QuestLog = null
+	for ch in m.get_children():
+		if ch is QuestLog:
+			log = ch
+	log._show("aub_thing")
+	await get_tree().create_timer(0.4).timeout
+	await _shot("55s_log_watch_again")
+	log._show(QuestLog.CUTSCENES)
+	await get_tree().create_timer(0.3).timeout
+	await _shot("55t_log_cutscenes")
+	log._on_meta("cut:aubermont")
+	await get_tree().create_timer(2.5).timeout
+	await _shot("55u_log_replay")
+	await get_tree().create_timer(4.6).timeout
+	print("quest log: replay over ", not log.get_children().any(func(n): return n is CutoutScene), ", seen still ", CutoutScene.seen().size())
+	log.close()
 
 
 ## Oggal: Orrun at the gate, the boardwalk, Ubba's story, Grath-Ul, Hett's stall, the guest hut.

@@ -216,6 +216,7 @@ func _travel_days(key: String, days: int, scenes: Dictionary) -> void:
 		var cut := CutoutScene.new()   # the first sight of the city, a cutscene
 		cut.kind = "aubermont"
 		add_child(cut)
+		Journal.add_cutscene("aubermont", "aubermont", "The north road")
 		await cut.done
 		await Game.main.message(NorthRoad.first_sight())
 	Game.main.goto(loc.screen if loc.screen != "" else "world")

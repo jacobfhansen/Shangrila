@@ -23,9 +23,13 @@ signal done
 const KINDS := ["lehan", "oggal", "aubermont", "possess:joss", "possess:maera", "possess:ommuk", "possess:ithrae", "possess:tikkat", "fishman"]
 const PANEL := Rect2(100, 40, 440, 300)
 const LENGTHS := {"fishman": 4.6, "possess": 6.4, "lehan": 6.0, "oggal": 6.4, "aubermont": 6.6}
+## Their names in the quest log, where every cutscene seen can be watched again.
+const TITLES := {"possess": "The spirit takes hold", "lehan": "Lehan at evening", "oggal": "Oggal out of the mist",
+	"aubermont": "Aubermont on its four hills", "fishman": "The thing in the warehouse"}
 
 var kind := "fishman"
 var length := 4.6
+var replay := false   # watched again from the quest log: not recorded again
 var t := 0.0
 var stage: _Stage
 var _over := false
@@ -55,6 +59,34 @@ func _ready() -> void:
 	add_child(stage)
 	Ui.place(stage, PANEL)
 	modulate.a = 0.0
+	if not replay:
+		CutoutScene.record(kind)
+
+
+## The quest log's name for a kind ("possess:joss" → "The spirit takes hold of Joss Harrow").
+static func title_of(k: String) -> String:
+	var parts := k.split(":")
+	var title: String = TITLES.get(parts[0], k.capitalize())
+	if parts.size() > 1 and PrologueData.CAST.has(parts[1]):   # "... of Joss Harrow"
+		title += " of " + str(PrologueData.CAST[parts[1]].name)
+	return title
+
+
+## Every cutscene seen, in the order seen (Game.story.cutscenes), for the quest log.
+static func seen() -> Array:
+	if not Game.story.has("cutscenes"):   # a game saved before they were kept: what it must have seen
+		var old: Array = []
+		if Game.story.has("host"):
+			old.append("possess:" + str(Game.story.host))
+		if Game.story.get("aubermont_seen", false):
+			old.append("aubermont")
+		Game.story["cutscenes"] = old
+	return Game.story.cutscenes
+
+
+static func record(k: String) -> void:
+	if not k in seen():
+		seen().append(k)
 
 
 func _process(delta: float) -> void:

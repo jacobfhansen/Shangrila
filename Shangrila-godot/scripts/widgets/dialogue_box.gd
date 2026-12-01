@@ -168,6 +168,10 @@ func _next() -> void:
 		return
 	if st.has("fx"):
 		prompt.text = ""
+		if st.fx.begins_with("cutout:") and journal != "":   # kept where it happened, to watch again
+			if _journal_lines == null:
+				_journal_lines = Journal.begin(journal, journal_place)
+			_journal_lines.append(Journal.cutscene_link(st.fx.substr(7)))
 		effect.emit(st.fx)
 		timer.start(st.get("wait", 1.4))
 		return
