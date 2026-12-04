@@ -3,6 +3,8 @@
 #   tools/tour.sh            the whole tour
 #   tools/tour.sh quests     the Lehan quests and the council
 #   tools/tour.sh mines      the mines job, from the entrance to the report
+#   tools/tour.sh lehan      Lehan as a paper theatre (and the world map from town)
+#   tools/tour.sh oggal      Oggal as a paper theatre
 # Vsync is off, so the game draws as fast as it can (a hidden window is no longer throttled to
 # about one frame a second), and time runs 5x faster, so the tour's waits, walks and typing
 # go by quicker. The tour writes its own save files (tour_save_*.json), never the player's.

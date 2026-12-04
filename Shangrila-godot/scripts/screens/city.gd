@@ -2,7 +2,7 @@ extends Control
 ## Aubermont's river gate district, walked in first person like Lehan's streets and Oggal (see
 ## AubermontStreets and AubermontData).
 ## Keys: W/Up forward, S/Down back, A/Left and D/Right turn, Q/E step sideways,
-## Space/Enter talk to (or use) what is straight ahead, M the plan of the district (Esc closes it),
+## Space/Enter talk to (or use) what is straight ahead, M the plan of the district (M again the world map; Esc closes it),
 ## C the party's character screen, J quests.
 ## Args: {"district": "gate" / "oldtown", "at": place key, "into": bool}, or {"at_cell": [x, y],
 ## "facing": dir}. The district is remembered (Game.story.aub_district) for saves and the sheet.
@@ -15,6 +15,7 @@ var talking := false
 var buttons: Array = []
 var plan: _Plan
 var map_btn: Button
+var glance: WorldGlance   # the world map, looked at from town (M twice)
 var _enter_drains := false   # a scene asked to go down the warehouse grating
 ## The places on the plan, by AubermontStreets.ENTRANCES key.
 const PLACE_NAMES := {"gate": "River Gate", "inn": "The Lamplighter", "shop": "Corvin's Arms",
@@ -54,6 +55,7 @@ func _ready() -> void:
 	plan.picked.connect(_travel)
 	add_child(plan)
 	Ui.place(plan, Rect2(20, 20, 400, 400))
+	Ui.btn(plan, "World map", Rect2(304, 366, 90, 28), _show_world, "The known lands, and where the party is in them (M)")
 
 	Ui.title(self, "Aubermont", Vector2(438, 18), 24, 190, HORIZONTAL_ALIGNMENT_CENTER)
 	compass = Compass.new()
@@ -191,7 +193,7 @@ func _turn(d: int) -> void:
 
 
 func _locked() -> bool:
-	return talking or Game.main.modal_open or plan.visible
+	return talking or Game.main.modal_open or plan.visible or glance != null
 
 
 func _on_map() -> void:
@@ -200,7 +202,32 @@ func _on_map() -> void:
 		return
 	plan.visible = map_btn.button_pressed
 	plan.queue_redraw()
-	hint.text = "Click a place to go to its entrance. Esc or Map closes the plan." if plan.visible else _where()
+	hint.text = "Click a place to go to its entrance. M again for the world map; Esc or Map closes the plan." if plan.visible else _where()
+
+
+
+## The world map over the screen, to look at (the plan's "World map" button, or M on the plan).
+func _show_world() -> void:
+	if glance or talking or Game.main.modal_open:
+		return
+	plan.visible = false
+	map_btn.button_pressed = true
+	glance = WorldGlance.new()
+	glance.town = "Aubermont"
+	glance.closed.connect(_close_world)
+	glance.to_plan.connect(func():
+		_close_world()
+		map_btn.button_pressed = true
+		_on_map())
+	add_child(glance)
+
+
+func _close_world() -> void:
+	if glance:
+		glance.queue_free()
+		glance = null
+	map_btn.button_pressed = false
+	hint.text = _where()
 
 
 func _travel(place: String) -> void:
@@ -356,8 +383,16 @@ func _on_quests() -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if talking or Game.main.modal_open or not (e is InputEventKey and e.pressed and not e.echo):
 		return
-	if plan.visible:
+	if glance:
 		if e.keycode in [KEY_ESCAPE, KEY_M]:
+			_close_world()
+			get_viewport().set_input_as_handled()
+		return
+	if plan.visible:
+		if e.keycode == KEY_M:
+			_show_world()
+			get_viewport().set_input_as_handled()
+		elif e.keycode == KEY_ESCAPE:
 			map_btn.button_pressed = false
 			_on_map()
 			get_viewport().set_input_as_handled()

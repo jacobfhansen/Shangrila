@@ -2,7 +2,7 @@ extends Control
 ## Oggal, the Thuug stilt village on the causeway, walked in first person like Lehan's streets
 ## (see MarshVillage and MarshData). The hub for the Drowned Shrine.
 ## Keys: W/Up forward, S/Down back, A/Left and D/Right turn, Q/E step sideways,
-## Space/Enter talk to (or use) what is straight ahead, C the party's character screen, J quests.
+## Space/Enter talk to (or use) what is straight ahead, M the world map, C the party's character screen, J quests.
 ## Args: {"at": place key, "into": bool}, or {"at_cell": [x, y], "facing": dir}. Without either the
 ## party comes in at the causeway gate; the first time, Orrun stops them there.
 
@@ -12,6 +12,7 @@ var compass: Compass
 var hint: Label
 var talking := false
 var buttons: Array = []
+var glance: WorldGlance   # the world map, to look at (M)
 
 
 func _ready() -> void:
@@ -55,8 +56,9 @@ func _ready() -> void:
 		buttons.append(b)
 	buttons.append(Ui.btn(self, "Talk / Enter", Rect2(446, 252, 180, 32), _use_ahead,
 		"Talk to whoever is straight ahead, or go through the door (Space)"))
-	buttons.append(Ui.btn(self, "Party", Rect2(446, 290, 88, 30), _on_party, "Your characters: abilities, gear and silver (C)"))
-	buttons.append(Ui.btn(self, "Quests", Rect2(538, 290, 88, 30), _on_quests, "The quest log: every quest and what was said (J)"))
+	buttons.append(Ui.btn(self, "Map", Rect2(446, 290, 58, 30), _show_world, "The known lands, and where the party is in them (M)"))
+	buttons.append(Ui.btn(self, "Party", Rect2(507, 290, 58, 30), _on_party, "Your characters: abilities, gear and silver (C)"))
+	buttons.append(Ui.btn(self, "Quests", Rect2(568, 290, 58, 30), _on_quests, "The quest log: every quest and what was said (J)"))
 	buttons.append(Ui.btn(self, "Save", Rect2(446, 326, 58, 30), _on_save, "Save the game"))
 	buttons.append(Ui.btn(self, "Load", Rect2(507, 326, 58, 30), Game.main.load_menu, "Load a saved game (what isn't saved is lost)"))
 	buttons.append(Ui.btn(self, "Quit", Rect2(568, 326, 58, 30), _on_quit, "Back to the main menu"))
@@ -124,7 +126,24 @@ func _turn(d: int) -> void:
 
 
 func _locked() -> bool:
-	return talking or Game.main.modal_open
+	return talking or Game.main.modal_open or glance != null
+
+
+
+## The world map over the screen, to look at (Oggal is too small to need a plan of its own).
+func _show_world() -> void:
+	if _locked():
+		return
+	glance = WorldGlance.new()
+	glance.here = "Oggal, near the Drowned Shrine"
+	glance.closed.connect(_close_world)
+	add_child(glance)
+
+
+func _close_world() -> void:
+	if glance:
+		glance.queue_free()
+		glance = null
 
 
 func _use_ahead() -> void:
@@ -253,7 +272,13 @@ func _on_quests() -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if talking or Game.main.modal_open or not (e is InputEventKey and e.pressed and not e.echo):
 		return
+	if glance:
+		if e.keycode in [KEY_ESCAPE, KEY_M]:
+			_close_world()
+			get_viewport().set_input_as_handled()
+		return
 	match e.keycode:
+		KEY_M: _show_world()
 		KEY_W, KEY_UP: _walk(0)
 		KEY_S, KEY_DOWN: _walk(2)
 		KEY_A, KEY_LEFT: _turn(-1)

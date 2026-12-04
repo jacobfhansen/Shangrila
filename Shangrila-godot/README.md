@@ -37,8 +37,10 @@ Run it: open the folder in Godot 4.7 and press Play, or run `godot-4 --path .` f
   stands on a dark card table, with frames and buttons as cut card (`Ui.card`, `Ui.frame`).
   Lehan's streets are a toy theatre: house fronts as stage flats cut round their gables, a paper
   sky with clouds and sun, far hills and roofs as backdrop flats, and the stalls, well and cart as
-  cut-outs. The inn's picture and the council hall are cut paper too. All of it is drawn by
-  `tools/paper_textures.py`. The other towns and the dungeons come next.
+  cut-outs. The inn's picture and the council hall are cut paper too. Oggal is reed huts on
+  stilts as flats under cut thatch, over paper water, with the marsh and its mist as backdrop.
+  All of it is drawn by `tools/paper_textures.py` (`tools/tour.sh lehan` and `tools/tour.sh
+  oggal` take pictures of both). Aubermont and the dungeons come next.
 
 ## What had to be filled in
 
@@ -131,7 +133,9 @@ and Boddo (the hooks for the Lehan quests to come), Old Wenna and Siv the herb s
 stands by the gate. The stone council house fills the north side of the square.
 
 **Map** (or M) shows the town plan with the places found so far; click one to go straight to
-its entrance.
+its entrance. M again (or the plan's *World map* button) shows the world map over the screen, to
+look at; travelling still means leaving town. Aubermont works the same, and in Oggal Map shows
+the world map at once.
 
 The 3D view (`scripts/widgets/dungeon_view.gd`) shows an *area* object instead of the mines
 when one is set; the streets are `scripts/areas/lehan_streets.gd`, the screen

@@ -21,6 +21,8 @@ func _ready() -> void:
 		_mines_part.call_deferred()
 	elif part == "lehan":
 		_lehan_part.call_deferred()
+	elif part == "oggal":
+		_oggal_part.call_deferred()
 	elif part == "cutscenes":
 		_cutscenes_part.call_deferred()
 	else:
@@ -65,11 +67,54 @@ func _lehan_part() -> void:
 		st._after_move()
 		await get_tree().create_timer(0.3).timeout
 		await _shot(v[2])
+	# The town plan, then M again: the world map, to look at.
+	var st2: Node = m.current
+	st2._unhandled_input(_key(KEY_M))
+	await _shot("70h_town_plan")
+	st2._unhandled_input(_key(KEY_M))
+	await _shot("70i_world_glance")
+	print("lehan: glance ", st2.glance != null, " plan ", st2.plan.visible)
+	st2._unhandled_input(_key(KEY_M))
+	print("lehan: closed ", st2.glance == null, " plan ", st2.plan.visible, " locked ", st2._locked())
 	for scr in [["inn", "71a_inn"], ["shop", "71b_smith"], ["council", "71c_council"]]:
 		m.goto(scr[0])
 		await get_tree().create_timer(1.2).timeout
 		await _shot(scr[1])
 	print("lehan part done")
+	get_tree().quit()
+
+
+func _key(code: int) -> InputEventKey:
+	var e := InputEventKey.new()
+	e.keycode = code
+	e.pressed = true
+	return e
+
+
+## Oggal as a paper theatre: views along its boardwalks, and the world map looked at from there.
+func _oggal_part() -> void:
+	var m: Node = Game.main
+	Checkpoints.start("marsh", "joss")
+	Game.story["marsh_arrived"] = true   # no Orrun at the gate this time
+	m.goto("village")
+	await get_tree().create_timer(1.0).timeout
+	var views := [[Vector2i(1, 6), 1, "72a_gate_boardwalk"], [Vector2i(3, 6), 0, "72b_trader"],
+		[Vector2i(5, 4), 0, "72c_ubba"], [Vector2i(11, 6), 0, "72d_guest_hut"], [Vector2i(11, 7), 2, "72e_elder"],
+		[Vector2i(14, 6), 1, "72f_shrine_causeway"], [Vector2i(8, 6), 3, "72g_west"], [Vector2i(6, 6), 2, "72h_south_water"]]
+	for v in views:
+		var vs: Node = m.current
+		vs.area.pos = v[0]
+		vs.area.facing = v[1]
+		vs.view.snap()
+		vs._after_move()
+		await get_tree().create_timer(0.3).timeout
+		await _shot(v[2])
+	var vg: Node = m.current
+	vg._unhandled_input(_key(KEY_M))
+	await _shot("72i_world_glance")
+	vg._unhandled_input(_key(KEY_ESCAPE))
+	print("oggal: closed ", vg.glance == null, " locked ", vg._locked())
+	print("oggal part done")
 	get_tree().quit()
 
 

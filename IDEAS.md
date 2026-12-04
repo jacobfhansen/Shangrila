@@ -1546,7 +1546,7 @@ door (built); 4. the temple, the test and Insight (built).
 - Is Orrun or Ubba recruitable after the shrine (CHARACTERS.md has them as Tier 2 followers)?
 - Where does the next remnant point? (Proposed: north, see "The story onward".)
 
-### Papercut everywhere (agreed; Lehan and the screens built)
+### Papercut everywhere (agreed; Lehan, Oggal and the screens built)
 
 Jacob likes the papercut look of the cutscenes and the monsters, and wants it everywhere.
 Agreed:
@@ -1574,8 +1574,26 @@ Agreed:
   - *Interiors:* the Lehan inn's picture and the council hall (panels, banners, the smoky fire,
     the scarred table as a sheet in front of the councillors) are cut paper. The smith's
     portrait stays: it is "The Enemy", the one painting left from 1997.
-- **Next:** Oggal, Aubermont, the road and the world map; then the dungeons (paper rock,
-  bricks and water); the remaining inn pictures and shop portraits.
+  - *Oggal* (`MarshVillage.build`): every hut wall is a 4.5 m flat from the water up, reed
+    walling bound across, on stilts with the water showing between, under a thatch cut round
+    its top. The thatch is cut to where the wall falls along its hut (a whole roof end on, the
+    left or right end of a long roof, or its middle), so a row of flats reads as one hut. Fronts
+    for Hett's stall (dark iron hung up, fish on the counter), the guest hut (firelit door,
+    lanterns), Ubba's hut (hide curtain, nets) and the elder's longhouse (carved posts, a great
+    shell disc, bone charms). The water and boardwalks are paper sheets; reeds, the boat, the
+    fish rack and the charm-post gates are cut-outs; the causeways are paper planks. The ring
+    of backdrop flats is the marsh: grey hills, dead trees, reed beds, another stilt village far
+    off and low mist; the mist (fog) is the one effect.
+- **Next:** Aubermont, the road and the world map; then the dungeons (paper rock, bricks and
+  water); the remaining inn pictures and shop portraits.
+
+### The world map from town (built)
+
+Jacob: in a town there was no way to look at the world map. Now M on the town plan (or its
+"World map" button) shows the known lands over the screen, with the roads and the party's
+place: to look at only, travelling is still done by leaving town. M again or Esc closes it;
+"Town plan" goes back. Oggal has no plan, so its Map button (M) shows the world map at once.
+Built in Lehan's streets, Aubermont and Oggal (`WorldGlance`).
 
 ### Wandering monsters you can see (agreed; built in the dungeons and the tunnels)
 

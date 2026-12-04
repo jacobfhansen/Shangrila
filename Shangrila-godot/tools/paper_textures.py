@@ -5,7 +5,7 @@ Every texture is built from flat pieces of coloured paper, cut by hand (edges a 
 each laid on the last with a soft card shadow, and finished with paper grain. House fronts are
 stage flats: transparent around their gables and chimneys, so the sky shows behind them.
 
-Run from the Shangrila-godot folder:  python3 tools/paper_textures.py
+Run from the Shangrila-godot folder:  python3 tools/paper_textures.py [lehan] [screens] [oggal]
 Requires numpy and Pillow. Output is deterministic (fixed seeds).
 """
 from pathlib import Path
@@ -748,7 +748,423 @@ def lehan():
     barrels().save(OUT / "paper_barrels.png")
 
 
+# ---------------------------------------------------------------- Oggal, the Thuug stilt village
+
+STRAW = (200, 172, 112)
+REED = [(170, 150, 96), (150, 140, 90), (184, 162, 104), (140, 128, 84)]
+BIND = (96, 72, 46)
+POST = (70, 56, 40)
+MARSH_DARK = (40, 44, 36)
+IRON = (54, 58, 64)
+BONE = (226, 218, 196)
+FIRE = (240, 168, 80)
+
+# A hut's flat is 2 m wide and 4.5 m tall (256 x 576, 128 px to the metre): from the water (0.35 m
+# below the boardwalk) to above the thatch. The eaves are 2.3 m over the boardwalk.
+HW, HH = 256, 576
+EAVE, FLOOR = 237, 531
+
+
+def _thatch(c, shape, rng):
+    """The thatched roof above the eaves, cut round its top: `shape` "s" a whole hipped roof seen
+    end on, "l"/"r" the left or right end of a long roof, "m" its middle."""
+    top = 40
+    if shape == "s":
+        outline = [(-10, EAVE + 14), (78, top), (178, top), (266, EAVE + 14)]
+    elif shape == "l":
+        outline = [(-10, EAVE + 14), (150, top), (266, top), (266, EAVE + 14)]
+    elif shape == "r":
+        outline = [(-10, EAVE + 14), (-10, top), (106, top), (266, EAVE + 14)]
+    else:
+        outline = [(-10, EAVE + 14), (-10, top), (266, top), (266, EAVE + 14)]
+    # Ragged straw along the top edge.
+    pts = []
+    for k in range(len(outline) - 1):
+        a, b = np.array(outline[k], float), np.array(outline[k + 1], float)
+        n = max(1, int(np.linalg.norm(b - a) / 9))
+        for j in range(n):
+            q = a + (b - a) * (j / n)
+            if 0 < k < len(outline) - 1 or j > 0:
+                q = q + np.array([0, -rng.uniform(0, 7)])
+            pts.append(tuple(q))
+    pts.append(outline[-1])
+    c.cut(pts, STRAW, clip=False, jitter=1.0)
+    # Rows of straw laid on, each a little darker, the ends hanging ragged.
+    def x_range(y):
+        if shape == "s":
+            f = (EAVE + 14 - y) / (EAVE + 14 - top)
+            return -10 + 88 * f, 266 - 88 * f
+        if shape == "l":
+            f = (EAVE + 14 - y) / (EAVE + 14 - top)
+            return -10 + 160 * f, 266
+        if shape == "r":
+            f = (EAVE + 14 - y) / (EAVE + 14 - top)
+            return -10, 266 - 160 * f
+        return -10, 266
+    for r, y in enumerate(range(top + 30, EAVE + 10, 34)):
+        x0, x1 = x_range(y - 14)
+        col = shade(STRAW, 0.96 - r * 0.03)
+        row = [(x0 + 4, y - 18)]
+        x = x0 + 4
+        while x < x1 - 4:
+            row.append((x, y + rng.uniform(-2, 6)))
+            x += rng.uniform(7, 12)
+            row.append((min(x, x1 - 4), y - rng.uniform(0, 4)))
+            x += rng.uniform(3, 6)
+        row.append((x1 - 4, y - 18))
+        c.cut(row, col, off=(1.0, 1.6), dark=0.25, jitter=0.6)
+        for k in range(int((x1 - x0) / 11)):
+            xx = x0 + 8 + k * 11 + rng.uniform(-3, 3)
+            c.line((xx, y - 14), (xx + rng.uniform(-2, 2), y + 2), 1.4, shade(col, 0.8), shadow=False, jitter=0.2)
+    # The eave's lip, the straw ends hanging down over the wall.
+    lip = [(-10, EAVE - 6)]
+    x = -10
+    while x < 266:
+        lip.append((x + 4, EAVE + 16 + rng.uniform(-3, 5)))
+        x += rng.uniform(8, 13)
+        lip.append((x, EAVE + 6))
+    lip.append((266, EAVE - 6))
+    c.cut(lip, shade(STRAW, 0.8), dark=0.4)
+    # The ridge, bound with cord.
+    xa, xb = x_range(top + 6)
+    c.rect(xa + 6, top - 4, xb - 6, top + 10, shade(STRAW, 0.7))
+    for k in range(int((xb - xa) / 26)):
+        xx = xa + 16 + k * 26
+        c.line((xx, top - 6), (xx, top + 12), 3, BIND, shadow=False)
+
+
+def _reed_wall(c, x0, x1, rng, top=EAVE, bottom=FLOOR):
+    """Woven reed walling: upright bundles side by side, bound across at three heights."""
+    x = x0
+    k = 0
+    while x < x1:
+        w = rng.uniform(10, 16)
+        col = shade(REED[k % len(REED)], rng.uniform(0.92, 1.06))
+        c.cut([(x, top - 2), (x + w, top - 2), (x + w + rng.uniform(-1, 1), bottom + 2), (x + rng.uniform(-1, 1), bottom + 2)],
+              col, off=(0.8, 0.6), dark=0.25, jitter=0.4)
+        x += w - 1
+        k += 1
+    for y in (top + 40, (top + bottom) / 2 + 10, bottom - 40):
+        c.line((x0, y + rng.uniform(-2, 2)), (x1, y + rng.uniform(-2, 2)), 7, BIND, jitter=0.6)
+
+
+def _stilts(c, rng):
+    """Below the floor: the stilts the hut stands on, the water showing between them."""
+    c.rect(-4, FLOOR - 4, 260, FLOOR + 10, shade(POST, 1.2), clip=False)     # the floor's edge
+    for x in (14, 124, 232):
+        c.rect(x, FLOOR, x + 12, HH + 2, POST, clip=False)
+    c.line((20, FLOOR + 8), (130, HH - 4), 5, shade(POST, 0.9), clip=False)
+
+
+def _hut(shape, seed, decor):
+    rng = np.random.default_rng(seed)
+    c = Card(HW, HH, seed)
+    _stilts(c, rng)
+    _reed_wall(c, -4, 260, rng)
+    _thatch(c, shape, rng)
+    decor(c, rng)
+    return c.finish()
+
+
+def _mat_window(c, x, y, rng, lit=False):
+    c.rect(x - 6, y - 6, x + 56, y + 50, BIND)
+    c.rect(x, y, x + 50, y + 44, FIRE if lit else MARSH_DARK, shadow=False)
+    c.rect(x - 4, y - 8, x + 54, y + 12 + rng.uniform(0, 8), shade(REED[1], 0.85))   # a mat, rolled half up
+    c.line((x - 4, y + 14), (x + 54, y + 14), 6, shade(REED[1], 0.7))
+
+
+def _net(c, x0, y0, x1, y1):
+    c.line((x0, y0), (x1, y0), 3, POST)
+    for k in range(7):
+        x = x0 + (x1 - x0) * k / 6
+        c.line((x, y0), (x + (k - 3) * 2, y1), 1.2, (60, 56, 44), shadow=False)
+    for j in range(1, 5):
+        y = y0 + (y1 - y0) * j / 5
+        c.line((x0 + j * 2, y), (x1 - j * 2, y), 1.2, (60, 56, 44), shadow=False)
+    c.ellipse((x0 + x1) / 2, y1, 4, 4, (200, 180, 120), n=8)   # a float
+
+
+def _fish_string(c, x, y, n, rng):
+    c.line((x, y - 10), (x, y + n * 26), 2, (90, 80, 60), shadow=False)
+    for k in range(n):
+        fy = y + k * 26
+        col = shade((176, 166, 140), rng.uniform(0.85, 1.05))
+        c.cut([(x, fy), (x + 7, fy + 6), (x + 5, fy + 18), (x, fy + 22), (x - 5, fy + 18), (x - 7, fy + 6)], col, off=(1, 1.2))
+        c.cut([(x, fy + 20), (x + 6, fy + 26), (x - 6, fy + 26)], shade(col, 0.85), shadow=False)
+
+
+def _plain_decor(kind):
+    def d(c, rng):
+        if kind == 0:
+            _mat_window(c, 100, EAVE + 60, rng)
+        elif kind == 1:
+            _net(c, 40, EAVE + 50, 180, EAVE + 170)
+        elif kind == 2:
+            _fish_string(c, 70, EAVE + 40, 4, rng)
+            _fish_string(c, 190, EAVE + 50, 3, rng)
+        elif kind == 3:
+            _mat_window(c, 30, EAVE + 70, rng, lit=True)
+            c.ellipse(190, EAVE + 100, 22, 22, BONE, n=16)        # a shell, hung as a charm
+            for a in range(5):
+                c.line((190, EAVE + 120), (174 + a * 8, EAVE + 80), 2, shade(BONE, 0.8), shadow=False)
+    return d
+
+
+def _door(c, x0, x1, inner, rng):
+    c.rect(x0 - 10, EAVE + 34, x1 + 10, FLOOR + 2, BIND)
+    c.rect(x0, EAVE + 44, x1, FLOOR + 2, inner, shadow=False)
+
+
+def trader_hut():
+    def d(c, rng):
+        c.rect(20, EAVE + 40, 236, FLOOR - 70, MARSH_DARK)                    # the open front
+        c.cut([(6, EAVE + 50), (250, EAVE + 50), (264, EAVE + 14), (-8, EAVE + 14)], (122, 92, 62))   # a hide awning
+        for k in range(6):
+            c.cut([(6 + k * 41, EAVE + 50), (47 + k * 41, EAVE + 50), (26 + k * 41, EAVE + 62)], (110, 82, 56), off=(0.8, 1))
+        # Dark iron for sale, hung up: blades, a pot, rings.
+        for k, x in enumerate((44, 80, 116)):
+            c.cut([(x, EAVE + 70), (x + 8, EAVE + 70), (x + 6, EAVE + 150), (x + 2, EAVE + 160), (x - 2, EAVE + 150)], IRON)
+            c.rect(x - 4, EAVE + 66, x + 12, EAVE + 74, BIND, shadow=False)
+        c.ellipse(170, EAVE + 120, 30, 24, IRON, n=20)
+        c.rect(150, EAVE + 92, 190, EAVE + 100, IRON)
+        for k in range(3):
+            c.ellipse(212, EAVE + 80 + k * 30, 10, 10, IRON, n=14)
+            c.ellipse(212, EAVE + 80 + k * 30, 5, 5, MARSH_DARK, n=10, shadow=False)
+        # The counter, with fish laid on it.
+        c.rect(10, FLOOR - 78, 246, FLOOR - 64, shade(POST, 1.3))
+        c.rect(16, FLOOR - 64, 240, FLOOR + 2, shade(REED[0], 0.9))
+        for y in (FLOOR - 40, FLOOR - 14):
+            c.line((16, y), (240, y), 5, BIND)
+        for k in range(4):
+            x = 40 + k * 50
+            c.cut([(x, FLOOR - 82), (x + 30, FLOOR - 88), (x + 40, FLOOR - 82), (x + 30, FLOOR - 78)], (176, 170, 150), off=(0.8, 1))
+    return _hut("m", 3410, d)
+
+
+def guest_hut():
+    def d(c, rng):
+        _door(c, 84, 172, FIRE, rng)
+        c.ellipse(128, FLOOR - 40, 26, 14, (250, 210, 120), shadow=False)    # the fire pit's glow
+        c.rect(78, EAVE + 36, 178, EAVE + 80 + rng.uniform(0, 6), shade(REED[2], 0.85))   # the mat, rolled up
+        c.line((78, EAVE + 80), (178, EAVE + 80), 6, BIND)
+        for x in (40, 216):                                                   # lanterns either side
+            c.line((x, EAVE + 30), (x, EAVE + 70), 2, (60, 50, 36), shadow=False)
+            c.cut([(x - 12, EAVE + 70), (x + 12, EAVE + 70), (x + 16, EAVE + 100), (x + 10, EAVE + 124), (x - 10, EAVE + 124), (x - 16, EAVE + 100)], (248, 196, 110))
+            c.rect(x - 12, EAVE + 66, x + 12, EAVE + 72, BIND, shadow=False)
+            c.rect(x - 10, EAVE + 122, x + 10, EAVE + 128, BIND, shadow=False)
+        c.ellipse(128, EAVE + 20, 18, 14, BONE, n=16)                         # a carved shell over the door
+        for a in range(5):
+            c.line((128, EAVE + 32), (114 + a * 7, EAVE + 10), 2, shade(BONE, 0.78), shadow=False)
+    return _hut("m", 3420, d)
+
+
+def door_hut():
+    def d(c, rng):
+        _door(c, 92, 166, MARSH_DARK, rng)
+        c.cut([(92, EAVE + 44), (166, EAVE + 44), (160, FLOOR - 20), (140, FLOOR + 2), (100, FLOOR - 10)], (132, 98, 66))   # a hide curtain
+        c.line((128, EAVE + 50), (124, FLOOR - 10), 2, shade((132, 98, 66), 0.75), shadow=False)
+        _net(c, 8, EAVE + 50, 70, EAVE + 190)
+        _fish_string(c, 210, EAVE + 50, 4, rng)
+    return _hut("m", 3430, d)
+
+
+def elder_hut():
+    def d(c, rng):
+        _door(c, 80, 176, MARSH_DARK, rng)
+        c.cut([(80, EAVE + 44), (176, EAVE + 44), (172, FLOOR + 2), (84, FLOOR + 2)], (74, 60, 70))   # a dark woven hanging
+        for k in range(5):
+            c.line((84, EAVE + 70 + k * 40), (172, EAVE + 70 + k * 40), 4, (130, 100, 70), shadow=False)
+        for x in (52, 190):                                                   # carved posts
+            c.rect(x, EAVE - 10, x + 16, FLOOR + 2, shade(POST, 1.1))
+            for k in range(4):
+                c.ellipse(x + 8, EAVE + 30 + k * 66, 11, 9, shade(POST, 1.5), n=10)
+                c.ellipse(x + 8, EAVE + 30 + k * 66, 4, 4, MARSH_DARK, n=8, shadow=False)
+        c.ellipse(128, EAVE + 4, 34, 30, BONE, n=24)                          # a great shell disc
+        c.ellipse(128, EAVE + 4, 22, 18, shade(BONE, 0.85), n=20, shadow=False)
+        c.ellipse(128, EAVE + 4, 8, 7, (120, 100, 70), n=10, shadow=False)
+        for k, x in enumerate((20, 34, 222, 236)):                            # bone charms on cords
+            c.line((x, EAVE + 10), (x, EAVE + 60 + k % 2 * 14), 1.5, (80, 70, 50), shadow=False)
+            c.cut([(x - 3, EAVE + 60 + k % 2 * 14), (x + 3, EAVE + 60 + k % 2 * 14), (x + 2, EAVE + 90 + k % 2 * 14), (x - 2, EAVE + 90 + k % 2 * 14)], BONE)
+    return _hut("m", 3440, d)
+
+
+def marsh_water():
+    """Black marsh water as paper: a dark sheet with slivers of lighter paper for ripples and a few
+    lily pads, tiling."""
+    w = 256
+    rng = np.random.default_rng(3450)
+    c = Card(w, w, 3450, bg=(66, 82, 74))
+    for k in range(26):
+        x, y = rng.uniform(0, w), rng.uniform(0, w)
+        ln = rng.uniform(16, 44)
+        col = shade((104, 124, 112), rng.uniform(0.9, 1.15)) if k % 3 else (52, 64, 58)
+        for ox in (-w, 0, w):
+            for oy in (-w, 0, w):
+                xx, yy = x + ox, y + oy
+                c.cut([(xx, yy), (xx + ln / 2, yy - 2.5), (xx + ln, yy), (xx + ln / 2, yy - 0.5)], col, shadow=False, jitter=0.3)
+    for k in range(3):
+        x, y = rng.uniform(20, w - 20), rng.uniform(20, w - 20)
+        r = rng.uniform(7, 11)
+        a = rng.uniform(0, 6)
+        c.ellipse(x, y, r, r * 0.6, (78, 104, 66), n=14, a0=a, a1=a + 5.6, off=(1, 1.4))
+    return c.finish(0.05).convert("RGB")
+
+
+def boardwalk():
+    """Planks across the boardwalk, dark gaps between, nails at the ends; tiling."""
+    w = 256
+    rng = np.random.default_rng(3460)
+    c = Card(w, w, 3460, bg=(42, 36, 28))
+    for k in range(4):
+        y0 = k * 64 + 3
+        col = shade((150, 120, 84), rng.uniform(0.85, 1.08))
+        c.rect(-6, y0, w + 6, y0 + 57, col, off=(1, 1.6), jitter=0.8)
+        for j in range(3):
+            yy = y0 + 12 + j * 15 + rng.uniform(-3, 3)
+            x0 = rng.uniform(0, 120)
+            c.line((x0, yy), (x0 + rng.uniform(60, 130), yy + rng.uniform(-2, 2)), 2, shade(col, 0.86), shadow=False)
+        for x in (12, w - 12):
+            for yy in (y0 + 12, y0 + 44):
+                c.ellipse(x, yy, 2.5, 2.5, (60, 52, 44), n=6, shadow=False)
+    return c.finish(0.06).convert("RGB")
+
+
+def marsh_backdrop():
+    """The marsh beyond the village, as layers of flats in the mist: far grey hills, reed beds, dead
+    trees, another village's stilt huts far off. 2048 px around (it wraps), 512 high."""
+    w, h = 2048, 512
+    rng = np.random.default_rng(3470)
+    c = Card(w, h, 3470)
+
+    def band(base, amp, col, seed, step=48, spiky=False):
+        r = np.random.default_rng(seed)
+        ys = [base + r.uniform(-amp, amp) for _ in range(w // step)]
+        pts = [(0, h + 2)]
+        for k in range(w // step + 1):
+            pts.append((k * step, ys[k % len(ys)]))
+            if spiky and k < w // step:
+                for j in range(1, 6):
+                    pts.append((k * step + j * step / 6, ys[k % len(ys)] - r.uniform(4, 22) * (j % 2)))
+        pts.append((w, h + 2))
+        c.cut(pts, col, clip=False, jitter=1.0, off=(2, 3), dark=0.2)
+    band(300, 50, (186, 196, 188), 11, step=96)      # far hills in the mist
+    # Dead trees standing in the water, far off.
+    for k in range(9):
+        x = rng.uniform(0, w)
+        base = rng.uniform(380, 410)
+        ht = rng.uniform(90, 170)
+        col = (150, 152, 140)
+        c.line((x, base), (x + rng.uniform(-8, 8), base - ht), 7, col, clip=False)
+        for j in range(4):
+            y = base - ht * rng.uniform(0.45, 0.95)
+            d = rng.choice([-1, 1])
+            c.line((x, y), (x + d * rng.uniform(20, 46), y - rng.uniform(16, 40)), 3, col, clip=False)
+    band(370, 16, (164, 176, 156), 12, spiky=True)   # reed beds
+    # Another stilt village far off across the water.
+    for k, x in enumerate((420, 470, 1330, 1720)):
+        col = (130, 136, 124)
+        for sx in (4, 40):
+            c.rect(x + sx, 360, x + sx + 4, 400, col, clip=False)
+        c.rect(x, 334, x + 48, 362, col, clip=False)
+        c.cut([(x - 10, 338), (x + 24, 306), (x + 58, 338)], shade(col, 0.92), clip=False)
+    # Mist lying low over the water.
+    for k in range(6):
+        x = rng.uniform(0, w)
+        y = rng.uniform(372, 404)
+        lw = rng.uniform(240, 460)
+        c.cut([(x, y), (x + lw * 0.2, y - 9), (x + lw * 0.8, y - 7), (x + lw, y), (x + lw * 0.7, y + 6), (x + lw * 0.2, y + 6)],
+              (214, 220, 212), shadow=False, jitter=1.5)
+    band(420, 14, (112, 128, 94), 13, spiky=True)    # the near reed beds, darker
+    band(470, 6, (86, 100, 86), 14)                  # the water's edge
+    return c.finish(0.04)
+
+
+def reeds(i):
+    rng = np.random.default_rng(3480 + i)
+    c = Card(256, 384, 3480 + i)
+    cols = [(118, 132, 70), (140, 146, 80), (100, 116, 60), (160, 150, 90)]
+    for k in range(22):
+        x = rng.uniform(30, 226)
+        ht = rng.uniform(170, 360)
+        lean = rng.uniform(-40, 40)
+        wd = rng.uniform(5, 9)
+        col = shade(cols[k % 4], rng.uniform(0.9, 1.08))
+        c.cut([(x - wd / 2, 386), (x + wd / 2, 386), (x + lean + 1, 384 - ht), (x + lean - 1, 384 - ht + 4)], col, clip=False, off=(1, 1.2), dark=0.2, jitter=0.3)
+        if k % 4 == 0:   # a cattail
+            tx, ty = x + lean * 0.8, 384 - ht * 0.8
+            c.cut([(tx - 6, ty), (tx + 6, ty), (tx + 7, ty + 34), (tx - 5, ty + 34)], (104, 70, 44), clip=False, off=(1, 1.4))
+    return c.finish(0.05)
+
+
+def boat():
+    c = Card(384, 160, 3490)
+    c.line((300, 20), (220, 150), 5, (110, 86, 56), clip=False)                           # a pole, leaning
+    c.cut([(10, 70), (60, 104), (330, 104), (376, 66), (330, 84), (60, 84)], (66, 50, 36), clip=False)   # the hull
+    c.cut([(20, 74), (62, 98), (326, 98), (366, 70), (326, 90), (62, 90)], (96, 74, 50))
+    for k in range(5):
+        c.line((70 + k * 60, 88), (70 + k * 60, 102), 3, (60, 46, 32), shadow=False)
+    c.cut([(0, 104), (384, 104), (384, 114), (0, 114)], (80, 100, 90), clip=False, shadow=False, jitter=1.2)   # its reflection
+    return c.finish(0.05)
+
+
+def rack():
+    rng = np.random.default_rng(3500)
+    c = Card(256, 288, 3500)
+    for x in (24, 220):
+        c.rect(x, 30, x + 12, 288, POST, clip=False)
+    c.rect(10, 40, 246, 50, shade(POST, 1.2), clip=False)
+    c.rect(10, 120, 246, 128, shade(POST, 1.2), clip=False)
+    for row, y in enumerate((50, 128)):
+        for k in range(7):
+            _fish_string(c, 48 + k * 27, y + 6, 2 - row, rng)
+    return c.finish()
+
+
+def way_frame():
+    """Where the causeway leaves the village: two tall posts with a crossbar, bones and shells hung
+    on cords, and rags of cloth."""
+    rng = np.random.default_rng(3510)
+    c = Card(320, 420, 3510)
+    for x in (40, 266):
+        c.rect(x, 20, x + 16, 420, (58, 48, 36), clip=False)
+        c.cut([(x - 4, 20), (x + 8, 4), (x + 20, 20)], (58, 48, 36), clip=False)
+    c.rect(16, 50, 304, 64, (64, 52, 38), clip=False)
+    for k in range(9):
+        x = 64 + k * 24
+        ln = rng.uniform(30, 90)
+        c.line((x, 62), (x, 62 + ln), 1.5, (80, 70, 50), shadow=False)
+        if k % 3 == 0:
+            c.ellipse(x, 70 + ln, 9, 8, BONE, n=12)
+        elif k % 3 == 1:
+            c.cut([(x - 3, 62 + ln), (x + 3, 62 + ln), (x + 2, 90 + ln), (x - 2, 90 + ln)], BONE)
+        else:
+            c.cut([(x - 6, 62 + ln * 0.4), (x + 6, 62 + ln * 0.4), (x + 8, 62 + ln), (x - 2, 66 + ln)], [(150, 60, 50), (70, 96, 120), (180, 150, 80)][k % 3 + (k // 3) % 2 - 1] if k else (150, 60, 50))
+    return c.finish()
+
+
+def oggal():
+    _hut("s", 3400, _plain_decor(0)).save(OUT / "paper_hut_s.png")
+    _hut("l", 3401, _plain_decor(1)).save(OUT / "paper_hut_l.png")
+    _hut("m", 3402, _plain_decor(2)).save(OUT / "paper_hut_m.png")
+    _hut("m", 3403, _plain_decor(3)).save(OUT / "paper_hut_m2.png")
+    _hut("r", 3404, _plain_decor(1)).save(OUT / "paper_hut_r.png")
+    trader_hut().save(OUT / "paper_hut_trader.png")
+    guest_hut().save(OUT / "paper_hut_guest.png")
+    door_hut().save(OUT / "paper_hut_door.png")
+    elder_hut().save(OUT / "paper_hut_elder.png")
+    marsh_water().save(OUT / "paper_marsh_water.png")
+    boardwalk().save(OUT / "paper_boardwalk.png")
+    marsh_backdrop().save(OUT / "paper_marsh_backdrop.png")
+    for i in range(2):
+        reeds(i).save(OUT / f"paper_reeds_{i}.png")
+    boat().save(OUT / "paper_boat.png")
+    rack().save(OUT / "paper_rack.png")
+    way_frame().save(OUT / "paper_wayframe.png")
+
+
 if __name__ == "__main__":
-    lehan()
-    screens()
+    import sys
+    parts = sys.argv[1:] or ["lehan", "screens", "oggal"]
+    for part in parts:
+        globals()[part]()
     print("wrote paper textures to", OUT)

@@ -99,46 +99,37 @@ func _walkway(ch: String) -> bool:
 # ---------------------------------------------------------------- building the scene
 
 func build(root: Node3D, cam: Camera3D) -> void:
+	# A toy theatre of cut paper (IDEAS.md, "Papercut everywhere"), like Lehan's streets: every hut
+	# wall is a stage flat, reed walling under a thatch cut round its top, standing on stilts with
+	# the water showing between; the water and the boardwalks are sheets of paper; beyond, flats of
+	# reed beds, dead trees and far hills stand in the mist. Nothing is lit; the mist is the one
+	# effect, greying what is far off.
 	var env := Environment.new()
-	var sky := Sky.new()
-	var sm := ProceduralSkyMaterial.new()
-	sm.sky_top_color = Color("#7a8a90")
-	sm.sky_horizon_color = Color("#c4ccc4")
-	sm.ground_horizon_color = Color("#a8b0a4")
-	sm.ground_bottom_color = Color("#4a5040")
-	sky.sky_material = sm
-	env.sky = sky
-	env.background_mode = Environment.BG_SKY
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.74, 0.78, 0.74)
-	env.ambient_light_energy = 0.8
+	env.ambient_light_color = Color.WHITE
 	env.fog_enabled = true   # marsh mist
-	env.fog_light_color = Color(0.72, 0.76, 0.72)
-	env.fog_density = 0.022
+	env.fog_light_color = SKY
+	env.fog_density = 0.016
+	env.fog_sky_affect = 0.0
 	var we := WorldEnvironment.new()
 	we.environment = env
 	root.add_child(we)
-	var sun := DirectionalLight3D.new()
-	sun.light_color = Color(1.0, 0.97, 0.9)
-	sun.light_energy = 0.6
-	sun.rotation = Vector3(deg_to_rad(-40), deg_to_rad(-30), 0)
-	root.add_child(sun)
 	cam.fov = 75
-
-	# The water: one wide sheet under everything, reaching out into the mist.
-	var water := _st()
 	var mid := Vector3((MAP[0].length() - 1) * CELL / 2.0, WATER_Y, (MAP.size() - 1) * CELL / 2.0)
-	_quad(water, mid, Vector3.UP, Vector3.FORWARD, 60.0, 60.0)
-	var wm := _mat("marsh_water", Color(0.6, 0.66, 0.6), 24.0)
-	wm.roughness = 0.12
-	wm.metallic = 0.1
-	wm.metallic_specular = 0.8
+	_sky(root, mid)
+
+	# The water: one wide sheet under everything, out to the backdrop.
+	var water := _st()
+	_quad(water, mid, Vector3.UP, Vector3.FORWARD, 70.0, 70.0)
+	var wm := _paper("paper_marsh_water", Color.WHITE, false)
+	wm.uv1_scale = Vector3(35, 35, 1)
 	_add(root, water, wm)
 
 	var walk := _st()
 	var skirt := _st()
-	var by_tex := {}
-	var roofs := _st()
+	var fronts := {}   # texture|direction -> SurfaceTool
 	var h := CELL / 2.0
 	for y in MAP.size():
 		for x in MAP[y].length():
@@ -146,56 +137,53 @@ func build(root: Node3D, cam: Camera3D) -> void:
 			var ch := _char(cell)
 			var c := Vector3(x * CELL, 0, y * CELL)
 			if _walkway(ch):
-				_quad(walk, c, Vector3.UP, Vector3.FORWARD, h, h)
+				# The planks run across the way: turned on boardwalks running east and west.
+				var ew := _walkway(_char(cell + Vector2i(1, 0))) or _walkway(_char(cell - Vector2i(1, 0)))
+				_quad(walk, c, Vector3.UP, Vector3.RIGHT if ew else Vector3.FORWARD, h, h)
 				for d in 4:
 					var n: Vector2i = cell + Game.DIR_VEC[d]
 					if WATER.contains(_char(n)):
 						var dv := Vector3(Game.DIR_VEC[d].x, 0, Game.DIR_VEC[d].y)
 						_quad(skirt, c + dv * h + Vector3(0, WATER_Y / 2.0, 0), dv, Vector3.UP, h, -WATER_Y / 2.0)
-						_post(root, c + dv * (h - 0.08) + Vector3(0, 0, 0))
+						_post(root, c + dv * (h - 0.08))
 				continue
 			if not HUT.contains(ch):
 				continue
 			for d in 4:
 				var n: Vector2i = cell + Game.DIR_VEC[d]
-				var nch := _char(n)
-				if HUT.contains(nch):
+				if HUT.contains(_char(n)):
 					continue
 				var dv := Vector3(Game.DIR_VEC[d].x, 0, Game.DIR_VEC[d].y)
-				var wall_c := c + dv * h
-				var tex := "reed_wall"
-				if _walkway(nch) or nch == "~":
-					match ch:
-						"T": tex = "trader_front" if _walkway(nch) else "reed_wall"
-						"H": tex = "guest_front" if _walkway(nch) else "reed_wall"
-						"U", "E": tex = "reed_door" if _walkway(nch) else "reed_wall"
-				_tool(by_tex, tex)
-				var bottom := WATER_Y
-				_quad(by_tex[tex], wall_c + Vector3(0, (bottom + WALL_H) / 2.0, 0), dv, Vector3.UP, h, (WALL_H - bottom) / 2.0)
-				# A thatched roof sloping back from the eaves, hipped at the corners.
-				var side_v := Vector3.UP.cross(dv)
-				var side_g := Vector2i(roundi(side_v.x), roundi(side_v.z))
-				var kl := _corner(cell, n, -side_g)
-				var kr := _corner(cell, n, side_g)
-				var eave_out := 0.45
-				var depth := 1.5
-				var eave := wall_c + dv * eave_out + Vector3(0, WALL_H - 0.1, 0)
-				var ridge := wall_c - dv * depth + Vector3(0, WALL_H + 1.6, 0)
-				_slope(roofs, eave, ridge, -dv, h + kl * eave_out, h + kr * eave_out, h - kl * depth, h - kr * depth)
-	_add(root, walk, _mat("boardwalk", Color.WHITE, 1.0))
-	_add(root, skirt, _mat("boardwalk", Color(0.7, 0.7, 0.65)))
-	for t in by_tex:
-		_add(root, by_tex[t], _mat(t, Color.WHITE))
-	_add(root, roofs, _mat("thatch", Color(0.95, 0.92, 0.85)))
+				var tex := _hut_tex(cell, n, d)
+				var key := "%s|%d" % [tex, d]
+				_tool(fronts, key)
+				# Flats of one wall overlap at the sides; every other one stands a hair further out.
+				var out := 0.02 * float((x + y) % 2)
+				_quad(fronts[key], c + dv * (h + out) + Vector3(0, WATER_Y + FLAT_H / 2.0, 0), dv, Vector3.UP,
+					h + 0.07, FLAT_H / 2.0)
+	var wk := _paper("paper_boardwalk", Color.WHITE, false)
+	_add(root, walk, wk)
+	_add(root, skirt, _paper("paper_boardwalk", Color(0.55, 0.52, 0.48), false))
+	for key in fronts:
+		var parts: PackedStringArray = key.split("|")
+		var d := int(parts[1])
+		var tint: Color = [Color(0.9, 0.9, 0.92), Color(0.97, 0.96, 0.93), Color(1.0, 1.0, 1.0), Color(0.93, 0.93, 0.9)][d]
+		_add(root, fronts[key], _paper(parts[0], tint, true))
+		var back := MeshInstance3D.new()
+		back.mesh = fronts[key].commit()
+		var bm := _paper(parts[0], Color(0.4, 0.38, 0.34), true)
+		bm.cull_mode = BaseMaterial3D.CULL_FRONT
+		back.material_override = bm
+		root.add_child(back)
 
 	for y in MAP.size():
 		for x in MAP[y].length():
 			var at := Vector3(x * CELL, 0, y * CELL)
 			match MAP[y][x]:
 				"r": _reeds(root, at, x * 7 + y * 3)
-				"b": _boat(root, at)
-				"R": _rack(root, at)
-				"G", "P": _way_frame(root, at)
+				"b": _flat(root, at + Vector3(0, WATER_Y + 0.05, 0), "paper_boat", 2.6)
+				"R": _flat(root, at, "paper_rack", 1.7)
+				"G", "P": _flat(root, at, "paper_wayframe", 2.1)
 				var ch:
 					if MarshData.PEOPLE.has(ch):
 						_person(root, at, MarshData.PEOPLE[ch])
@@ -204,7 +192,7 @@ func build(root: Node3D, cam: Camera3D) -> void:
 	rng.seed = 4242
 	for i in 70:
 		var a := rng.randf() * TAU
-		var r := rng.randf_range(14.0, 30.0)
+		var r := rng.randf_range(14.0, 34.0)
 		_reeds(root, mid + Vector3(cos(a) * r, -WATER_Y, sin(a) * r * 0.8), i)
 	# The causeway winding away into the mist from both ends: west to the road, east to the shrine.
 	for y in MAP.size():
@@ -212,70 +200,122 @@ func build(root: Node3D, cam: Camera3D) -> void:
 			var ch: String = MAP[y][x]
 			if ch == "G" or ch == "P":
 				var out := Vector3(-1, 0, 0) if x == 0 else Vector3(1, 0, 0)
-				causeway(root, Vector3(x * CELL, 0, y * CELL) + out * CELL / 2.0, out, WATER_Y, 11 if ch == "G" else 23)
+				causeway(root, Vector3(x * CELL, 0, y * CELL) + out * CELL / 2.0, out, WATER_Y, 11 if ch == "G" else 23, true)
 
 
-## 1 if hut `cell`'s wall facing open `n` ends at an outside corner on side `e`, -1 at an inside
-## corner, 0 if it runs on.
-func _corner(cell: Vector2i, n: Vector2i, e: Vector2i) -> int:
-	if not HUT.contains(_char(cell + e)):
-		return 1
-	if HUT.contains(_char(n + e)):
-		return -1
-	return 0
+const SKY := Color("#b4c2ba")   # the mist-white sky over the marsh
+const FLAT_H := 4.5             # a hut wall's stage flat, from the water to above the thatch (paper_hut_*)
+
+
+## Which flat a hut wall facing open `n` from `cell` (direction `d`) gets: a door or a front on
+## the boardwalk side of the places you can go in, else plain reed walling with the thatch cut to
+## fit where the wall falls along the hut: a whole roof end on ("s"), the left or right end of a
+## long roof, or its middle.
+func _hut_tex(cell: Vector2i, n: Vector2i, d: int) -> String:
+	var ch := _char(cell)
+	if _walkway(_char(n)):
+		match ch:
+			"T": return "paper_hut_trader"
+			"H": return "paper_hut_guest"
+			"U": return "paper_hut_door"
+			"E": return "paper_hut_elder"
+	# Looking at the wall from outside, its left is the direction turned clockwise from d's opposite.
+	var left: Vector2i = Game.DIR_VEC[(d + 1) % 4]
+	var l := HUT.contains(_char(cell + left)) and not HUT.contains(_char(n + left))
+	var r := HUT.contains(_char(cell - left)) and not HUT.contains(_char(n - left))
+	if l and r:
+		return "paper_hut_m" if (cell.x + cell.y) % 2 == 0 else "paper_hut_m2"
+	if r:
+		return "paper_hut_l"
+	if l:
+		return "paper_hut_r"
+	return "paper_hut_s"
+
+
+## The sky's hangings: the marsh beyond as a ring of flats, grey clouds, and the sun a pale disc
+## in the mist.
+func _sky(root: Node3D, mid: Vector3) -> void:
+	var r := 52.0
+	var segs := 16
+	var ring := _st()
+	for i in segs:
+		var a0 := TAU * i / segs
+		var a1 := TAU * (i + 1) / segs
+		var p0 := mid + Vector3(cos(a0), 0, sin(a0)) * r
+		var p1 := mid + Vector3(cos(a1), 0, sin(a1)) * r
+		var lo := -0.2
+		var hi := 16.0
+		var u0 := float(i) / segs * 2.0
+		var u1 := float(i + 1) / segs * 2.0
+		for v in [[p0, lo, u0, 0.995], [p0, hi, u0, 0.006], [p1, hi, u1, 0.006], [p0, lo, u0, 0.995], [p1, hi, u1, 0.006], [p1, lo, u1, 0.995]]:
+			ring.set_normal((mid - v[0]).normalized())
+			ring.set_uv(Vector2(v[2], v[3]))
+			ring.add_vertex(v[0] + Vector3(0, v[1], 0))
+	var bm := _paper("paper_marsh_backdrop", Color.WHITE, true)
+	bm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	bm.texture_repeat = true
+	bm.disable_fog = true   # it is mist already
+	_add(root, ring, bm)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1998
+	for k in 6:
+		var a := TAU * k / 6.0 + rng.randf_range(-0.3, 0.3)
+		var sp := _sprite(root, "paper_cloud_%d" % (k % 3), rng.randf_range(10.0, 15.0), BaseMaterial3D.BILLBOARD_ENABLED)
+		sp.modulate = Color(0.82, 0.85, 0.83)
+		sp.position = mid + Vector3(cos(a), 0, sin(a)) * 42.0 + Vector3(0, rng.randf_range(14.0, 22.0), 0)
+	var sun := _sprite(root, "paper_sun", 6.0, BaseMaterial3D.BILLBOARD_ENABLED)
+	sun.modulate = Color(1.0, 0.98, 0.9)
+	sun.position = mid + Vector3(0.6, 0, -0.8).normalized() * 44.0 + Vector3(0, 22.0, 0)
 
 
 func _post(root: Node3D, at: Vector3) -> void:
 	_cyl(root, at + Vector3(0, WATER_Y / 2.0 - 0.1, 0), 0.07, -WATER_Y + 0.25, _plain(Color("#4a3a28")))
 
 
+## A clump of reeds standing in the water: a paper flat turning to face you.
 func _reeds(root: Node3D, at: Vector3, seed_: int) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_ * 31 + 7
-	var m := _plain(Color(0.42, 0.46, 0.26))
-	var top := _plain(Color(0.36, 0.26, 0.16))
-	for i in 9:
-		var p := at + Vector3(rng.randf_range(-0.8, 0.8), WATER_Y, rng.randf_range(-0.8, 0.8))
-		var ht := rng.randf_range(1.2, 2.2)
-		var tilt := Vector3(rng.randf_range(-0.15, 0.15), 0, rng.randf_range(-0.15, 0.15))
-		_cyl(root, p + Vector3(0, ht / 2.0, 0), 0.02, ht, m, tilt)
-		if i % 3 == 0:
-			_cyl(root, p + Vector3(tilt.z * ht * 0.5, ht - 0.1, -tilt.x * ht * 0.5), 0.05, 0.3, top, tilt)
+	var sp := _sprite(root, "paper_reeds_%d" % (seed_ % 2), 1.6 + float(seed_ % 5) * 0.15, BaseMaterial3D.BILLBOARD_FIXED_Y)
+	sp.flip_h = seed_ % 3 == 0
+	sp.position = Vector3(at.x, WATER_Y, at.z) + Vector3(0, sp.texture.get_height() * sp.pixel_size / 2.0, 0)
 
 
-func _boat(root: Node3D, at: Vector3) -> void:
-	var wood := _mat("planks", Color(0.7, 0.62, 0.5))
-	_box(root, at + Vector3(0, WATER_Y + 0.12, 0), Vector3(0.7, 0.25, 1.9), wood)
-	_box(root, at + Vector3(0, WATER_Y + 0.2, 0), Vector3(0.5, 0.12, 1.6), _plain(Color("#2a2418")))
-	_box(root, at + Vector3(0.25, WATER_Y + 0.35, 0.2), Vector3(0.05, 0.05, 1.8), wood, Vector3(0.2, 0, 0))
+func _sprite(root: Node3D, tex: String, width: float, mode: int) -> Sprite3D:
+	var sp := Sprite3D.new()
+	sp.texture = Ui.tex(tex)
+	sp.billboard = mode
+	sp.shaded = false
+	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	sp.pixel_size = width / float(sp.texture.get_width())
+	root.add_child(sp)
+	return sp
 
 
-func _rack(root: Node3D, at: Vector3) -> void:
-	var wood := _plain(Color("#5a4630"))
-	for s in [-0.7, 0.7]:
-		_box(root, at + Vector3(s, 0.85, 0), Vector3(0.08, 1.7, 0.08), wood)
-	_box(root, at + Vector3(0, 1.6, 0), Vector3(1.6, 0.06, 0.06), wood)
-	var fish := _plain(Color("#b0a080"))
-	for i in 6:
-		_box(root, at + Vector3(-0.55 + i * 0.22, 1.3, 0), Vector3(0.1, 0.5, 0.04), fish)
+## A prop as a stage flat standing at `at` (its foot), turning to face you: `width` metres wide.
+func _flat(root: Node3D, at: Vector3, tex: String, width: float) -> void:
+	var sp := _sprite(root, tex, width, BaseMaterial3D.BILLBOARD_FIXED_Y)
+	sp.position = at + Vector3(0, sp.texture.get_height() * sp.pixel_size / 2.0 - 0.02, 0)
 
 
-## Where the causeway leaves the village, at either end: two tall posts with a crossbar and
-## hanging charms.
-func _way_frame(root: Node3D, at: Vector3) -> void:
-	var wood := _plain(Color("#3a3024"))
-	for s in [-0.85, 0.85]:
-		_box(root, at + Vector3(0, 1.3, s), Vector3(0.14, 2.6, 0.14), wood)
-	_box(root, at + Vector3(0, 2.55, 0), Vector3(0.12, 0.12, 2.0), wood)
-	var bone := _plain(Color("#d8d0b8"))
-	for i in 4:
-		_box(root, at + Vector3(0, 2.2 - (i % 2) * 0.15, -0.5 + i * 0.33), Vector3(0.04, 0.3, 0.06), bone)
+## Unlit paper: its colours as cut, `cutout` for flats with sky around them.
+static func _paper(tex: String, tint: Color, cutout: bool) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = Ui.tex(tex)
+	m.albedo_color = tint
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if cutout:
+		m.cull_mode = BaseMaterial3D.CULL_BACK
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		m.alpha_scissor_threshold = 0.5
+	return m
 
 
 ## A raised plank causeway on posts, starting at `start` (its near end, at boardwalk height) and
 ## winding off along `dir` into the mist over water at `water_y`. `seed_` varies the bends. Also
-## used by ShrineArea, for the causeway back to Oggal.
-static func causeway(root: Node3D, start: Vector3, dir: Vector3, water_y: float, seed_: int) -> void:
+## used by ShrineArea, for the causeway back to Oggal. `paper`: unlit paper planks (Oggal).
+static func causeway(root: Node3D, start: Vector3, dir: Vector3, water_y: float, seed_: int, paper := false) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_
 	var phase := rng.randf() * TAU
@@ -325,6 +365,8 @@ static func causeway(root: Node3D, start: Vector3, dir: Vector3, water_y: float,
 	wood.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	wood.roughness = 0.95
 	wood.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if paper:
+		wood = _paper("paper_boardwalk", Color.WHITE, false)
 	for pair in [[top, Color.WHITE], [side, Color(0.62, 0.6, 0.55)]]:
 		var st: SurfaceTool = pair[0]
 		st.generate_normals()
@@ -343,6 +385,8 @@ static func causeway(root: Node3D, start: Vector3, dir: Vector3, water_y: float,
 	var pm := StandardMaterial3D.new()
 	pm.albedo_color = Color("#4a3a28")
 	pm.roughness = 0.9
+	if paper:
+		pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	cm.material = pm
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -364,7 +408,7 @@ static func _tri(st: SurfaceTool, pts: Array, uvs: Array) -> void:
 		st.add_vertex(pts[k])
 
 
-# ---------------------------------------------------------------- mesh helpers (as LehanStreets)
+# ---------------------------------------------------------------- mesh helpers
 
 func _st() -> SurfaceTool:
 	var st := SurfaceTool.new()
@@ -389,40 +433,10 @@ func _quad(st: SurfaceTool, c: Vector3, n: Vector3, u: Vector3, hw: float, hh: f
 		st.add_vertex(v[0])
 
 
-func _slope(st: SurfaceTool, eave: Vector3, ridge: Vector3, dv: Vector3, el: float, er: float, rl: float, rr: float) -> void:
-	if rl + rr < 0.0:
-		var m := (rr - rl) / 2.0
-		rl = -m
-		rr = m
-	var side := Vector3.UP.cross(-dv)
-	var n := (ridge - eave).cross(side).normalized()
-	if n.y < 0:
-		n = -n
-	var w := maxf(el + er, 0.01)
-	var pts := [[ridge - side * rl, Vector2((el - rl) / w, 0)], [ridge + side * rr, Vector2((el + rr) / w, 0)],
-		[eave + side * er, Vector2(1, 1)], [ridge - side * rl, Vector2((el - rl) / w, 0)],
-		[eave + side * er, Vector2(1, 1)], [eave - side * el, Vector2(0, 1)]]
-	for v in pts:
-		st.set_normal(n)
-		st.set_uv(v[1])
-		st.add_vertex(v[0])
-
-
-func _mat(tex: String, tint: Color, uv_scale := 1.0) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = Ui.tex(tex)
-	m.albedo_color = tint
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	m.roughness = 0.95
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.uv1_scale = Vector3(uv_scale, uv_scale, 1)
-	return m
-
-
 func _plain(col: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = col
-	m.roughness = 0.9
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	return m
 
 
@@ -430,17 +444,6 @@ func _add(root: Node3D, st: SurfaceTool, m: Material) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.material_override = m
-	root.add_child(mi)
-
-
-func _box(root: Node3D, at: Vector3, sz: Vector3, m: Material, rot := Vector3.ZERO) -> void:
-	var bm := BoxMesh.new()
-	bm.size = sz
-	var mi := MeshInstance3D.new()
-	mi.mesh = bm
-	mi.material_override = m
-	mi.position = at
-	mi.rotation = rot
 	root.add_child(mi)
 
 
