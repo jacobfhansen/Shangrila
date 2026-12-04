@@ -42,7 +42,9 @@ Run it: open the folder in Godot 4.7 and press Play, or run `godot-4 --path .` f
   All of it is drawn by `tools/paper_textures.py` (`tools/tour.sh lehan` and `tools/tour.sh
   oggal` take pictures of both). Aubermont keeps its leaning storeys as folded card, every face
   soot-dark cut paper with a few windows lit, its props and ships as cut-outs, roofs and smoke
-  (or the harbour) as backdrop (`tools/tour.sh aubermont`). The dungeons come next.
+  (or the harbour) as backdrop (`tools/tour.sh aubermont`). The world map is layered paper
+  too: land in sheets with their shadows, paper woods and mountains, roads as paper strips, places
+  as paper tokens and the party as a red pin. The dungeons come next.
 
 ## What had to be filled in
 

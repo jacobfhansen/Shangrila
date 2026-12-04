@@ -27,7 +27,7 @@ func _ready() -> void:
 	Ui.frame(self, Rect2(10, 8, 620, 464))
 	Ui.title(self, "The Known Lands", Vector2(0, 14), 24, 640, HORIZONTAL_ALIGNMENT_CENTER)
 	Ui.frame(self, MAP_RECT.grow(4), Color("#2a1c0e"), Color("#a07a40"), 2)
-	Ui.image(self, "world_map", MAP_RECT)
+	Ui.image(self, "paper_world_map", MAP_RECT)
 	var layer: Control = WorldScreen.MapLayer.new()
 	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(layer)
@@ -35,16 +35,7 @@ func _ready() -> void:
 	for key in Game.known:
 		var loc: Dictionary = Game.LOCATIONS[key]
 		var at: Vector2 = loc.at
-		var lbl := Label.new()
-		lbl.text = loc.name
-		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		lbl.add_theme_color_override("font_color", Ui.INK)
-		lbl.add_theme_color_override("font_outline_color", Color(0.93, 0.86, 0.7, 0.9))
-		lbl.add_theme_constant_override("outline_size", 4)
-		lbl.add_theme_font_size_override("font_size", 14)
-		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		layer.add_child(lbl)
-		Ui.place(lbl, Rect2(at.x - 70, at.y + 11, 140, 20))
+		WorldScreen.MapLayer.label(layer, loc.name, at)
 	var where: String = here if here != "" else Game.LOCATIONS[Game.location].name
 	Ui.label(self, "The party is in %s. Leave by the road to travel." % where, Vector2(24, 440), 12, Ui.DIM, 380)
 	var x := 556

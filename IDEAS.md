@@ -1546,7 +1546,7 @@ door (built); 4. the temple, the test and Insight (built).
 - Is Orrun or Ubba recruitable after the shrine (CHARACTERS.md has them as Tier 2 followers)?
 - Where does the next remnant point? (Proposed: north, see "The story onward".)
 
-### Papercut everywhere (agreed; Lehan, Oggal, Aubermont and the screens built)
+### Papercut everywhere (agreed; the towns, the world map and the screens built)
 
 Jacob likes the papercut look of the cutscenes and the monsters, and wants it everywhere.
 Agreed:
@@ -1596,8 +1596,16 @@ Agreed:
     backdrop flats: rows of roofs, spires and chimney smoke under a low smoke-grey sky; on the
     docks the south half is the harbour's horizon (the breakwater, the lighthouse, a far ship).
     The old `aub_*` textures are no longer used.
-- **Next:** the road and the world map; then the dungeons (paper rock, bricks and water); the
-  remaining inn pictures and shop portraits.
+  - *The world map and the road* (`paper_world_map`, `MapLayer`): the same land as the inked
+    chart (the same height field, so every place is where it was), as layered paper: a blue-grey
+    sea with cut waves and paler shallows, the land laid on in sheets for each step up, each
+    casting its shadow, paper woods and mountains (snow on the tallest), a cut compass rose.
+    The roads are dashes of pale paper strip with their shadows; the places are little paper
+    tokens (towns with red roofs, Aubermont's slate towers and keep, the broken pillar, the
+    cave mouths); names sit on paper slips; the party is a red-headed pin stuck in the map,
+    lifted and bobbing while it travels the road. The same in the world map seen from town.
+- **Next:** the dungeons (paper rock, bricks and water); the remaining inn pictures and shop
+  portraits.
 
 ### The world map from town (built)
 

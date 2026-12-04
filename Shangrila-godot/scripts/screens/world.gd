@@ -14,7 +14,7 @@ func _ready() -> void:
 	Ui.stone_background(self, 0.5)
 	Ui.title(self, "The Known Lands", Vector2(0, 8), 28, 640, HORIZONTAL_ALIGNMENT_CENTER)
 	Ui.frame(self, MAP_RECT.grow(4), Color("#2a1c0e"), Color("#a07a40"), 2)
-	Ui.image(self, "world_map", MAP_RECT)
+	Ui.image(self, "paper_world_map", MAP_RECT)
 
 	layer = MapLayer.new()
 	add_child(layer)
@@ -26,16 +26,7 @@ func _ready() -> void:
 	for key in Game.known:
 		var loc: Dictionary = Game.LOCATIONS[key]
 		var at: Vector2 = loc.at
-		var lbl := Label.new()
-		lbl.text = loc.name
-		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		lbl.add_theme_color_override("font_color", Ui.INK)
-		lbl.add_theme_color_override("font_outline_color", Color(0.93, 0.86, 0.7, 0.9))
-		lbl.add_theme_constant_override("outline_size", 4)
-		lbl.add_theme_font_size_override("font_size", 14)
-		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		layer.add_child(lbl)
-		Ui.place(lbl, Rect2(at.x - 70, at.y + 11, 140, 20))
+		MapLayer.label(layer, loc.name, at)
 		var b := Button.new()
 		b.flat = true
 		b.focus_mode = Control.FOCUS_NONE
@@ -255,8 +246,11 @@ class MapLayer extends Control:
 		t += delta
 		queue_redraw()
 
+	## The map in cut paper (IDEAS.md, "Papercut everywhere"): the roads are strips of pale paper
+	## laid on in dashes, the places are little cut-paper tokens, each with its shadow, and the
+	## party is a red paper pin stuck in the map (lifted a little while it travels).
 	func _draw() -> void:
-		var ink := Color("#46301a")
+		var roads := []
 		var drawn := {}
 		for key in Game.known:
 			for r in Game.routes_from(key):
@@ -265,21 +259,66 @@ class MapLayer extends Control:
 				if drawn.has(str(id)):
 					continue
 				drawn[str(id)] = true
-				_dashed(Game.LOCATIONS[key].at, Game.LOCATIONS[r.to].at, Color(ink, 0.8))
+				roads.append([Game.LOCATIONS[key].at, Game.LOCATIONS[r.to].at])
+		for shadow in [true, false]:
+			for rd in roads:
+				_dashed(rd[0], rd[1], shadow)
 		for key in Game.known:
 			var loc: Dictionary = Game.LOCATIONS[key]
 			match loc.kind:
-				"city": _city(loc.at, ink)
-				"capital": _capital(loc.at, ink)
-				"ruin": _ruin(loc.at, ink)
-				_: _cave(loc.at, ink)
-		# The party: a pulsing red ring around its location.
+				"city": _city(loc.at)
+				"capital": _capital(loc.at)
+				"ruin": _ruin(loc.at)
+				_: _cave(loc.at)
 		var at: Vector2 = party_at if party_at.x >= 0 else Game.LOCATIONS[Game.location].at
-		var pulse := 0.5 + 0.5 * sin(t * 4.0)
-		draw_arc(at, 15 + pulse * 3, 0, TAU, 32, Color(0.75, 0.1, 0.05, 0.5 + 0.4 * pulse), 2.5, true)
-		if party_at.x >= 0:
-			draw_circle(at, 5.5, Color(0.75, 0.1, 0.05))
-			draw_arc(at, 5.5, 0, TAU, 16, Color("#46301a"), 1.2, true)
+		var lift := 4.0 + 2.0 * sin(t * 6.0) if party_at.x >= 0 else 1.5 * sin(t * 2.5)
+		_pin(at, lift)
+
+	## A cut piece of paper and its shadow.
+	func _piece(pts: PackedVector2Array, col: Color, lift := 1.0) -> void:
+		var sh := PackedVector2Array()
+		for q in pts:
+			sh.append(q + Vector2(1.4, 1.9) * lift)
+		draw_colored_polygon(sh, Color(0.08, 0.05, 0.03, 0.38))
+		draw_colored_polygon(pts, col)
+
+	func _box(r: Rect2, col: Color) -> void:
+		_piece(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]), col)
+
+	## The party: a red-headed pin stuck in the map where it is; `lift` px off the paper.
+	func _pin(at: Vector2, lift: float) -> void:
+		var head := at + Vector2(0, -15 - lift)
+		draw_colored_polygon(_circle(at + Vector2(4 + lift * 0.6, 2 + lift * 0.4), 5.5, 0.4), Color(0, 0, 0, 0.25))   # its shadow on the map
+		draw_line(at + Vector2(lift * 0.3, 0), head, Color("#9aa0a8"), 2.0, true)
+		draw_colored_polygon(_circle(head + Vector2(1.5, 2), 7.0), Color(0, 0, 0, 0.3))
+		draw_colored_polygon(_circle(head, 7.0), Color("#b8281a"))
+		draw_colored_polygon(_circle(head + Vector2(-2, -2.5), 2.4), Color(1, 0.8, 0.7, 0.8))
+
+	func _circle(c: Vector2, r: float, squash := 1.0) -> PackedVector2Array:
+		var pts := PackedVector2Array()
+		for i in 16:
+			var a := TAU * i / 16.0
+			pts.append(c + Vector2(cos(a) * r, sin(a) * r * squash))
+		return pts
+
+	## Where a place is named on the map: a slip of paper under it with the name, sized to fit.
+	static func label(layer: Control, text: String, at: Vector2) -> Label:
+		var lbl := Label.new()
+		lbl.text = text
+		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lbl.add_theme_color_override("font_color", Ui.INK)
+		lbl.add_theme_font_size_override("font_size", 13)
+		var sb := Ui.card(Color("#efe4c4"))
+		sb.content_margin_left = 6
+		sb.content_margin_right = 6
+		sb.content_margin_top = 0
+		sb.content_margin_bottom = 0
+		lbl.add_theme_stylebox_override("normal", sb)
+		layer.add_child(lbl)
+		var sz := lbl.get_minimum_size()
+		lbl.position = at + Vector2(-sz.x / 2.0, 13)
+		lbl.size = sz
+		return lbl
 
 	## A point `f` (0-1) of the way along the road from `a` to `b`. Roads wind: the straight line is
 	## bent sideways by two slow waves, fixed for each pair of places (the same either way round),
@@ -304,8 +343,9 @@ class MapLayer extends Control:
 			- (1.0 - f) * (0.07 * sin(ph1) + 0.025 * sin(ph2)) - f * (0.07 * sin(TAU * k1 + ph1) + 0.025 * sin(TAU * k2 + ph2)))
 		return p.lerp(q, f) + side * off * minf(len, 220.0)
 
-	## The road as dashes along its winding line (road_point), kept clear of the marks at the ends.
-	func _dashed(a: Vector2, b: Vector2, col: Color) -> void:
+	## The road as strips of paper along its winding line (road_point), kept clear of the marks at
+	## the ends; `shadow`: their shadows (drawn first, under every road).
+	func _dashed(a: Vector2, b: Vector2, shadow: bool) -> void:
 		var pts := PackedVector2Array()
 		var n := 80
 		for i in n + 1:
@@ -313,14 +353,14 @@ class MapLayer extends Control:
 		var total := 0.0
 		for i in n:
 			total += pts[i].distance_to(pts[i + 1])
-		var d := 14.0
-		while d < total - 14.0:
-			var seg := PackedVector2Array([_along(pts, d)])
-			var e := minf(d + 6.0, total - 14.0)
-			for k in range(1, 4):
-				seg.append(_along(pts, d + (e - d) * k / 3.0))
-			draw_polyline(seg, col, 2.0, true)
-			d += 11.0
+		var d := 15.0
+		while d < total - 15.0:
+			var seg := PackedVector2Array()
+			var e := minf(d + 7.0, total - 15.0)
+			for k in range(4):
+				seg.append(_along(pts, d + (e - d) * k / 3.0) + (Vector2(1.2, 1.6) if shadow else Vector2.ZERO))
+			draw_polyline(seg, Color(0.08, 0.05, 0.03, 0.35) if shadow else Color("#f2e6c6"), 3.4, true)
+			d += 12.0
 
 	## The point at distance `d` along a polyline.
 	func _along(pts: PackedVector2Array, d: float) -> Vector2:
@@ -331,45 +371,43 @@ class MapLayer extends Control:
 			d -= l
 		return pts[pts.size() - 1]
 
-	func _city(p: Vector2, ink: Color) -> void:
-		var body := Rect2(p.x - 9, p.y - 5, 18, 11)
-		draw_rect(body, Color("#e8d8b0"))
+	## A town: a wall with three towers, red roofs and its gate.
+	func _city(p: Vector2) -> void:
+		var wall := Color("#e6d4a8")
+		var roof := Color("#a8442c")
 		for i in 3:
-			draw_rect(Rect2(p.x - 9 + i * 7, p.y - 9, 4, 4), Color("#e8d8b0"))
-			draw_rect(Rect2(p.x - 9 + i * 7, p.y - 9, 4, 4), ink, false, 1.0)
-		draw_rect(body, ink, false, 1.5)
-		draw_rect(Rect2(p.x - 2, p.y, 4, 6), ink)
+			var x := p.x - 10 + i * 8
+			_box(Rect2(x, p.y - 10, 5, 12), wall)
+			_piece(PackedVector2Array([Vector2(x - 1, p.y - 10), Vector2(x + 2.5, p.y - 15), Vector2(x + 6, p.y - 10)]), roof)
+		_box(Rect2(p.x - 11, p.y - 4, 22, 11), wall)
+		_box(Rect2(p.x - 2.5, p.y + 1, 5, 6), Color("#4a3020"))
 
 	## A great city: a wider wall with towers, and a keep on the hill behind it.
-	func _capital(p: Vector2, ink: Color) -> void:
-		var paper := Color("#e8d8b0")
-		var keep := Rect2(p.x - 5, p.y - 16, 10, 10)
-		draw_rect(keep, paper)
-		draw_rect(keep, ink, false, 1.2)
-		var body := Rect2(p.x - 14, p.y - 6, 28, 13)
-		draw_rect(body, paper)
+	func _capital(p: Vector2) -> void:
+		var wall := Color("#ddd0b0")
+		var roof := Color("#4a5060")
+		_box(Rect2(p.x - 5, p.y - 18, 10, 14), wall)
+		_piece(PackedVector2Array([Vector2(p.x - 7, p.y - 18), Vector2(p.x, p.y - 27), Vector2(p.x + 7, p.y - 18)]), roof)
 		for i in 4:
-			var tw := Rect2(p.x - 15 + i * 9, p.y - 11, 5, 6)
-			draw_rect(tw, paper)
-			draw_rect(tw, ink, false, 1.0)
-		draw_rect(body, ink, false, 1.5)
-		draw_rect(Rect2(p.x - 2.5, p.y, 5, 7), ink)
+			var x := p.x - 16 + i * 9.5
+			_box(Rect2(x, p.y - 11, 6, 12), wall)
+			_piece(PackedVector2Array([Vector2(x - 1, p.y - 11), Vector2(x + 3, p.y - 17), Vector2(x + 7, p.y - 11)]), roof)
+		_box(Rect2(p.x - 15, p.y - 5, 30, 12), wall)
+		_box(Rect2(p.x - 3, p.y + 1, 6, 6), Color("#3a2618"))
 
-	func _ruin(p: Vector2, ink: Color) -> void:
-		var stone := Color("#d8c8a0")
-		draw_rect(Rect2(p.x - 9, p.y + 2, 18, 5), stone)
-		draw_rect(Rect2(p.x - 9, p.y + 2, 18, 5), ink, false, 1.0)
-		var pillar := PackedVector2Array([p + Vector2(-4, 2), p + Vector2(-4, -9), p + Vector2(-1, -6),
-			p + Vector2(1, -10), p + Vector2(4, -7), p + Vector2(4, 2)])
-		draw_colored_polygon(pillar, stone)
-		draw_polyline(pillar + PackedVector2Array([pillar[0]]), ink, 1.2, true)
-		draw_circle(p + Vector2(8, 0), 1.6, ink)
-		draw_circle(p + Vector2(-8, -1), 1.2, ink)
+	## A ruin: a broken pillar on a fallen base.
+	func _ruin(p: Vector2) -> void:
+		var stone := Color("#d4c8a8")
+		_box(Rect2(p.x - 10, p.y + 2, 20, 5), stone.darkened(0.1))
+		_piece(PackedVector2Array([p + Vector2(-5, 2), p + Vector2(-5, -10), p + Vector2(-1, -7),
+			p + Vector2(1, -12), p + Vector2(5, -8), p + Vector2(5, 2)]), stone)
+		_box(Rect2(p.x + 7, p.y - 1, 4, 3), stone.darkened(0.15))
+		_box(Rect2(p.x - 11, p.y - 2, 3, 3), stone.darkened(0.15))
 
-	func _cave(p: Vector2, ink: Color) -> void:
-		var hill := PackedVector2Array([p + Vector2(-12, 7), p + Vector2(-4, -8), p + Vector2(4, -9), p + Vector2(12, 7)])
-		draw_colored_polygon(hill, Color("#c8b088"))
-		draw_polyline(hill, ink, 1.5, true)
+	## A cave, a mine, a dark place: a hill with a black mouth.
+	func _cave(p: Vector2) -> void:
+		_piece(PackedVector2Array([p + Vector2(-13, 7), p + Vector2(-5, -9), p + Vector2(5, -10), p + Vector2(13, 7)]), Color("#b89a70"))
+		_piece(PackedVector2Array([p + Vector2(-5, -9), p + Vector2(5, -10), p + Vector2(8, -3), p + Vector2(-2, -4)]), Color("#cdb488"))
 		var mouth := PackedVector2Array()
 		for i in 13:
 			var a := PI + PI * i / 12.0

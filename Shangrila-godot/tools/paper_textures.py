@@ -5,7 +5,7 @@ Every texture is built from flat pieces of coloured paper, cut by hand (edges a 
 each laid on the last with a soft card shadow, and finished with paper grain. House fronts are
 stage flats: transparent around their gables and chimneys, so the sky shows behind them.
 
-Run from the Shangrila-godot folder:  python3 tools/paper_textures.py [lehan] [screens] [oggal] [aubermont]
+Run from the Shangrila-godot folder:  python3 tools/paper_textures.py [lehan] [screens] [oggal] [aubermont] [world]
 Requires numpy and Pillow. Output is deterministic (fixed seeds).
 """
 from pathlib import Path
@@ -1859,9 +1859,142 @@ def aubermont():
         aub_prop(kind).save(OUT / f"paper_aub_{kind}.png")
 
 
+# ---------------------------------------------------------------- the world map
+
+def _batch(img, polys, scale, off=(3, 4), blur=3.0, dark=0.35, clip=True):
+    """Lay many cut pieces at once (trees, mountains): one shadow for all, then the pieces.
+    `polys`: [(points, fill)], points in final px times `scale`."""
+    sh = Image.new("L", img.size, 0)
+    d = ImageDraw.Draw(sh)
+    for pts, _ in polys:
+        d.polygon([(x + off[0], y + off[1]) for x, y in pts], fill=int(255 * dark))
+    sh = sh.filter(ImageFilter.GaussianBlur(blur))
+    if clip:
+        sh = Image.fromarray((np.array(sh, float) * np.array(img, float)[..., 3] / 255.0).astype(np.uint8), "L")
+    layer = Image.new("RGBA", img.size, (20, 12, 8, 0))
+    layer.putalpha(sh)
+    img = Image.alpha_composite(img, layer)
+    d = ImageDraw.Draw(img)
+    for pts, fill in polys:
+        d.polygon(pts, fill=tuple(fill) + (255,))
+    return img
+
+
+def world_map():
+    """The known lands as layered cut paper: the same land as the inked chart (make_textures'
+    height field, so every place stays where it was), a sea of blue-grey paper with cut waves,
+    the land laid on in sheets, one for each step up, each casting its shadow on the one below,
+    paper mountains and woods, and a cut compass rose. Drawn at twice the map's size (1200 x 740)
+    for crisp edges on the screen."""
+    import make_textures as mt
+    w, h = 600, 370
+    k = 2
+    W, H = w * k, h * k
+    yy, xx = np.mgrid[0:h, 0:w]
+    n = mt.tile_noise(w, h, 4, 73, 6)
+    dx, dy = (xx - w * 0.47) / (w * 0.55), (yy - h * 0.52) / (h * 0.62)
+    fall = 1 - np.sqrt(dx * dx + dy * dy)
+    height = n * 0.75 + fall * 0.55
+    ridge = np.exp(-(((yy - (h * 0.30 + 0.0009 * (xx - w * 0.6) ** 2)) / 26.0) ** 2)) * np.clip((xx - w * 0.3) / (w * 0.15), 0, 1)
+    height += ridge * 0.25 * mt.tile_noise(w, h, 6, 79, 3)
+    big = np.array(Image.fromarray(height.astype(np.float32), "F").resize((W, H), Image.BICUBIC))
+    big += (tile_noise(W, H, 60, 4101, 2) - 0.5) * 0.012   # a hand-cut edge, never a smooth curve
+    rng = np.random.default_rng(4100)
+
+    img = Image.new("RGBA", (W, H), (120, 146, 150, 255))
+    a = np.array(img, float)   # the sea: a little darker out in the deep
+    deep = np.clip((0.5 - big) * 3, 0, 1)
+    a[..., :3] *= (1 - deep * 0.18)[..., None]
+    img = Image.fromarray(a.astype(np.uint8), "RGBA")
+    waves = []
+    for _ in range(900):
+        x, y = rng.uniform(0, W), rng.uniform(0, H)
+        if big[int(y), int(x)] > 0.44:
+            continue
+        ln = rng.uniform(10, 22)
+        waves.append(([(x, y), (x + ln / 2, y - 3), (x + ln, y), (x + ln / 2, y - 1)], (160, 182, 184)))
+    img = _batch(img, waves[:260], k, off=(1, 1), blur=1, dark=0.15)
+    layers = [(0.49, (150, 176, 172)),    # the shallows
+              (0.52, (230, 214, 172)),    # the shore
+              (0.565, (204, 200, 146)),   # the lowlands
+              (0.64, (186, 186, 128)),
+              (0.72, (200, 176, 130)),    # the hills
+              (0.80, (182, 156, 116)),    # the high ground
+              (0.88, (164, 138, 104))]
+    for t, col in layers:
+        m = big > t
+        mask = Image.fromarray((m * 255).astype(np.uint8), "L")
+        sh = mask.transform(mask.size, Image.AFFINE, (1, 0, -3, 0, 1, -4)).filter(ImageFilter.GaussianBlur(3))
+        sh = Image.fromarray((np.array(sh, float) * 0.4).astype(np.uint8), "L")
+        shl = Image.new("RGBA", img.size, (20, 12, 8, 0))
+        shl.putalpha(sh)
+        img = Image.alpha_composite(img, shl)
+        g = (tile_noise(W, H, 8, int(t * 1000), 3) - 0.5) * 16
+        lay = np.zeros((H, W, 4))
+        lay[..., :3] = np.array(col, float) + g[..., None]
+        lay[..., 3] = m * 255
+        img = Image.alpha_composite(img, Image.fromarray(np.clip(lay, 0, 255).astype(np.uint8), "RGBA"))
+    # Woods: little paper trees on the lowlands, in clumps.
+    forest = mt.tile_noise(w, h, 5, 89, 4)
+    trees = []
+    for _ in range(9000):
+        x, y = int(rng.integers(6, w - 6)), int(rng.integers(6, h - 6))
+        if not (0.57 < height[y, x] < 0.76) or forest[y, x] < 0.6 or rng.random() < 0.8:
+            continue
+        X, Y = x * k, y * k
+        col = shade((92, 124, 72), rng.uniform(0.85, 1.12))
+        if rng.random() < 0.5:   # a fir
+            trees.append(([(X - 5, Y + 4), (X, Y - 9), (X + 5, Y + 4)], col))
+        else:                    # a round tree on its stem
+            trees.append(([(X - 0.8, Y + 6), (X + 0.8, Y + 6), (X + 0.8, Y), (X - 0.8, Y)], (90, 70, 50)))
+            trees.append(([(X + np.cos(q) * 5, Y - 3 + np.sin(q) * 5) for q in np.linspace(0, 6.28, 10)], col))
+    trees.sort(key=lambda tr: tr[0][0][1])
+    img = _batch(img, trees, k, off=(1.5, 2), blur=1.5, dark=0.4)
+    # Mountains: cut paper peaks, the sunlit side and the shadowed side, the far ones first.
+    peaks = []
+    for _ in range(2600):
+        x, y = int(rng.integers(8, w - 8)), int(rng.integers(10, h - 6))
+        if height[y, x] < 0.80 or rng.random() < 0.8:
+            continue
+        sz = min(10, 4 + int((height[y, x] - 0.80) * 30) + int(rng.integers(0, 3))) * k * 1.2
+        X, Y = x * k, y * k
+        peaks.append((Y, X, sz))
+    peaks.sort()
+    polys = []
+    for Y, X, sz in peaks:
+        top = (X + rng.uniform(-2, 2), Y - sz * 1.15)
+        polys.append(([(X - sz, Y), top, (X + sz, Y)], (214, 196, 160)))
+        polys.append(([top, (X + sz, Y), (X + sz * 0.15, Y)], (156, 132, 100)))
+        if sz > 12 * k:   # snow on the tallest
+            polys.append(([(top[0] - sz * 0.25, top[1] + sz * 0.3), top, (top[0] + sz * 0.25, top[1] + sz * 0.3)], (246, 244, 236)))
+    img = _batch(img, polys, k, off=(2, 3), blur=2, dark=0.4)
+    # The compass rose, in the north-west sea.
+    cx, cy, r = 52 * k, 52 * k, 28 * k
+    rose = []
+    for ang, ln in ((45, 0.55), (135, 0.55), (225, 0.55), (315, 0.55), (0, 1), (90, 1), (180, 1), (270, 1)):
+        t = np.radians(ang)
+        tip = (cx + np.sin(t) * r * ln, cy - np.cos(t) * r * ln)
+        l = (cx + np.sin(t - np.pi / 2) * 6 * k, cy - np.cos(t - np.pi / 2) * 6 * k)
+        rr = (cx + np.sin(t + np.pi / 2) * 6 * k, cy - np.cos(t + np.pi / 2) * 6 * k)
+        rose.append(([l, tip, (cx, cy)], (236, 224, 190) if ang % 90 else (150, 52, 40)))
+        rose.append(([(cx, cy), tip, rr], (200, 186, 150) if ang % 90 else (110, 36, 30)))
+    rose.append(([(cx + np.cos(q) * 5 * k, cy + np.sin(q) * 5 * k) for q in np.linspace(0, 6.28, 14)], (236, 224, 190)))
+    img = _batch(img, rose, k, off=(3, 4), blur=2.5, dark=0.4, clip=False)
+    # Paper grain over it all.
+    a = np.array(img, float)
+    g = tile_noise(W, H, 40, 4102, 3) - 0.5
+    fibre = np.random.default_rng(4103).normal(0, 0.5, (H, W))
+    a[..., :3] *= (1 + (g * 2 + fibre * 0.4)[..., None] * 0.05)
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA").convert("RGB")
+
+
+def world():
+    world_map().save(OUT / "paper_world_map.png")
+
+
 if __name__ == "__main__":
     import sys
-    parts = sys.argv[1:] or ["lehan", "screens", "oggal", "aubermont"]
+    parts = sys.argv[1:] or ["lehan", "screens", "oggal", "aubermont", "world"]
     for part in parts:
         globals()[part]()
     print("wrote paper textures to", OUT)
