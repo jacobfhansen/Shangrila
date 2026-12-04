@@ -1546,7 +1546,7 @@ door (built); 4. the temple, the test and Insight (built).
 - Is Orrun or Ubba recruitable after the shrine (CHARACTERS.md has them as Tier 2 followers)?
 - Where does the next remnant point? (Proposed: north, see "The story onward".)
 
-### Papercut everywhere (agreed; Lehan, Oggal and the screens built)
+### Papercut everywhere (agreed; Lehan, Oggal, Aubermont and the screens built)
 
 Jacob likes the papercut look of the cutscenes and the monsters, and wants it everywhere.
 Agreed:
@@ -1574,18 +1574,30 @@ Agreed:
   - *Interiors:* the Lehan inn's picture and the council hall (panels, banners, the smoky fire,
     the scarred table as a sheet in front of the councillors) are cut paper. The smith's
     portrait stays: it is "The Enemy", the one painting left from 1997.
-  - *Oggal* (`MarshVillage.build`): every hut wall is a 4.5 m flat from the water up, reed
-    walling bound across, on stilts with the water showing between, under a thatch cut round
-    its top. The thatch is cut to where the wall falls along its hut (a whole roof end on, the
-    left or right end of a long roof, or its middle), so a row of flats reads as one hut. Fronts
-    for Hett's stall (dark iron hung up, fish on the counter), the guest hut (firelit door,
-    lanterns), Ubba's hut (hide curtain, nets) and the elder's longhouse (carved posts, a great
-    shell disc, bone charms). The water and boardwalks are paper sheets; reeds, the boat, the
-    fish rack and the charm-post gates are cut-outs; the causeways are paper planks. The ring
-    of backdrop flats is the marsh: grey hills, dead trees, reed beds, another stilt village far
-    off and low mist; the mist (fog) is the one effect.
-- **Next:** Aubermont, the road and the world map; then the dungeons (paper rock, bricks and
-  water); the remaining inn pictures and shop portraits.
+  - *Oggal* (`MarshVillage.build`): every hut wall is a flat from the water up to the eaves,
+    reed walling bound across, on stilts with the water showing between. The roofs are folded
+    card (Jacob's idea): two thatch sheets leaning in at 45 degrees from the long walls, stapled
+    together over the ridge (a strip of tape here and there), a paper triangle closing each end,
+    and each roof set on by hand, a little crooked. Fronts for Hett's stall (dark iron hung up,
+    fish on the counter), the guest hut (firelit door, lanterns), Ubba's hut (hide curtain,
+    nets) and the elder's longhouse (carved posts, a great shell disc, bone charms). The water
+    and boardwalks are paper sheets; reeds, the boat, the fish rack and the charm-post gates are
+    cut-outs; the causeways are paper planks. The ring of backdrop flats is the marsh: grey
+    hills, dead trees, reed beds, another stilt village far off and low mist; the mist (fog) is
+    the one effect.
+  - *Aubermont* (`AubermontStreets.build`): the leaning houses keep their shape (storey on
+    storey jutting out over the street, as folded card), but every face is soot-dark card, cut
+    stone in courses or timber and plaster, with its windows cut in and only some lit; nothing is
+    lit by lamps (the lanterns and lamp posts are cut-outs). The grand fronts (library, temple
+    with the Hours' clock in its rose window, the black Morvane house, the noble gates with their
+    crests, Grell's chained warehouse) and the shops, inn, tavern and arches are redrawn the same
+    way. The Founders, stalls, barrels, crates, graves, the dead yew and the well are cut-outs;
+    the ships are side-on flats turning to face you; gulls are paper. Round the town a ring of
+    backdrop flats: rows of roofs, spires and chimney smoke under a low smoke-grey sky; on the
+    docks the south half is the harbour's horizon (the breakwater, the lighthouse, a far ship).
+    The old `aub_*` textures are no longer used.
+- **Next:** the road and the world map; then the dungeons (paper rock, bricks and water); the
+  remaining inn pictures and shop portraits.
 
 ### The world map from town (built)
 

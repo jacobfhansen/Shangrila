@@ -38,9 +38,11 @@ Run it: open the folder in Godot 4.7 and press Play, or run `godot-4 --path .` f
   Lehan's streets are a toy theatre: house fronts as stage flats cut round their gables, a paper
   sky with clouds and sun, far hills and roofs as backdrop flats, and the stalls, well and cart as
   cut-outs. The inn's picture and the council hall are cut paper too. Oggal is reed huts on
-  stilts as flats under cut thatch, over paper water, with the marsh and its mist as backdrop.
+  stilts under folded, stapled card roofs, over paper water, with the marsh and its mist as backdrop.
   All of it is drawn by `tools/paper_textures.py` (`tools/tour.sh lehan` and `tools/tour.sh
-  oggal` take pictures of both). Aubermont and the dungeons come next.
+  oggal` take pictures of both). Aubermont keeps its leaning storeys as folded card, every face
+  soot-dark cut paper with a few windows lit, its props and ships as cut-outs, roofs and smoke
+  (or the harbour) as backdrop (`tools/tour.sh aubermont`). The dungeons come next.
 
 ## What had to be filled in
 

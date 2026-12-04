@@ -100,8 +100,8 @@ func _walkway(ch: String) -> bool:
 
 func build(root: Node3D, cam: Camera3D) -> void:
 	# A toy theatre of cut paper (IDEAS.md, "Papercut everywhere"), like Lehan's streets: every hut
-	# wall is a stage flat, reed walling under a thatch cut round its top, standing on stilts with
-	# the water showing between; the water and the boardwalks are sheets of paper; beyond, flats of
+	# wall is a stage flat of reed walling on stilts, the water showing between, under a roof of
+	# folded card; the water and the boardwalks are sheets of paper; beyond, flats of
 	# reed beds, dead trees and far hills stand in the mist. Nothing is lit; the mist is the one
 	# effect, greying what is far off.
 	var env := Environment.new()
@@ -176,6 +176,9 @@ func build(root: Node3D, cam: Camera3D) -> void:
 		back.material_override = bm
 		root.add_child(back)
 
+	for k in HUTS.size():
+		_roof(root, HUTS[k], k)
+
 	for y in MAP.size():
 		for x in MAP[y].length():
 			var at := Vector3(x * CELL, 0, y * CELL)
@@ -203,14 +206,17 @@ func build(root: Node3D, cam: Camera3D) -> void:
 				causeway(root, Vector3(x * CELL, 0, y * CELL) + out * CELL / 2.0, out, WATER_Y, 11 if ch == "G" else 23, true)
 
 
+## The huts, each a block of squares (the map's # and doors): their roofs are folded card.
+const HUTS := [Rect2i(4, 1, 3, 2), Rect2i(2, 3, 3, 2), Rect2i(10, 2, 3, 2), Rect2i(10, 9, 3, 2)]
+const PITCH := 1.0              # the roofs rise one metre for every metre in: 45 degrees
+const OVERHANG := 0.3
 const SKY := Color("#b4c2ba")   # the mist-white sky over the marsh
 const FLAT_H := 4.5             # a hut wall's stage flat, from the water to above the thatch (paper_hut_*)
 
 
 ## Which flat a hut wall facing open `n` from `cell` (direction `d`) gets: a door or a front on
-## the boardwalk side of the places you can go in, else plain reed walling with the thatch cut to
-## fit where the wall falls along the hut: a whole roof end on ("s"), the left or right end of a
-## long roof, or its middle.
+## the boardwalk side of the places you can go in, else plain reed walling, its look varied by
+## where the wall falls along the hut (an end, the middle). The roof is apart (`_roof`).
 func _hut_tex(cell: Vector2i, n: Vector2i, d: int) -> String:
 	var ch := _char(cell)
 	if _walkway(_char(n)):
@@ -230,6 +236,50 @@ func _hut_tex(cell: Vector2i, n: Vector2i, d: int) -> String:
 	if l:
 		return "paper_hut_r"
 	return "paper_hut_s"
+
+
+## A hut's roof as folded card: two sheets of thatch leaning in at 45 degrees from the long walls,
+## meeting over the ridge and stapled together there (the staples are in paper_roof_*), and a
+## paper triangle closing each end. Put on by hand: never quite square on its walls.
+func _roof(root: Node3D, r: Rect2i, k: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77 + k * 13
+	var h := CELL / 2.0
+	var x0 := r.position.x * CELL - h
+	var x1 := (r.position.x + r.size.x) * CELL - h
+	var z0 := r.position.y * CELL - h
+	var z1 := (r.position.y + r.size.y) * CELL - h
+	var long_x := (x1 - x0) >= (z1 - z0)
+	var c := Vector3((x0 + x1) / 2.0, WALL_H, (z0 + z1) / 2.0)
+	var half_l := ((x1 - x0) if long_x else (z1 - z0)) / 2.0   # along the ridge
+	var half_d := ((z1 - z0) if long_x else (x1 - x0)) / 2.0   # from the ridge out to a long wall
+	var along := Vector3.RIGHT if long_x else Vector3.BACK
+	var across := Vector3.BACK if long_x else Vector3.RIGHT
+	# A little crooked: turned a degree or two, and shifted.
+	var basis := Basis(Vector3.UP, deg_to_rad(rng.randf_range(-2.0, 2.0)))
+	var shift := along * rng.randf_range(-0.12, 0.12) + across * rng.randf_range(-0.06, 0.06)
+	var pt := func(a: float, d: float, y: float) -> Vector3:
+		return c + shift + basis * (along * a + across * d + Vector3(0, y, 0))
+	var rise := half_d * PITCH
+	var sheets := _st()
+	var la := half_l + OVERHANG
+	var od := half_d + OVERHANG
+	for side in [-1.0, 1.0]:
+		var ridge_a: Vector3 = pt.call(-la, 0.0, rise)
+		var ridge_b: Vector3 = pt.call(la, 0.0, rise)
+		var eave_a: Vector3 = pt.call(-la, side * od, rise - od * PITCH)
+		var eave_b: Vector3 = pt.call(la, side * od, rise - od * PITCH)
+		var u0 := 0.0 if side < 0 else 1.0   # mirrored, so the staples on both sides meet
+		var u1 := 1.0 - u0
+		_tri(sheets, [ridge_a, ridge_b, eave_b, ridge_a, eave_b, eave_a],
+			[Vector2(u0, 0), Vector2(u1, 0), Vector2(u1, 1), Vector2(u0, 0), Vector2(u1, 1), Vector2(u0, 1)])
+	_add(root, sheets, _paper("paper_roof_%d" % (k % 2), Color.WHITE, true, true))
+	var gables := _st()
+	for end in [-1.0, 1.0]:
+		var a: float = end * (half_l + 0.02)
+		_tri(gables, [pt.call(a, -half_d, -0.05), pt.call(a, half_d, -0.05), pt.call(a, 0.0, rise)],
+			[Vector2(0, 1), Vector2(1, 1), Vector2(0.5, 0)])
+	_add(root, gables, _paper("paper_gable", Color(0.92, 0.92, 0.9), true, true))
 
 
 ## The sky's hangings: the marsh beyond as a ring of flats, grey clouds, and the sun a pale disc
@@ -298,7 +348,7 @@ func _flat(root: Node3D, at: Vector3, tex: String, width: float) -> void:
 
 
 ## Unlit paper: its colours as cut, `cutout` for flats with sky around them.
-static func _paper(tex: String, tint: Color, cutout: bool) -> StandardMaterial3D:
+static func _paper(tex: String, tint: Color, cutout: bool, two_sided := false) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_texture = Ui.tex(tex)
 	m.albedo_color = tint
@@ -306,7 +356,7 @@ static func _paper(tex: String, tint: Color, cutout: bool) -> StandardMaterial3D
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	if cutout:
-		m.cull_mode = BaseMaterial3D.CULL_BACK
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED if two_sided else BaseMaterial3D.CULL_BACK
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 		m.alpha_scissor_threshold = 0.5
 	return m

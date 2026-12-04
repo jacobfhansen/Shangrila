@@ -23,6 +23,8 @@ func _ready() -> void:
 		_lehan_part.call_deferred()
 	elif part == "oggal":
 		_oggal_part.call_deferred()
+	elif part == "aubermont":
+		_aubermont_part.call_deferred()
 	elif part == "cutscenes":
 		_cutscenes_part.call_deferred()
 	else:
@@ -89,6 +91,28 @@ func _key(code: int) -> InputEventKey:
 	e.keycode = code
 	e.pressed = true
 	return e
+
+
+## Aubermont in cut paper: views in each of its four districts.
+func _aubermont_part() -> void:
+	var m: Node = Game.main
+	Checkpoints.start("aubermont", "joss")
+	for k in ["aubermont_entered", "oldtown_entered", "hill_entered", "docks_entered"]:
+		Game.story[k] = true   # no first-sight scenes this time
+	await get_tree().create_timer(1.0).timeout
+	var views := [["gate", Vector2i(7, 13), 0, "73a_gate_street"], ["gate", Vector2i(10, 8), 0, "73b_founders"],
+		["gate", Vector2i(16, 6), 1, "73c_to_inn"], ["gate", Vector2i(8, 6), 3, "73d_to_oldtown"],
+		["oldtown", Vector2i(7, 4), 0, "73e_library"], ["oldtown", Vector2i(9, 10), 1, "73f_temple"],
+		["oldtown", Vector2i(18, 10), 0, "73g_graveyard"], ["hill", Vector2i(10, 7), 0, "73h_morvane"],
+		["hill", Vector2i(3, 6), 1, "73i_avenue"], ["docks", Vector2i(9, 5), 2, "73j_harbour"],
+		["docks", Vector2i(5, 6), 2, "73k_black_ship"], ["docks", Vector2i(14, 6), 0, "73l_warehouse"],
+		["docks", Vector2i(9, 4), 0, "73m_steps_up"]]
+	for v in views:
+		m.goto("city", {"district": v[0], "at_cell": [v[1].x, v[1].y], "facing": v[2]})
+		await get_tree().create_timer(0.8).timeout
+		await _shot(v[3])
+	print("aubermont part done")
+	get_tree().quit()
 
 
 ## Oggal as a paper theatre: views along its boardwalks, and the world map looked at from there.

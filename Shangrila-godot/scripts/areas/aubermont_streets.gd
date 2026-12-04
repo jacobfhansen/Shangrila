@@ -244,31 +244,25 @@ func _top(n: int) -> float:
 # ---------------------------------------------------------------- building the scene
 
 func build(root: Node3D, cam: Camera3D) -> void:
+	# Cut paper (IDEAS.md, "Papercut everywhere"): the leaning houses stay as they are, folded card,
+	# storey on storey, but every face is soot-dark card with its windows cut and lit in it, nothing
+	# is lit by lamps, and the props are cut-outs. Round the town a ring of backdrop flats: roofs,
+	# spires and chimney smoke (on the docks, the harbour's horizon to the south). The smoke (fog)
+	# is the one effect.
 	var env := Environment.new()
-	var sky := Sky.new()
-	var sm := ProceduralSkyMaterial.new()
-	sm.sky_top_color = Color("#2a3038")
-	sm.sky_horizon_color = Color("#5c6066")
-	sm.ground_horizon_color = Color("#3a3c40")
-	sm.ground_bottom_color = Color("#1a1a1c")
-	sky.sky_material = sm
-	env.sky = sky
-	env.background_mode = Environment.BG_SKY
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.5, 0.52, 0.56)
-	env.ambient_light_energy = 0.7
+	env.ambient_light_color = Color.WHITE
 	env.fog_enabled = true   # the smoke of ten thousand chimneys
-	env.fog_light_color = Color(0.3, 0.32, 0.35)
-	env.fog_density = 0.024 if DISTRICTS[district].has("sea_row") else 0.035   # sea mist is thinner than chimney smoke
+	env.fog_light_color = SKY
+	env.fog_density = 0.018 if DISTRICTS[district].has("sea_row") else 0.026   # sea mist is thinner than chimney smoke
+	env.fog_sky_affect = 0.0
 	var we := WorldEnvironment.new()
 	we.environment = env
 	root.add_child(we)
-	var sun := DirectionalLight3D.new()
-	sun.light_color = Color(0.8, 0.85, 0.95)
-	sun.light_energy = 0.35
-	sun.rotation = Vector3(deg_to_rad(-60), deg_to_rad(20), 0)
-	root.add_child(sun)
 	cam.fov = 75
+	_sky(root)
 
 	var floors := _st()
 	var by_tex := {}   # texture name -> SurfaceTool
@@ -380,19 +374,9 @@ func build(root: Node3D, cam: Camera3D) -> void:
 					spires.append([wall_c + side * (h * e2) + out * (o_top - 0.2) + Vector3(0, top, 0), 3.0 + float(hs % 5) * 0.5])
 				if hs % 4 == 1 and ch == "#":
 					lanterns.append([wall_c + out * 0.18 + Vector3(0, GROUND - 0.35, 0), out])
-	var cob := _mat("aub_cobbles", Color(0.9, 0.9, 0.95), 2.0)
-	cob.roughness = 0.35   # wet
-	cob.metallic_specular = 0.7
-	_add(root, floors, cob)
+	_add(root, floors, _mat("aub_cobbles", Color.WHITE, 2.0))
 	for t in by_tex:
-		var m := _mat(t, Color.WHITE)
-		if t.begins_with("aub_up_") or t in ["aub_inn", "aub_tavern", "aub_library_up", "aub_temple_up", "aub_noble_up", "aub_morvane_up"]:
-			m.emission_enabled = true
-			m.emission = Color(1.0, 0.72, 0.4)
-			m.emission_energy_multiplier = 1.4
-			m.emission_texture = Ui.tex(t + "_glow")
-			m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY   # only the lit windows glow
-		_add(root, by_tex[t], m)
+		_add(root, by_tex[t], _mat(t, Color.WHITE))
 	_add(root, roofs, _mat("aub_slate", Color(0.9, 0.9, 0.95)))
 	var slate := _mat("aub_slate", Color(0.8, 0.8, 0.85))
 	for sp in spires:
@@ -410,10 +394,8 @@ func build(root: Node3D, cam: Camera3D) -> void:
 		_morvane_tower(root)
 	if DISTRICTS[district].has("sea_row"):
 		_harbour(root)
-	var lit := 0
 	for ln in lanterns:
-		_lantern(root, ln[0], ln[1], lit < 8)
-		lit += 1
+		_lantern(root, ln[0], ln[1])
 
 	for y in map.size():
 		for x in map[y].length():
@@ -476,100 +458,34 @@ func _flat(st: SurfaceTool, wall_c: Vector3, out: Vector3, side: Vector3, y: flo
 		st.add_vertex(v[0])
 
 
-func _lantern(root: Node3D, at: Vector3, out: Vector3, with_light: bool) -> void:
-	var iron := _plain(Color(0.1, 0.1, 0.1))
-	_box(root, at - out * 0.12 + Vector3(0, 0.25, 0), Vector3(0.05, 0.05, 0.05) + out.abs() * 0.25, iron)
-	var glass := StandardMaterial3D.new()
-	glass.albedo_color = Color(1.0, 0.75, 0.4)
-	glass.emission_enabled = true
-	glass.emission = Color(1.0, 0.62, 0.25)
-	glass.emission_energy_multiplier = 1.2
-	_box(root, at, Vector3(0.18, 0.28, 0.18), glass)
-	_box(root, at + Vector3(0, 0.17, 0), Vector3(0.24, 0.05, 0.24), iron)
-	if with_light:
-		var l := OmniLight3D.new()
-		l.light_color = Color(1.0, 0.7, 0.4)
-		l.light_energy = 1.4
-		l.omni_range = 5.0
-		l.position = at + out * 0.3
-		root.add_child(l)
+## A wall lantern, a cut-out hung out from the wall on its bracket.
+func _lantern(root: Node3D, at: Vector3, _out: Vector3) -> void:
+	_flat_at(root, "paper_aub_lantern", 0.32, at + Vector3(0, 0.1, 0))
 
 
 func _lamp_post(root: Node3D, at: Vector3) -> void:
-	var iron := _plain(Color(0.08, 0.08, 0.09))
-	_cyl(root, at + Vector3(0, 1.4, 0), 0.06, 2.8, iron)
-	_cyl(root, at + Vector3(0, 0.1, 0), 0.16, 0.2, iron)
-	_lantern(root, at + Vector3(0, 2.95, 0), Vector3.BACK, true)
+	_prop(root, at, "paper_aub_lamp", 0.8)
 
 
 ## The Founders: five lords in stone on a plinth in a dry fountain, swords point-down, standing
 ## round a broken crown at their feet.
 func _founders(root: Node3D, at: Vector3) -> void:
-	var stone := _mat("aub_side", Color(0.85, 0.85, 0.88))
-	_cyl(root, at + Vector3(0, 0.2, 0), 0.95, 0.4, stone)
-	var water := StandardMaterial3D.new()
-	water.albedo_color = Color(0.1, 0.12, 0.14)
-	water.roughness = 0.05
-	_cyl(root, at + Vector3(0, 0.36, 0), 0.82, 0.04, water)
-	_cyl(root, at + Vector3(0, 0.75, 0), 0.45, 0.8, stone)
-	for i in 5:
-		var a := i * TAU / 5.0
-		var p := at + Vector3(cos(a) * 0.3, 1.15, sin(a) * 0.3)
-		_cyl(root, p + Vector3(0, 0.45, 0), 0.09, 0.9, stone)
-		var head := SphereMesh.new()
-		head.radius = 0.08
-		head.height = 0.16
-		var mi := MeshInstance3D.new()
-		mi.mesh = head
-		mi.material_override = stone
-		mi.position = p + Vector3(0, 0.98, 0)
-		root.add_child(mi)
-		_box(root, p + Vector3(cos(a) * 0.12, 0.35, sin(a) * 0.12), Vector3(0.03, 0.7, 0.03), stone)
-	# The broken crown: a ring of points, two pieces apart.
-	for i in 7:
-		var a := i * TAU / 9.0
-		_box(root, at + Vector3(cos(a) * 0.14, 1.2, sin(a) * 0.14), Vector3(0.04, 0.1, 0.04), stone, Vector3(0, -a, 0.3))
+	_prop(root, at, "paper_aub_founders", 2.3)
 
 
-## A leaning headstone, black with age.
+## A headstone, black with age, leaning.
 func _grave(root: Node3D, at: Vector3, seed_: int) -> void:
-	var stone := _mat("aub_side", Color(0.75, 0.75, 0.78))
-	var tilt := Vector3(0.12 * sin(seed_ * 1.3), 0.3 * sin(seed_ * 2.1), 0.1 * cos(seed_ * 0.7))
-	_box(root, at + Vector3(0, 0.45, 0), Vector3(0.55, 0.9, 0.14), stone, tilt)
-	var top := CylinderMesh.new()
-	top.top_radius = 0.275
-	top.bottom_radius = 0.275
-	top.height = 0.14
-	var mi := MeshInstance3D.new()
-	mi.mesh = top
-	mi.material_override = stone
-	mi.position = at + Vector3(0, 0.9, 0)
-	mi.rotation = tilt + Vector3(PI / 2, 0, 0)
-	root.add_child(mi)
-	_box(root, at + Vector3(0, 0.03, 0.4), Vector3(0.6, 0.06, 1.0), _plain(Color(0.14, 0.16, 0.12)))
+	var sp := _prop(root, at, "paper_aub_grave", 0.7)
+	sp.rotation.z = 0.12 * sin(seed_ * 1.3)
 
 
 ## A dead yew: a black trunk and bare twisting branches.
 func _yew(root: Node3D, at: Vector3) -> void:
-	var bark := _plain(Color(0.08, 0.07, 0.06))
-	_cyl(root, at + Vector3(0, 1.3, 0), 0.16, 2.6, bark, Vector3(0.05, 0, 0.08))
-	for i in 6:
-		var a := i * TAU / 6.0 + 0.4
-		var r := Vector3(cos(a), 0, sin(a))
-		_cyl(root, at + Vector3(0, 2.2 + (i % 3) * 0.3, 0) + r * 0.45, 0.04, 1.1, bark, Vector3(r.z * 0.9, 0, -r.x * 0.9))
+	_prop(root, at, "paper_aub_yew", 2.4)
 
 
 func _well(root: Node3D, at: Vector3) -> void:
-	var stone := _mat("aub_side", Color(0.8, 0.8, 0.82))
-	_cyl(root, at + Vector3(0, 0.4, 0), 0.6, 0.8, stone)
-	var water := StandardMaterial3D.new()
-	water.albedo_color = Color(0.04, 0.05, 0.06)
-	water.roughness = 0.05
-	_cyl(root, at + Vector3(0, 0.78, 0), 0.48, 0.03, water)
-	var wood := _plain(Color(0.15, 0.11, 0.08))
-	for sx in [-0.55, 0.55]:
-		_box(root, at + Vector3(sx, 1.25, 0), Vector3(0.08, 1.7, 0.08), wood)
-	_box(root, at + Vector3(0, 2.05, 0), Vector3(1.3, 0.08, 0.1), wood)
+	_prop(root, at, "paper_aub_well", 1.7)
 
 
 ## The Morvanes' old tower, rising black behind their house, with one window lit near the top.
@@ -589,12 +505,7 @@ func _morvane_tower(root: Node3D) -> void:
 	mi.position = at + Vector3(0, 23.0, 0)
 	mi.rotation = Vector3(0, PI / 4, 0)
 	root.add_child(mi)
-	var glow := StandardMaterial3D.new()
-	glow.albedo_color = Color(0.9, 0.4, 0.2)
-	glow.emission_enabled = true
-	glow.emission = Color(1.0, 0.45, 0.2)
-	glow.emission_energy_multiplier = 2.0
-	_box(root, at + Vector3(0, 17.5, 1.81), Vector3(0.5, 1.2, 0.05), glow)
+	_box(root, at + Vector3(0, 17.5, 1.81), Vector3(0.5, 1.2, 0.05), _plain(Color(0.96, 0.6, 0.3)))
 
 
 # ---------------------------------------------------------------- the docks
@@ -616,169 +527,73 @@ func _quay(by_tex: Dictionary, cell: Vector2i, c: Vector3, h: float) -> void:
 
 
 const WATER_Y := -0.9
+const SKY := Color("#5c6068")   # a low sky of chimney smoke
 
-## The open water out to the horizon, a lighthouse on a rock in the mist, and gulls.
+## The open water out to the horizon (the lighthouse and the breakwater are on the backdrop), the
+## quay running on under the houses either way, and gulls.
 func _harbour(root: Node3D) -> void:
 	var edge: float = (DISTRICTS[district].sea_row - 0.5) * CELL
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(800, 500)
-	var water := StandardMaterial3D.new()
-	water.albedo_color = Color(0.07, 0.11, 0.12)
-	water.roughness = 0.18
-	water.metallic = 0.3
-	water.metallic_specular = 0.9
-	var ripples := NoiseTexture2D.new()   # a slow swell, as a normal map
-	var noise := FastNoiseLite.new()
-	noise.frequency = 0.02
-	ripples.noise = noise
-	ripples.seamless = true
-	ripples.as_normal_map = true
-	ripples.bump_strength = 6.0
-	water.normal_enabled = true
-	water.normal_texture = ripples
-	water.normal_scale = 0.6
-	water.uv1_scale = Vector3(160, 100, 1)
+	var water := _paper("paper_marsh_water", Color(0.72, 0.8, 0.88), false)
+	water.uv1_scale = Vector3(200, 125, 1)
 	var mi := MeshInstance3D.new()
 	mi.mesh = pm
 	mi.material_override = water
 	mi.position = Vector3(11 * CELL, WATER_Y, edge + 250)
 	root.add_child(mi)
-	# The city goes on along the shore both ways, past the end of the quay: roofs and walls in the mist.
 	var w: int = map[0].length()
-	var dark := _plain(Color(0.1, 0.1, 0.11))
-	var roof := _mat("aub_slate", Color(0.6, 0.6, 0.65))
 	for side in [-1, 1]:
-		for i in 14:
-			var hx: float = (-2.0 - i * 2.6) * CELL if side < 0 else (w + 1.0 + i * 2.6) * CELL
-			var ht := 6.0 + float((i * 37 + side * 11 + 50) % 9)
-			var dz := float((i * 53) % 5) * CELL
-			_box(root, Vector3(hx, ht / 2.0, edge - 4.0 - dz), Vector3(2.4 * CELL, ht, 8.0), dark)
-			_box(root, Vector3(hx, ht + 1.2, edge - 4.0 - dz), Vector3(2.4 * CELL, 0.2, 6.0), roof)
-		# the quay running on, below the houses
-		_box(root, Vector3((-20.0 if side < 0 else w + 19.0) * CELL, -0.45, edge - 2.0), Vector3(40 * CELL, 0.9, 4.0), _plain(Color(0.16, 0.16, 0.17)))
-	# The breakwater, curving out from the east shore, with the lighthouse at its end.
-	var stone_m := _plain(Color(0.2, 0.2, 0.21))
-	for i in 12:
-		var a := i / 11.0
-		var bx := (w + 6.0 - a * 7.0) * CELL
-		var bz := edge + 4.0 + a * 34.0
-		_box(root, Vector3(bx, WATER_Y + 0.6, bz), Vector3(4.0, 1.8, 6.5), stone_m, Vector3(0, a * 0.5, 0))
-	var at := Vector3((w - 1.0) * CELL, WATER_Y, edge + 40.0)
-	_cyl(root, at + Vector3(0, 0.6, 0), 3.5, 1.6, _plain(Color(0.12, 0.12, 0.13)))
-	var tower := CylinderMesh.new()
-	tower.top_radius = 0.8
-	tower.bottom_radius = 1.2
-	tower.height = 11.0
-	var tw := MeshInstance3D.new()
-	tw.mesh = tower
-	tw.material_override = _plain(Color(0.42, 0.42, 0.44))
-	tw.position = at + Vector3(0, 6.9, 0)
-	root.add_child(tw)
-	var lamp := StandardMaterial3D.new()
-	lamp.albedo_color = Color(1.0, 0.8, 0.5)
-	lamp.emission_enabled = true
-	lamp.emission = Color(1.0, 0.75, 0.4)
-	lamp.emission_energy_multiplier = 4.0
-	_cyl(root, at + Vector3(0, 13.0, 0), 0.7, 1.0, lamp)
-	_cyl(root, at + Vector3(0, 13.7, 0), 0.9, 0.3, _plain(Color(0.1, 0.1, 0.1)))
+		_box(root, Vector3((-20.0 if side < 0 else w + 19.0) * CELL, -0.45, edge - 2.0), Vector3(40 * CELL, 0.9, 4.0), _mat("aub_quay", Color.WHITE))
 	var gulls := _Gulls.new()
 	gulls.position = Vector3(10 * CELL, 9.0, 10 * CELL)
 	root.add_child(gulls)
 
 
-## A ship moored along a pier, bow to the north, three cells long: a high stern, two masts with
-## their sails furled, rigging. The Morvane ship is black, with a black pennant.
+## A ship moored along a pier, three cells long, as a stage flat seen side on (turning to face you):
+## a high stern, two masts with their sails furled, rigging. The Morvane ship is black, with a
+## black pennant.
 func _ship(root: Node3D, at: Vector3, black: bool) -> void:
-	var hull := _plain(Color(0.07, 0.07, 0.08) if black else Color(0.28, 0.19, 0.12))
-	var deck := _plain(Color(0.3, 0.26, 0.2))
-	var wood := _plain(Color(0.18, 0.13, 0.09))
-	var sail := _plain(Color(0.25, 0.25, 0.27) if black else Color(0.6, 0.56, 0.48))
-	var y0 := WATER_Y
-	_box(root, at + Vector3(0, y0 + 0.4, 0.3), Vector3(1.7, 1.5, 4.4), hull)
-	_box(root, at + Vector3(0, y0 + 0.4, -2.0), Vector3(1.2, 1.5, 1.2), hull, Vector3(0, PI / 4, 0))   # the bow
-	_box(root, at + Vector3(0, y0 + 1.6, 2.1), Vector3(1.8, 1.2, 1.0), hull)                           # the stern castle
-	_box(root, at + Vector3(0, y0 + 1.17, 0.0), Vector3(1.5, 0.05, 4.0), deck)
-	_box(root, at + Vector3(0, y0 + 1.0, -3.0), Vector3(0.08, 0.08, 1.6), wood, Vector3(-0.35, 0, 0))   # the bowsprit
-	var tops: Array = []
-	for m in [[-0.6, 8.0], [1.2, 6.5]]:
-		var base: Vector3 = at + Vector3(0, y0 + 1.2, m[0])
-		var tall: float = m[1]
-		_cyl(root, base + Vector3(0, tall / 2.0, 0), 0.08, tall, wood)
-		for k in [0.55, 0.85]:
-			var yy: float = tall * k
-			var span: float = 2.6 * (1.1 - k * 0.5)
-			_box(root, base + Vector3(0, yy, 0), Vector3(span, 0.07, 0.07), wood)
-			_cyl(root, base + Vector3(0, yy - 0.12, 0), 0.13, span * 0.92, sail, Vector3(0, 0, PI / 2))
-		tops.append(base + Vector3(0, tall, 0))
-	var rope := _plain(Color(0.08, 0.07, 0.06))
-	var t0: Vector3 = tops[0]
-	var t1: Vector3 = tops[1]
-	_line(root, t0, at + Vector3(0, y0 + 1.1, -3.7), rope)
-	_line(root, t0, t1, rope)
-	_line(root, t1, at + Vector3(0, y0 + 2.2, 2.6), rope)
-	for e in [-1.0, 1.0]:
-		_line(root, t0 - Vector3(0, 0.3, 0), at + Vector3(0.85 * e, y0 + 1.2, -0.6), rope)
-		_line(root, t1 - Vector3(0, 0.3, 0), at + Vector3(0.85 * e, y0 + 1.2, 1.2), rope)
-	var flag := _plain(Color(0.05, 0.05, 0.06) if black else Color(0.6, 0.15, 0.12))
-	_box(root, t0 + Vector3(0, -0.15, 0.45), Vector3(0.03, 0.25, 0.9), flag)
-
-
-## A thin rope or spar from a to b.
-func _line(root: Node3D, a: Vector3, b: Vector3, m: Material) -> void:
-	var dir := b - a
-	var up := Vector3.UP if absf(dir.normalized().y) < 0.99 else Vector3.RIGHT
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.025, 0.025, dir.length())
-	var mi := MeshInstance3D.new()
-	mi.mesh = bm
-	mi.material_override = m
-	mi.transform = Transform3D(Basis.looking_at(dir.normalized(), up), (a + b) / 2.0)
-	root.add_child(mi)
+	var sp := Sprite3D.new()
+	sp.texture = Ui.tex("paper_aub_black_ship" if black else "paper_aub_ship")
+	sp.shaded = false
+	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	sp.pixel_size = 7.5 / float(sp.texture.get_width())
+	sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y   # turning to face you, like every cut-out
+	sp.position = at + Vector3(0, WATER_Y + (520.0 - sp.texture.get_height() / 2.0) * sp.pixel_size, 0.3)
+	root.add_child(sp)
 
 
 func _crates(root: Node3D, at: Vector3) -> void:
-	var wood := _plain(Color(0.3, 0.24, 0.16))
-	_box(root, at + Vector3(-0.3, 0.4, 0.1), Vector3(0.8, 0.8, 0.8), wood, Vector3(0, 0.2, 0))
-	_box(root, at + Vector3(0.45, 0.35, -0.3), Vector3(0.7, 0.7, 0.7), wood, Vector3(0, -0.1, 0))
-	_box(root, at + Vector3(-0.2, 1.1, 0.0), Vector3(0.6, 0.6, 0.6), wood, Vector3(0, 0.5, 0))
+	_prop(root, at, "paper_aub_crates", 1.6)
 
 
-## Gulls wheeling slowly over the harbour.
+## Gulls wheeling slowly over the harbour: paper gulls, flapping.
 class _Gulls:
 	extends Node3D
 	var t := 0.0
 	var birds: Array = []
 
 	func _ready() -> void:
-		var white := StandardMaterial3D.new()
-		white.albedo_color = Color(0.85, 0.85, 0.85)
-		white.cull_mode = BaseMaterial3D.CULL_DISABLED
 		for i in 5:
-			var b := Node3D.new()
+			var b := Sprite3D.new()
+			b.texture = Ui.tex("paper_aub_gull")
+			b.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			b.shaded = false
+			b.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+			b.pixel_size = 0.9 / 128.0
 			add_child(b)
-			for e in [-1.0, 1.0]:
-				var wing := MeshInstance3D.new()
-				var bm := BoxMesh.new()
-				bm.size = Vector3(0.45, 0.02, 0.14)
-				wing.mesh = bm
-				wing.material_override = white
-				wing.position = Vector3(0.22 * e, 0, 0)
-				var pivot := Node3D.new()
-				pivot.add_child(wing)
-				b.add_child(pivot)
 			birds.append(b)
 
 	func _process(delta: float) -> void:
 		t += delta
 		for i in birds.size():
-			var b: Node3D = birds[i]
+			var b: Sprite3D = birds[i]
 			var r := 6.0 + i * 2.5
 			var a := t * (0.25 + i * 0.04) + i * 1.7
 			b.position = Vector3(cos(a) * r, sin(t * 0.7 + i) * 1.2 + i * 0.8, sin(a) * r * 0.6)
-			b.rotation.y = -a
-			var flap := sin(t * 6.0 + i * 2.0) * 0.5
-			(b.get_child(0) as Node3D).rotation.z = flap
-			(b.get_child(1) as Node3D).rotation.z = -flap
+			b.scale.y = 0.6 + 0.4 * absf(sin(t * 6.0 + i * 2.0))   # the wings beating
 
 
 ## A heavy iron grate over the old drains, at the end of the lane.
@@ -791,18 +606,88 @@ func _drain(root: Node3D, at: Vector3) -> void:
 
 
 func _stall(root: Node3D, at: Vector3) -> void:
-	var wood := _plain(Color(0.2, 0.15, 0.12))
-	_box(root, at + Vector3(0, 0.45, 0), Vector3(1.4, 0.9, 0.8), wood)
-	var cloth := _plain(Color(0.25, 0.18, 0.2))
-	for sx in [-0.65, 0.65]:
-		_box(root, at + Vector3(sx, 1.1, 0.35), Vector3(0.05, 2.2, 0.05), wood)
-	_box(root, at + Vector3(0, 2.1, 0.1), Vector3(1.6, 0.05, 1.1), cloth, Vector3(0.25, 0, 0))
+	_prop(root, at, "paper_aub_stall", 1.9)
 
 
 func _barrels(root: Node3D, at: Vector3) -> void:
-	var wood := _plain(Color(0.22, 0.16, 0.12))
-	for p in [Vector3(-0.35, 0.45, 0.2), Vector3(0.4, 0.45, -0.1), Vector3(0.0, 0.45, -0.5)]:
-		_cyl(root, at + p, 0.32, 0.9, wood)
+	_prop(root, at, "paper_aub_barrels", 1.4)
+
+
+## The sky's hangings: the city beyond as a ring of flats (roofs, spires, smoke), and dark clouds;
+## on the docks the south half of the ring is the harbour's horizon instead.
+func _sky(root: Node3D) -> void:
+	var mid := Vector3(map[0].length() * CELL / 2.0, 0, map.size() * CELL / 2.0)
+	var r := 46.0
+	var segs := 16
+	var sea: bool = DISTRICTS[district].has("sea_row")
+	var rings := {"paper_aub_backdrop": _st(), "paper_aub_sea": _st()}
+	for i in segs:
+		var a0 := TAU * i / segs
+		var a1 := TAU * (i + 1) / segs
+		var south := sin((a0 + a1) / 2.0) > 0.0
+		var tex := "paper_aub_sea" if sea and south else "paper_aub_backdrop"
+		var p0 := mid + Vector3(cos(a0), 0, sin(a0)) * r
+		var p1 := mid + Vector3(cos(a1), 0, sin(a1)) * r
+		var lo := WATER_Y - 0.5 if sea else -1.5
+		var hi := 18.0
+		var u0 := float(i) / segs * 2.0
+		var u1 := float(i + 1) / segs * 2.0
+		for v in [[p0, lo, u0, 0.995], [p0, hi, u0, 0.006], [p1, hi, u1, 0.006], [p0, lo, u0, 0.995], [p1, hi, u1, 0.006], [p1, lo, u1, 0.995]]:
+			rings[tex].set_uv(Vector2(v[2], v[3]))
+			rings[tex].add_vertex(v[0] + Vector3(0, v[1], 0))
+	for tex in rings:
+		var bm := _paper(tex, Color.WHITE, true)
+		bm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		bm.texture_repeat = true
+		bm.disable_fog = true   # it is smoke already
+		_add(root, rings[tex], bm)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2001
+	for k in 7:
+		var a := TAU * k / 7.0 + rng.randf_range(-0.3, 0.3)
+		var sp := _sprite(root, "paper_cloud_%d" % (k % 3), rng.randf_range(11.0, 16.0), BaseMaterial3D.BILLBOARD_ENABLED)
+		sp.modulate = Color(0.5, 0.52, 0.56)
+		sp.position = mid + Vector3(cos(a), 0, sin(a)) * 40.0 + Vector3(0, rng.randf_range(16.0, 24.0), 0)
+
+
+func _sprite(root: Node3D, tex: String, width: float, mode: int) -> Sprite3D:
+	var sp := Sprite3D.new()
+	sp.texture = Ui.tex(tex)
+	sp.billboard = mode
+	sp.shaded = false
+	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	sp.pixel_size = width / float(sp.texture.get_width())
+	root.add_child(sp)
+	return sp
+
+
+## A prop as a stage flat standing on the cobbles at `at`, turning to face you: `width` metres wide.
+func _prop(root: Node3D, at: Vector3, tex: String, width: float) -> Sprite3D:
+	var sp := _sprite(root, tex, width, BaseMaterial3D.BILLBOARD_FIXED_Y)
+	sp.position = at + Vector3(0, sp.texture.get_height() * sp.pixel_size / 2.0 - 0.02, 0)
+	return sp
+
+
+## A cut-out hung with its middle at `at`, turning to face you.
+func _flat_at(root: Node3D, tex: String, width: float, at: Vector3) -> Sprite3D:
+	var sp := _sprite(root, tex, width, BaseMaterial3D.BILLBOARD_FIXED_Y)
+	sp.position = at
+	return sp
+
+
+## Unlit paper: its colours as cut, `cutout` for flats with sky around them.
+func _paper(tex: String, tint: Color, cutout: bool) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = Ui.tex(tex)
+	m.albedo_color = tint
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if cutout:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		m.alpha_scissor_threshold = 0.5
+	return m
 
 
 # ---------------------------------------------------------------- mesh helpers
@@ -849,13 +734,9 @@ func _slope(st: SurfaceTool, eave: Vector3, ridge: Vector3, dv: Vector3, el: flo
 		st.add_vertex(v[0])
 
 
+## A town texture (aub_*) in its paper version (paper_aub_*), unlit.
 func _mat(tex: String, tint: Color, uv_scale := 1.0) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = Ui.tex(tex)
-	m.albedo_color = tint
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	m.roughness = 0.95
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var m := _paper("paper_" + tex, tint, false)
 	m.uv1_scale = Vector3(uv_scale, uv_scale, 1)
 	return m
 
@@ -863,7 +744,7 @@ func _mat(tex: String, tint: Color, uv_scale := 1.0) -> StandardMaterial3D:
 func _plain(col: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = col
-	m.roughness = 0.9
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	return m
 
 

@@ -5,7 +5,7 @@ Every texture is built from flat pieces of coloured paper, cut by hand (edges a 
 each laid on the last with a soft card shadow, and finished with paper grain. House fronts are
 stage flats: transparent around their gables and chimneys, so the sky shows behind them.
 
-Run from the Shangrila-godot folder:  python3 tools/paper_textures.py [lehan] [screens] [oggal]
+Run from the Shangrila-godot folder:  python3 tools/paper_textures.py [lehan] [screens] [oggal] [aubermont]
 Requires numpy and Pillow. Output is deterministic (fixed seeds).
 """
 from pathlib import Path
@@ -856,14 +856,130 @@ def _stilts(c, rng):
     c.line((20, FLOOR + 8), (130, HH - 4), 5, shade(POST, 0.9), clip=False)
 
 
+def _tape(c, a, b, rng, width=16):
+    """A strip of masking tape from a to b (final px), a little see-through, its ends torn."""
+    a, b = np.array(a, float), np.array(b, float)
+    d = (b - a) / (np.linalg.norm(b - a) + 1e-9)
+    n = np.array([-d[1], d[0]]) * width / 2
+    pts = [a + n, b + n]
+    for k in range(1, 5):   # the torn end at b
+        pts.append(b + n - 2 * n * k / 5 + d * rng.uniform(-3, 3))
+    pts += [b - n, a - n]
+    for k in range(1, 5):   # and at a
+        pts.append(a - n + 2 * n * k / 5 + d * rng.uniform(-3, 3))
+    poly = [tuple(q * SS) for q in pts]
+    layer = Image.new("RGBA", c.img.size, (0, 0, 0, 0))
+    ImageDraw.Draw(layer).polygon([(x + 0.8 * SS, y + 1.2 * SS) for x, y in poly], fill=(30, 20, 10, 50))
+    layer = layer.filter(ImageFilter.GaussianBlur(1.0 * SS))
+    ImageDraw.Draw(layer).polygon(poly, fill=(232, 216, 168, 215))
+    shine = [tuple((a + n * 0.4) * SS), tuple((b + n * 0.4) * SS)]
+    ImageDraw.Draw(layer).line(shine, fill=(255, 252, 236, 90), width=int(2 * SS))
+    c.img = Image.alpha_composite(c.img, layer)
+
+
+def _staple(c, x, y, ang, rng):
+    """A staple shot in a little crooked: two dark holes and the silver bar between."""
+    d = np.array([np.cos(ang), np.sin(ang)]) * 9
+    p, q = np.array([x, y]) - d, np.array([x, y]) + d
+    c.line(tuple(p), tuple(q), 3.0, (196, 198, 204), off=(0.8, 1.0), dark=0.5, jitter=0.1)
+    c.line(tuple(p + [0, -0.7]), tuple(q + [0, -0.7]), 0.8, (240, 242, 246), shadow=False, jitter=0.05)
+    for e in (p, q):
+        c.ellipse(e[0], e[1], 1.4, 1.4, (60, 60, 64), n=6, shadow=False, jitter=0.05)
+
+
 def _hut(shape, seed, decor):
+    """A hut wall's flat: reed walling on stilts, up to the eaves; the roof is a separate folded
+    card in the game (roof_sheet, gable). A soft shadow lies along the top, under the eaves.
+    `shape` only varies the seed now (it was the cut of the thatch)."""
     rng = np.random.default_rng(seed)
     c = Card(HW, HH, seed)
     _stilts(c, rng)
-    _reed_wall(c, -4, 260, rng)
-    _thatch(c, shape, rng)
+    _reed_wall(c, -4, 260, rng, top=EAVE - 30)
     decor(c, rng)
+    layer = Image.new("RGBA", c.img.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    for k in range(0, 40):   # the shadow under the eaves
+        d.line([(0, (EAVE + k) * SS), (HW * SS, (EAVE + k) * SS)], fill=(20, 14, 8, int(130 * (1 - k / 40))), width=SS)
+    a = np.array(layer, float)
+    a[..., 3] *= np.array(c.img, float)[..., 3] / 255.0
+    c.img = Image.alpha_composite(c.img, Image.fromarray(a.astype(np.uint8), "RGBA"))
+    a = np.array(c.img)
+    a[:EAVE * SS, :, 3] = 0   # nothing above the eaves: the roof meets the wall there
+    c.img = Image.fromarray(a, "RGBA")
     return c.finish()
+
+
+def roof_sheet(i):
+    """One side of a hut's roof: a sheet of thatch, the ridge along the top, the eave ragged along
+    the bottom, laid on at 45 degrees in the game, two to a hut and stapled together over the
+    ridge. The staples are drawn half on each sheet, right at the top edge, so that the two
+    sheets' halves meet over the ridge. 640 x 320 (6.6 m by 3.2 m of slope)."""
+    w, h = 640, 320
+    rng = np.random.default_rng(3520 + i)
+    c = Card(w, h, 3520 + i)
+    out = [(-4, -4), (w + 4, -4)]
+    y = h - 22
+    x = w + 4
+    while x > -4:   # the eave, straw ends hanging ragged
+        out.append((x, y + rng.uniform(0, 16)))
+        x -= rng.uniform(6, 11)
+        out.append((x, y - rng.uniform(0, 4)))
+        x -= rng.uniform(3, 6)
+    c.cut(out, STRAW, clip=False, jitter=0.6)
+    for r, yy in enumerate(range(36, h - 20, 34)):
+        col = shade(STRAW, 0.97 - (r % 2) * 0.05)
+        row = [(-4, yy - 22)]
+        x = -4
+        while x < w + 4:
+            row.append((x, yy + rng.uniform(-2, 6)))
+            x += rng.uniform(7, 12)
+            row.append((x, yy - rng.uniform(0, 4)))
+            x += rng.uniform(3, 6)
+        row.append((w + 4, yy - 22))
+        c.cut(row, col, off=(1.0, 1.6), dark=0.25, jitter=0.6)
+        for k in range(w // 11):
+            xx = 6 + k * 11 + rng.uniform(-3, 3)
+            c.line((xx, yy - 16), (xx + rng.uniform(-2, 2), yy + 2), 1.4, shade(col, 0.8), shadow=False, jitter=0.2)
+    c.rect(-4, -4, w + 4, 8, shade(STRAW, 0.72), shadow=False)   # the fold at the ridge
+    # Staples over the ridge, every so often, none quite straight.
+    x = rng.uniform(20, 40)
+    while x < w - 10:
+        t = rng.uniform(-2.5, 2.5)
+        c.line((x, -6), (x + t, 13), 3.4, (196, 198, 204), off=(0.8, 1.2), dark=0.5, jitter=0.1)
+        c.line((x - 0.8, -6), (x - 0.8 + t, 13), 1.0, (240, 242, 246), shadow=False, jitter=0.05)
+        c.ellipse(x + t, 14, 1.6, 1.6, (60, 60, 64), n=6, shadow=False, jitter=0.05)
+        x += rng.uniform(48, 90)
+    # Now and then a strip of tape too, where the staples weren't enough.
+    for k in range(int(rng.integers(1, 3))):
+        x = rng.uniform(60, w - 60)
+        _tape(c, (x, -6), (x + rng.uniform(-8, 8), rng.uniform(34, 50)), rng)
+    return c.finish()
+
+
+def gable():
+    """A hut's gable end: a triangle of reed walling (512 x 256, 4 m wide, 2 m high), with tape
+    along its foot where it was stuck to the wall."""
+    w, h = 512, 256
+    rng = np.random.default_rng(3530)
+    c = Card(w, h, 3530)
+    c.cut([(0, h), (w / 2, 0), (w, h)], REED[0], clip=False, shadow=False)
+    x = 0
+    k = 0
+    while x < w:
+        bw = rng.uniform(10, 16)
+        c.cut([(x, 0), (x + bw, 0), (x + bw, h + 2), (x, h + 2)], shade(REED[k % len(REED)], rng.uniform(0.85, 0.98)), off=(0.8, 0.6), dark=0.25, jitter=0.4)
+        x += bw - 1
+        k += 1
+    c.line((0, h - 70), (w, h - 70), 7, BIND)
+    c.ellipse(w / 2, h * 0.55, 18, 18, MARSH_DARK, n=16)                  # a smoke hole
+    a = np.array(c.img)
+    yy, xx = np.mgrid[0:h * SS, 0:w * SS]
+    a[..., 3] = np.where(yy >= np.abs(xx - w * SS / 2) * (h / (w / 2)) , a[..., 3], 0)   # cut to the triangle
+    c.img = Image.fromarray(a, "RGBA")
+    for x0 in (60, 300):
+        _tape(c, (x0, h - 8), (x0 + rng.uniform(80, 140), h - 6 + rng.uniform(-3, 3)), rng)
+    return c.finish()
+
 
 
 def _mat_window(c, x, y, rng, lit=False):
@@ -952,9 +1068,9 @@ def guest_hut():
             c.cut([(x - 12, EAVE + 70), (x + 12, EAVE + 70), (x + 16, EAVE + 100), (x + 10, EAVE + 124), (x - 10, EAVE + 124), (x - 16, EAVE + 100)], (248, 196, 110))
             c.rect(x - 12, EAVE + 66, x + 12, EAVE + 72, BIND, shadow=False)
             c.rect(x - 10, EAVE + 122, x + 10, EAVE + 128, BIND, shadow=False)
-        c.ellipse(128, EAVE + 20, 18, 14, BONE, n=16)                         # a carved shell over the door
+        c.ellipse(128, EAVE + 26, 16, 12, BONE, n=16)                         # a carved shell over the door
         for a in range(5):
-            c.line((128, EAVE + 32), (114 + a * 7, EAVE + 10), 2, shade(BONE, 0.78), shadow=False)
+            c.line((128, EAVE + 36), (116 + a * 6, EAVE + 17), 2, shade(BONE, 0.78), shadow=False)
     return _hut("m", 3420, d)
 
 
@@ -979,9 +1095,9 @@ def elder_hut():
             for k in range(4):
                 c.ellipse(x + 8, EAVE + 30 + k * 66, 11, 9, shade(POST, 1.5), n=10)
                 c.ellipse(x + 8, EAVE + 30 + k * 66, 4, 4, MARSH_DARK, n=8, shadow=False)
-        c.ellipse(128, EAVE + 4, 34, 30, BONE, n=24)                          # a great shell disc
-        c.ellipse(128, EAVE + 4, 22, 18, shade(BONE, 0.85), n=20, shadow=False)
-        c.ellipse(128, EAVE + 4, 8, 7, (120, 100, 70), n=10, shadow=False)
+        c.ellipse(128, EAVE + 38, 30, 27, BONE, n=24)                         # a great shell disc
+        c.ellipse(128, EAVE + 38, 20, 16, shade(BONE, 0.85), n=20, shadow=False)
+        c.ellipse(128, EAVE + 38, 7, 6, (120, 100, 70), n=10, shadow=False)
         for k, x in enumerate((20, 34, 222, 236)):                            # bone charms on cords
             c.line((x, EAVE + 10), (x, EAVE + 60 + k % 2 * 14), 1.5, (80, 70, 50), shadow=False)
             c.cut([(x - 3, EAVE + 60 + k % 2 * 14), (x + 3, EAVE + 60 + k % 2 * 14), (x + 2, EAVE + 90 + k % 2 * 14), (x - 2, EAVE + 90 + k % 2 * 14)], BONE)
@@ -1157,14 +1273,595 @@ def oggal():
     marsh_backdrop().save(OUT / "paper_marsh_backdrop.png")
     for i in range(2):
         reeds(i).save(OUT / f"paper_reeds_{i}.png")
+    for i in range(2):
+        roof_sheet(i).save(OUT / f"paper_roof_{i}.png")
+    gable().save(OUT / "paper_gable.png")
     boat().save(OUT / "paper_boat.png")
     rack().save(OUT / "paper_rack.png")
     way_frame().save(OUT / "paper_wayframe.png")
 
 
+# ---------------------------------------------------------------- Aubermont, soot and stone
+
+A_MORTAR = (30, 29, 33)
+A_STONE = (64, 64, 72)
+A_GRAND = (106, 104, 110)
+A_BLACK = (44, 42, 48)
+A_TIMBER = (42, 32, 28)
+A_PLASTER = (92, 86, 80)
+A_PANE = (24, 26, 34)
+A_LIT = (246, 192, 104)
+A_DOOR = (82, 54, 40)
+A_IRON = (28, 28, 32)
+A_BRASS = (196, 160, 90)
+A_PLANK = (58, 46, 40)
+
+# Every Aubermont texture is a 256 px square laid on one storey's face (2 m wide; 2.3 m for the
+# ground floor, 1.9 m above), so it is drawn whole, edge to edge, without a cut-out.
+
+
+def _a_card(seed, base=A_STONE, mortar=A_MORTAR, rows=6, cols=3):
+    """A sheet of soot-dark stone: blocks of card laid in courses on darker paper."""
+    rng = np.random.default_rng(seed)
+    c = Card(256, 256, seed, bg=mortar)
+    bh = 256 / rows
+    for r in range(rows + 1):
+        off = (r % 2) * (256 / cols / 2)
+        for k in range(-1, cols + 1):
+            x = k * 256 / cols + off
+            c.rect(x + 3, r * bh + 3, x + 256 / cols - 3, (r + 1) * bh - 3, shade(base, rng.uniform(0.82, 1.12)), off=(1.0, 1.4), dark=0.4)
+    return c, rng
+
+
+def _a_planks(seed, base=A_PLANK):
+    rng = np.random.default_rng(seed)
+    c = Card(256, 256, seed, bg=(22, 18, 16))
+    for k in range(8):
+        x = k * 32
+        c.rect(x + 2, -4, x + 30, 260, shade(base, rng.uniform(0.8, 1.15)), off=(1, 1.2), jitter=0.6)
+        c.ellipse(x + 16, 20, 2, 2, (20, 18, 16), n=6, shadow=False)
+        c.ellipse(x + 16, 236, 2, 2, (20, 18, 16), n=6, shadow=False)
+    return c, rng
+
+
+def _pointed(x0, y0, x1, y1, n=8):
+    """The outline of a pointed (gothic) arch from (x0, y1) round to (x1, y1), its point at y0."""
+    w = x1 - x0
+    spring = y0 + w * 0.75
+    pts = [(x0, y1), (x0, spring)]
+    for i in range(1, n + 1):   # the left curve up to the point
+        a = np.pi - (np.pi / 3) * i / n
+        pts.append((x1 + np.cos(a) * w, spring - np.sin(a) * w * 0.87))
+    for i in range(n + 1):
+        a = np.pi / 3 - (np.pi / 3) * i / n
+        pts.append((x0 + np.cos(a) * w, spring - np.sin(a) * w * 0.87))
+    pts.append((x1, y1))
+    return pts
+
+
+def _a_window(c, x0, y0, x1, y1, lit, frame=A_TIMBER, bars=True):
+    c.cut(_pointed(x0 - 6, y0 - 6, x1 + 6, y1 + 6), frame)
+    c.cut(_pointed(x0, y0, x1, y1), A_LIT if lit else A_PANE, shadow=False)
+    if bars:
+        mid = (x0 + x1) / 2
+        c.line((mid, y0 + (x1 - x0) * 0.3), (mid, y1), 3, frame, shadow=False)
+        for k in range(1, 4):
+            y = y0 + (y1 - y0) * (0.25 + k * 0.2)
+            c.line((x0, y), (x1, y), 2.5, frame, shadow=False)
+    c.rect(x0 - 10, y1 + 4, x1 + 10, y1 + 12, shade(A_STONE, 1.2))
+
+
+def _a_door(c, x0, y0, x1, y1=258, col=A_DOOR, studs=False):
+    c.cut(_pointed(x0 - 8, y0 - 8, x1 + 8, y1), shade(A_STONE, 0.7))
+    c.cut(_pointed(x0, y0, x1, y1), col)
+    for k in range(1, 4):
+        x = x0 + (x1 - x0) * k / 4
+        c.line((x, y0 + (x1 - x0) * 0.5), (x, y1), 2, shade(col, 0.7), shadow=False)
+    if studs:
+        for r in range(5):
+            for k in range(3):
+                c.ellipse(x0 + (x1 - x0) * (k + 0.5) / 3, y0 + 70 + r * 32, 3, 3, shade(col, 1.6), n=6, shadow=False)
+    else:
+        c.ellipse(x1 - 12, (y0 + y1) / 2 + 20, 4, 4, A_BRASS, n=8)
+
+
+def _a_board(c, x0, y0, x1, y1, draw):
+    c.line((x0 + 12, y0 - 20), (x0 + 12, y0), 2, A_IRON)
+    c.line((x1 - 12, y0 - 20), (x1 - 12, y0), 2, A_IRON)
+    c.rect(x0, y0, x1, y1, (60, 44, 32))
+    c.rect(x0 + 4, y0 + 4, x1 - 4, y1 - 4, (38, 28, 22), shadow=False)
+    draw(c)
+
+
+def _a_bars(c, x0, y0, x1, y1, n=9):
+    for k in range(n):
+        x = x0 + (x1 - x0) * (k + 0.5) / n
+        c.line((x, y0 + 14), (x, y1), 5, A_IRON)
+        c.cut([(x - 5, y0 + 16), (x, y0), (x + 5, y0 + 16)], A_IRON)
+    for y in (y0 + 40, (y0 + y1) / 2 + 20, y1 - 20):
+        c.line((x0, y), (x1, y), 5, A_IRON)
+
+
+def _a_shield(c, x, y, draw):
+    c.cut([(x - 22, y - 26), (x + 22, y - 26), (x + 22, y), (x, y + 26), (x - 22, y)], (40, 38, 42))
+    c.cut([(x - 17, y - 21), (x + 17, y - 21), (x + 17, y - 2), (x, y + 20), (x - 17, y - 2)], (150, 142, 128))
+    draw(c, x, y)
+
+
+def aub_low(i):
+    c, rng = _a_card(4000 + i)
+    left = i % 2 == 0
+    if i in (0, 2):
+        _a_door(c, 22 if left else 150, 70, 104 if left else 232)
+        _a_window(c, 150 if left else 30, 80, 226 if left else 106, 190, lit=i == 0)
+    else:
+        c.rect(14, 76, 242, 200, A_TIMBER)
+        for k in range(4):
+            _a_window(c, 26 + k * 56, 92, 66 + k * 56, 188, lit=(k + i) % 3 == 0, bars=False)
+    return c.finish(0.05).convert("RGB")
+
+
+def aub_up(i):
+    rng = np.random.default_rng(4010 + i)
+    c = Card(256, 256, 4010 + i, bg=A_PLASTER)
+    c.rect(-4, -4, 260, 260, shade(A_PLASTER, rng.uniform(0.9, 1.05)), shadow=False)
+    for x in (4, 126, 248):
+        c.rect(x - 6, -4, x + 6, 260, A_TIMBER)
+    c.rect(-4, -4, 260, 10, A_TIMBER)
+    c.rect(-4, 244, 260, 260, A_TIMBER)
+    for (x0, x1) in ((12, 120), (136, 244)):
+        c.line((x0, 240), (x0 + 30, 200), 7, A_TIMBER)
+        c.line((x1, 240), (x1 - 30, 200), 7, A_TIMBER)
+    lit = [(1, 0), (0, 0), (0, 1), (0, 0)][i]   # most of the city keeps its shutters dark
+    for k, x in enumerate((36, 160)):
+        _a_window(c, x, 30, x + 60, 196, lit=bool(lit[k]))
+    return c.finish(0.05).convert("RGB")
+
+
+def aub_gate():
+    c, rng = _a_card(4020)
+    c.cut(_pointed(30, 30, 226, 262), shade(A_STONE, 0.6))
+    c.cut(_pointed(44, 46, 212, 262), (150, 154, 160))                    # the road beyond, in the mist
+    c.cut([(44, 200), (212, 200), (212, 262), (44, 262)], (110, 108, 104), shadow=False)
+    for k in range(7):                                                      # the portcullis, raised
+        x = 60 + k * 23
+        c.line((x, 60), (x, 110), 4, A_IRON)
+        c.cut([(x - 4, 108), (x, 120), (x + 4, 108)], A_IRON, shadow=False)
+    c.line((50, 80), (206, 80), 4, A_IRON)
+    return c.finish(0.05).convert("RGB")
+
+
+def aub_arch():
+    c, rng = _a_card(4021)
+    c.cut(_pointed(36, 36, 220, 262), shade(A_STONE, 0.6))
+    c.cut(_pointed(50, 52, 206, 262), (14, 14, 16))
+    return c.finish(0.05).convert("RGB")
+
+
+def aub_docks_arch():
+    c, rng = _a_card(4022)
+    c.cut(_pointed(36, 36, 220, 262), shade(A_STONE, 0.6))
+    c.cut(_pointed(50, 52, 206, 262), (150, 160, 166))                    # the sky over the harbour
+    c.cut([(50, 150), (206, 150), (206, 262), (50, 262)], (60, 82, 92), shadow=False)   # the sea
+    c.cut([(70, 150), (190, 150), (176, 138), (84, 138)], (40, 34, 30), shadow=False)    # a hull
+    for x, t in ((100, 70), (150, 84)):
+        c.line((x, 138), (x, t), 3, (40, 34, 30), shadow=False)
+        c.line((x - 20, t + 20), (x + 20, t + 20), 2, (40, 34, 30), shadow=False)
+    for k in range(6):                                                      # the steps down
+        y = 180 + k * 14
+        c.rect(50, y, 206, y + 8, shade(A_STONE, 1.3 - k * 0.07), off=(0.6, 1))
+    _a_board(c, 98, 10, 158, 34, lambda c: (c.line((128, 14), (128, 30), 3, A_BRASS, shadow=False),
+             c.line((120, 18), (136, 18), 2, A_BRASS, shadow=False), c.ellipse(128, 27, 7, 4, A_BRASS, n=8, a0=0, a1=np.pi, shadow=False)))
+    return c.finish(0.05).convert("RGB")
+
+
+def aub_inn():
+    c, rng = _a_card(4023)
+    _a_door(c, 20, 70, 100)
+    _a_window(c, 150, 80, 228, 190, lit=True)
+    c.line((150, 30), (236, 30), 4, A_IRON)                                 # the lamp it is named for
+    c.line((200, 30), (200, 44), 2, A_IRON, shadow=False)
+    c.cut([(190, 44), (210, 44), (206, 70), (194, 70)], A_LIT)
+    return c.finish(0.05).convert("RGB")
+
+
+def aub_shop():
+    c, rng = _a_card(4024)
+    _a_board(c, 20, 30, 170, 70, lambda c: (c.line((40, 62), (90, 38), 3, (230, 226, 210), shadow=False),
+             c.ellipse(130, 50, 16, 12, A_BRASS, n=12, shadow=False)))
+    c.rect(20, 92, 136, 200, A_TIMBER)
+    for k in range(3):
+        _a_window(c, 30 + k * 36, 108, 56 + k * 36, 192, lit=k == 1, bars=False)
+    _a_door(c, 164, 90, 236)
+    return c.finish(0.05).convert("RGB")
+
+
+def aub_tavern():
+    c, rng = _a_planks(4025)
+    _a_door(c, 24, 80, 104, col=(70, 46, 34))
+    c.rect(140, 96, 236, 190, A_TIMBER)
+    c.rect(148, 104, 228, 182, A_LIT, shadow=False)
+    c.line((188, 104), (188, 182), 4, A_TIMBER, shadow=False)
+    c.line((148, 143), (228, 143), 4, A_TIMBER, shadow=False)
+    _a_board(c, 156, 30, 220, 80, lambda c: (c.line((188, 38), (188, 72), 4, (220, 210, 190), shadow=False),
+             c.line((176, 46), (200, 46), 3, (220, 210, 190), shadow=False),
+             c.ellipse(188, 64, 14, 8, (220, 210, 190), n=10, a0=0, a1=np.pi, shadow=False)))
+    return c.finish(0.05).convert("RGB")
+
+
+def aub_hill_gate():
+    c, rng = _a_card(4026, base=A_GRAND)
+    c.cut(_pointed(34, 40, 222, 262), (20, 20, 22))
+    _a_bars(c, 40, 50, 216, 262)
+    c.ellipse(128, 22, 16, 16, A_BRASS, n=16)
+    c.ellipse(128, 22, 10, 10, (90, 70, 40), n=12, shadow=False)
+    return c.finish(0.05).convert("RGB")
+
+
+def aub_hill_wall():
+    c, rng = _a_card(4027, base=shade(A_GRAND, 0.85), rows=5, cols=2)
+    return c.finish(0.05).convert("RGB")
+
+
+def _pilasters(c, col):
+    for x in (0, 240):
+        c.rect(x - 4, -4, x + 20, 260, shade(col, 1.15))
+        c.line((x + 8, -4), (x + 8, 260), 2, shade(col, 0.85), shadow=False)
+
+
+def aub_grand(kind):
+    """The grand fronts: library, temple, Morvane, the noble houses and the warehouse."""
+    seed = 4030 + ["library", "library_door", "library_up", "temple", "temple_door", "temple_up", "morvane_wall", "morvane_gate",
+                   "morvane_up", "servants_gate", "noble", "noble_gate", "noble_up", "lion_gate", "warehouse", "warehouse_door",
+                   "warehouse_up"].index(kind)
+    if kind.startswith("warehouse"):
+        c, rng = _a_planks(seed, base=(50, 42, 36))
+    elif kind.startswith(("morvane", "servants")):
+        c, rng = _a_card(seed, base=A_BLACK, mortar=(18, 17, 20))
+    else:
+        c, rng = _a_card(seed, base=A_GRAND, rows=5, cols=2)
+    if kind == "library":
+        _pilasters(c, A_GRAND)
+        _a_window(c, 50, 70, 106, 220, lit=False, frame=(50, 48, 54))
+        _a_window(c, 150, 70, 206, 220, lit=False, frame=(50, 48, 54))
+    elif kind == "library_door":
+        _pilasters(c, A_GRAND)
+        _a_door(c, 52, 70, 204)
+        c.rect(94, 20, 162, 50, (54, 50, 56))
+        for x in (102, 130):
+            c.rect(x, 26, x + 24, 44, (200, 186, 150), shadow=False)
+            c.line((x + 12, 26), (x + 12, 44), 1.5, (110, 90, 60), shadow=False)
+    elif kind == "library_up":
+        _pilasters(c, A_GRAND)
+        _a_window(c, 50, 14, 106, 236, lit=True, frame=(50, 48, 54))
+        _a_window(c, 150, 14, 206, 236, lit=False, frame=(50, 48, 54))
+    elif kind == "temple":
+        _pilasters(c, A_GRAND)
+        _a_window(c, 84, 30, 172, 236, lit=False, frame=(50, 48, 54))
+    elif kind == "temple_door":
+        _pilasters(c, A_GRAND)
+        c.ellipse(128, 120, 90, 90, shade(A_GRAND, 0.7), n=24, a0=np.pi, a1=2 * np.pi)
+        c.rect(38, 118, 218, 262, shade(A_GRAND, 0.7))
+        c.ellipse(128, 124, 78, 78, (54, 34, 30), n=24, a0=np.pi, a1=2 * np.pi)
+        c.rect(50, 122, 206, 262, (54, 34, 30))
+        c.line((128, 50), (128, 262), 3, (34, 22, 20), shadow=False)
+    elif kind == "temple_up":   # the rose window, the Hours' clock in its heart
+        _pilasters(c, A_GRAND)
+        c.ellipse(128, 128, 96, 96, (50, 48, 54), n=32)
+        c.ellipse(128, 128, 86, 86, (110, 30, 40), n=32)
+        for k in range(12):
+            a = k * np.pi / 6
+            c.line((128, 128), (128 + np.cos(a) * 86, 128 + np.sin(a) * 86), 4, (50, 48, 54), shadow=False)
+        c.ellipse(128, 128, 40, 40, (226, 214, 180), n=24)
+        for k in range(12):
+            a = k * np.pi / 6
+            c.line((128 + np.cos(a) * 32, 128 + np.sin(a) * 32), (128 + np.cos(a) * 38, 128 + np.sin(a) * 38), 2, (40, 36, 30), shadow=False)
+        c.line((128, 128), (128, 100), 3, (40, 36, 30), shadow=False)
+        c.line((128, 128), (148, 136), 3, (40, 36, 30), shadow=False)
+    elif kind == "morvane_wall":
+        pass
+    elif kind == "morvane_gate":
+        _a_door(c, 40, 60, 216, col=(26, 24, 28), studs=True)
+        _a_shield(c, 128, 32, lambda c, x, y: (c.rect(x - 6, y - 16, x + 6, y + 8, (40, 38, 42), shadow=False),
+                  c.ellipse(x, y - 18, 8, 6, (40, 38, 42), n=8, shadow=False)))
+    elif kind == "morvane_up":
+        c.cut(_pointed(116, 40, 140, 200), (12, 12, 14))
+        for x in (40, 210):
+            c.rect(x, 100, x + 8, 150, (12, 12, 14))
+    elif kind == "servants_gate":
+        c.rect(84, 120, 172, 262, shade(A_BLACK, 0.7))
+        c.rect(92, 128, 164, 262, (58, 42, 32))
+        c.ellipse(152, 200, 4, 4, A_BRASS, n=8)
+    elif kind == "noble":
+        for x in (0, 240):
+            c.rect(x - 4, -4, x + 20, 260, shade(A_GRAND, 0.7))
+        _a_window(c, 92, 60, 164, 220, lit=False, frame=(50, 48, 54))
+    elif kind == "noble_up":
+        for x in (0, 240):
+            c.rect(x - 4, -4, x + 20, 260, shade(A_GRAND, 0.7))
+        _a_window(c, 84, 30, 172, 230, lit=True, frame=(50, 48, 54))
+    elif kind in ("noble_gate", "lion_gate"):
+        c.cut(_pointed(40, 70, 216, 262), (20, 20, 22))
+        _a_bars(c, 46, 80, 210, 262)
+        if kind == "noble_gate":
+            _a_shield(c, 128, 40, lambda c, x, y: c.ellipse(x, y - 4, 8, 8, (40, 38, 42), n=12, shadow=False))
+        else:
+            _a_shield(c, 128, 40, lambda c, x, y: (c.ellipse(x, y - 4, 10, 10, (170, 120, 50), n=12, shadow=False),
+                      c.ellipse(x, y - 2, 6, 6, (120, 80, 40), n=10, shadow=False)))
+    elif kind == "warehouse":
+        c.rect(98, 90, 158, 160, A_TIMBER)
+        c.rect(104, 96, 152, 154, A_PANE, shadow=False)
+        c.line((128, 96), (128, 154), 3, A_TIMBER, shadow=False)
+    elif kind == "warehouse_door":
+        c.rect(70, 14, 186, 38, (60, 44, 32))
+        c.rect(30, 60, 226, 262, (30, 24, 20))
+        for x in (36, 132):
+            c.rect(x, 66, x + 88, 262, (70, 52, 40))
+            c.line((x + 4, 70), (x + 84, 250), 6, (52, 38, 30), shadow=False)
+        for k in range(6):                                                  # the chain
+            c.ellipse(80 + k * 19, 150 + abs(k - 2.5) * 4, 10, 6, (150, 150, 156), n=10)
+        c.rect(118, 160, 138, 184, (110, 110, 116))
+    elif kind == "warehouse_up":
+        c.rect(84, 30, 172, 220, A_TIMBER)
+        c.rect(92, 38, 164, 212, (24, 20, 18), shadow=False)
+        c.line((128, 0), (128, 150), 3, (120, 104, 80))
+        c.cut([(122, 150), (134, 150), (128, 166)], (120, 120, 126))
+    return c.finish(0.05).convert("RGB")
+
+
+def aub_side():
+    c, rng = _a_card(4060)
+    return c.finish(0.05).convert("RGB")
+
+
+def aub_slate():
+    rng = np.random.default_rng(4061)
+    c = Card(256, 256, 4061, bg=(26, 28, 34))
+    for r in range(9):
+        y = r * 30 - 6
+        off = (r % 2) * 16
+        for k in range(-1, 9):
+            x = k * 32 + off
+            col = shade((62, 66, 78), rng.uniform(0.8, 1.15))
+            c.cut([(x + 2, y), (x + 30, y), (x + 30, y + 30), (x + 16, y + 36), (x + 2, y + 30)], col, off=(1, 1.6), dark=0.45)
+    return c.finish(0.05).convert("RGB")
+
+
+def aub_cobbles():
+    w = 256
+    rng = np.random.default_rng(4062)
+    c = Card(w, w, 4062, bg=(32, 32, 36))
+    n = 7
+    for r in range(n):
+        for k in range(n):
+            x = (k + 0.5 * (r % 2)) * w / n + rng.uniform(-5, 5)
+            y = r * w / n + rng.uniform(-4, 4)
+            col = shade([(84, 86, 94), (74, 76, 82), (92, 90, 96)][int(rng.integers(0, 3))], rng.uniform(0.85, 1.1))
+            m = int(rng.integers(5, 8))
+            rx, ry = w / n * rng.uniform(0.36, 0.46), w / n * rng.uniform(0.32, 0.42)
+            a0 = rng.uniform(0, 6.28)
+            shape = [(np.cos(a0 + 6.28 * j / m) * rx * rng.uniform(0.8, 1.1), np.sin(a0 + 6.28 * j / m) * ry * rng.uniform(0.8, 1.1)) for j in range(m)]
+            for ox in (-w, 0, w):
+                for oy in (-w, 0, w):
+                    c.cut([(x + ox + px, y + oy + py) for px, py in shape], col, off=(1.0, 1.4), dark=0.45)
+                    if (r + k) % 3 == 0:   # wet: a sliver of sky caught on the stone
+                        c.cut([(x + ox - rx * 0.4, y + oy - ry * 0.3), (x + ox + rx * 0.2, y + oy - ry * 0.45), (x + ox, y + oy - ry * 0.2)],
+                              shade(col, 1.35), shadow=False, jitter=0.2)
+    return c.finish(0.05).convert("RGB")
+
+
+def aub_planks():
+    rng = np.random.default_rng(4063)
+    c = Card(256, 256, 4063, bg=(20, 16, 14))
+    for k in range(4):
+        y0 = k * 64 + 3
+        col = shade((96, 80, 64), rng.uniform(0.85, 1.1))
+        c.rect(-6, y0, 262, y0 + 57, col, off=(1, 1.6), jitter=0.8)
+        for x in (12, 244):
+            for yy in (y0 + 12, y0 + 44):
+                c.ellipse(x, yy, 2.5, 2.5, (40, 34, 30), n=6, shadow=False)
+    return c.finish(0.05).convert("RGB")
+
+
+def aub_grass():
+    rng = np.random.default_rng(4064)
+    c = Card(256, 256, 4064, bg=(38, 54, 38))
+    for k in range(60):
+        x, y = rng.uniform(0, 256), rng.uniform(0, 256)
+        col = shade((58, 80, 52), rng.uniform(0.8, 1.2))
+        for ox in (-256, 0, 256):
+            for oy in (-256, 0, 256):
+                xx, yy = x + ox, y + oy
+                c.cut([(xx - 6, yy + 6), (xx - 3, yy - 8), (xx, yy + 2), (xx + 3, yy - 10), (xx + 6, yy + 6)], col, off=(0.8, 1), dark=0.3, jitter=0.3)
+    return c.finish(0.05).convert("RGB")
+
+
+def aub_quay():
+    c, rng = _a_card(4065)
+    for k in range(5):   # green slime where the tide comes up
+        x = k * 60 + rng.uniform(-10, 10)
+        c.cut([(x - 20, 262), (x - 14, 140 + rng.uniform(-20, 20)), (x + 10, 120 + rng.uniform(-20, 20)), (x + 40, 150), (x + 50, 262)], (48, 72, 52), off=(1, 1.4))
+    return c.finish(0.05).convert("RGB")
+
+
+def aub_backdrop(sea=False):
+    """The city beyond the streets: rows of roofs and chimneys, spires, and smoke going up into a
+    low sky; or (`sea`) the harbour's horizon: grey water, the breakwater, a far ship and the
+    lighthouse. 2048 x 512, transparent above."""
+    w, h = 2048, 512
+    rng = np.random.default_rng(4070 + sea)
+    c = Card(w, h, 4070 + sea)
+    if sea:
+        c.cut([(0, 330), (w, 330), (w, h + 2), (0, h + 2)], (70, 86, 92), clip=False, shadow=False)
+        for k in range(40):
+            x, y = rng.uniform(0, w), rng.uniform(340, 500)
+            ln = rng.uniform(20, 70)
+            c.cut([(x, y), (x + ln / 2, y - 2), (x + ln, y), (x + ln / 2, y - 0.5)], (100, 116, 122), shadow=False, jitter=0.3)
+        c.cut([(300, 330), (330, 318), (900, 318), (960, 330)], (52, 54, 58), clip=False, off=(2, 3))   # the breakwater
+        c.rect(860, 200, 890, 322, (150, 148, 144), clip=False)                                    # the lighthouse
+        c.cut([(852, 204), (875, 180), (898, 204)], (40, 40, 44), clip=False)
+        c.rect(864, 206, 886, 222, A_LIT, shadow=False)
+        c.cut([(1400, 330), (1520, 330), (1508, 318), (1412, 318)], (40, 36, 34), clip=False)      # a far ship
+        for x in (1440, 1480):
+            c.line((x, 318), (x, 268), 3, (40, 36, 34), clip=False)
+        return c.finish(0.04)
+    def roofs(base, hi, col, seed, chim):
+        r = np.random.default_rng(seed)
+        x = 0
+        while x < w:
+            bw = r.uniform(50, 110)
+            top = base - r.uniform(0, hi)
+            c.cut([(x, h + 2), (x, top + 26), (x + bw / 2, top - 22), (x + bw, top + 26), (x + bw, h + 2)], shade(col, r.uniform(0.85, 1.1)), clip=False, off=(2, 3))
+            if r.random() < chim:
+                cx = x + bw * r.uniform(0.2, 0.7)
+                c.rect(cx, top - 30, cx + 12, top + 10, shade(col, 0.8), clip=False)
+                for k in range(4):   # smoke going up
+                    c.ellipse(cx + 6 + k * 9 + r.uniform(-3, 3), top - 44 - k * 26, 10 + k * 5, 8 + k * 4, (120, 122, 128), n=12, clip=False, shadow=False)
+            x += bw * r.uniform(0.75, 0.95)
+    roofs(330, 50, (88, 90, 98), 1, 0.15)
+    for k in range(6):   # spires and towers
+        x = rng.uniform(0, w)
+        top = rng.uniform(120, 220)
+        c.rect(x, top + 40, x + 30, 360, (70, 72, 80), clip=False)
+        c.cut([(x - 6, top + 44), (x + 15, top), (x + 36, top + 44)], (56, 58, 66), clip=False)
+    roofs(390, 40, (62, 62, 70), 2, 0.35)
+    roofs(450, 30, (40, 40, 46), 3, 0.5)
+    for k in range(30):   # lit windows in the near rows
+        x, y = rng.uniform(0, w), rng.uniform(460, 500)
+        c.rect(x, y, x + 6, y + 9, A_LIT, shadow=False)
+    return c.finish(0.04)
+
+
+def aub_prop(kind):
+    """Aubermont's street furniture as cut-outs."""
+    rng = np.random.default_rng(4080 + len(kind))
+    if kind == "lamp":
+        c = Card(128, 512, 4081)
+        c.rect(58, 90, 70, 512, A_IRON, clip=False)
+        c.rect(48, 490, 80, 512, A_IRON, clip=False)
+        c.cut([(40, 40), (88, 40), (82, 92), (46, 92)], A_IRON, clip=False)
+        c.cut([(48, 48), (80, 48), (76, 86), (52, 86)], A_LIT)
+        c.cut([(34, 40), (64, 14), (94, 40)], A_IRON, clip=False)
+    elif kind == "lantern":
+        c = Card(96, 128, 4082)
+        c.line((48, 0), (48, 30), 4, A_IRON, clip=False)
+        c.cut([(22, 30), (74, 30), (66, 110), (30, 110)], A_IRON, clip=False)
+        c.cut([(30, 38), (66, 38), (60, 102), (36, 102)], A_LIT)
+        c.cut([(16, 32), (48, 8), (80, 32)], A_IRON, clip=False)
+    elif kind == "founders":
+        c = Card(384, 448, 4083)
+        stone = (128, 126, 130)
+        c.cut([(10, 448), (20, 380), (364, 380), (374, 448)], shade(stone, 0.8), clip=False)    # the fountain's rim
+        c.cut([(30, 392), (354, 392), (350, 404), (34, 404)], (30, 34, 40), shadow=False)       # still black water
+        c.rect(130, 280, 254, 384, shade(stone, 0.9), clip=False)                               # the plinth
+        for k in range(5):   # five lords, swords point-down
+            x = 92 + k * 50
+            ht = 150 + (k % 2) * 14
+            top = 280 - ht
+            c.cut([(x - 16, 282), (x - 18, top + 50), (x - 10, top + 30), (x + 10, top + 30), (x + 18, top + 50), (x + 16, 282)], shade(stone, 1.0 + (k % 2) * 0.08), clip=False)
+            c.ellipse(x, top + 16, 13, 15, shade(stone, 1.06), n=12, clip=False)
+            c.line((x + 22, top + 60), (x + 22, 286), 3, shade(stone, 0.7))
+            c.line((x + 12, top + 70), (x + 32, top + 70), 3, shade(stone, 0.7))
+        c.cut([(150, 284), (164, 268), (172, 282), (184, 264), (192, 284)], (150, 130, 80))    # the broken crown
+        c.cut([(206, 286), (214, 272), (226, 286)], (150, 130, 80))
+    elif kind == "stall":
+        c = Card(256, 288, 4084)
+        for x in (20, 224):
+            c.rect(x, 40, x + 12, 288, (40, 30, 26), clip=False)
+        c.cut([(6, 70), (250, 70), (236, 30), (20, 30)], (70, 50, 60), clip=False)
+        for k in range(7):
+            c.cut([(6 + k * 35, 70), (41 + k * 35, 70), (24 + k * 35, 86)], (54, 38, 48), off=(1, 1.4))
+        c.rect(10, 180, 246, 288, (54, 42, 36), clip=False)
+        for k in range(8):
+            c.ellipse(30 + k * 28, 170, 12, 9, [(120, 110, 80), (90, 100, 70), (140, 120, 90)][k % 3], n=10, clip=False)
+    elif kind == "barrels":
+        c = Card(256, 192, 4085)
+        for (x, y, sc) in ((40, 30, 1.0), (140, 40, 0.95), (90, 70, 1.05)):
+            ww, hh = 80 * sc, 120 * sc
+            c.cut([(x, y + 10), (x + ww * 0.1, y), (x + ww * 0.9, y), (x + ww, y + 10), (x + ww * 1.06, y + hh / 2), (x + ww, y + hh - 10),
+                   (x + ww * 0.9, y + hh), (x + ww * 0.1, y + hh), (x, y + hh - 10), (x - ww * 0.06, y + hh / 2)], (76, 56, 44), clip=False)
+            for k in (0.18, 0.5, 0.82):
+                c.line((x - 2, y + hh * k), (x + ww + 2, y + hh * k), 6, (34, 32, 34))
+    elif kind == "crates":
+        c = Card(256, 224, 4086)
+        for (x, y, s_) in ((20, 100, 110), (130, 120, 96), (60, 10, 92)):
+            c.rect(x, y, x + s_, y + s_, (84, 66, 46), clip=False)
+            c.rect(x + 6, y + 6, x + s_ - 6, y + s_ - 6, (100, 80, 56), shadow=False)
+            c.line((x + 6, y + 6), (x + s_ - 6, y + s_ - 6), 6, (70, 54, 38), shadow=False)
+    elif kind == "grave":
+        c = Card(128, 192, 4087)
+        c.cut([(16, 192), (16, 60)] + [(64 + np.cos(a) * 48, 60 - np.sin(a) * 48) for a in np.linspace(np.pi, 0, 12)] + [(112, 192)], (70, 72, 76), clip=False)
+        c.line((64, 70), (64, 130), 5, (44, 46, 50), shadow=False)
+        c.line((44, 90), (84, 90), 5, (44, 46, 50), shadow=False)
+    elif kind == "yew":
+        c = Card(320, 448, 4088)
+        bark = (26, 22, 20)
+        c.cut([(140, 448), (148, 200), (156, 120), (172, 120), (178, 220), (188, 448)], bark, clip=False)
+        for k in range(9):
+            a = rng.uniform(-2.6, -0.5)
+            x0, y0 = 162 + rng.uniform(-10, 10), rng.uniform(120, 260)
+            ln = rng.uniform(70, 140)
+            x1, y1 = x0 + np.cos(a) * ln, y0 + np.sin(a) * ln
+            c.line((x0, y0), (x1, y1), rng.uniform(5, 9), bark, clip=False)
+            c.line((x1, y1), (x1 + rng.uniform(-30, 30), y1 - rng.uniform(15, 40)), 3, bark, clip=False)
+    elif kind == "well":
+        c = Card(256, 288, 4089)
+        stone = (96, 96, 102)
+        for x in (36, 204):
+            c.rect(x, 40, x + 14, 200, (40, 30, 24), clip=False)
+        c.rect(26, 34, 230, 46, (40, 30, 24), clip=False)
+        c.line((128, 46), (128, 140), 2, (90, 80, 60), shadow=False)
+        c.cut([(116, 140), (140, 140), (136, 166), (120, 166)], (70, 54, 40))
+        c.cut([(16, 288), (20, 180), (236, 180), (240, 288)], stone, clip=False)
+        for r in range(3):
+            for k in range(5):
+                c.rect(22 + k * 44 + (r % 2) * 20, 188 + r * 34, 60 + k * 44 + (r % 2) * 20, 216 + r * 34, shade(stone, rng.uniform(0.85, 1.15)), off=(0.8, 1.2))
+    elif kind in ("ship", "black_ship"):
+        black = kind == "black_ship"
+        c = Card(768, 640, 4090 + black)
+        hull = (22, 22, 26) if black else (82, 56, 38)
+        sail = (60, 60, 66) if black else (176, 166, 142)
+        wood = (40, 30, 24)
+        c.cut([(20, 470), (80, 560), (650, 560), (740, 430), (740, 380), (620, 380), (620, 470)], hull, clip=False)    # the hull, the stern castle high at the right
+        c.line((30, 476), (700, 476), 6, shade(hull, 1.4), shadow=False)
+        for k in range(6):
+            c.rect(150 + k * 70, 500, 168 + k * 70, 516, shade(hull, 0.6), shadow=False)
+        c.line((20, 470), (-30, 400), 6, wood, clip=False)                                   # the bowsprit
+        for (x, top) in ((260, 40), (500, 110)):
+            c.line((x, 470), (x, top), 9, wood, clip=False)
+            for k, f in enumerate((0.3, 0.62)):
+                y = top + (470 - top) * f
+                sp = 180 - k * 40
+                c.line((x - sp / 2, y), (x + sp / 2, y), 6, wood)
+                c.cut([(x - sp / 2 + 6, y + 4), (x + sp / 2 - 6, y + 4), (x + sp / 2 - 16, y + 26), (x - sp / 2 + 16, y + 26)], sail)
+            c.line((x, top), (20, 470) if x == 260 else (740, 380), 2, wood, shadow=False)
+        c.cut([(260, 40), (260, 70), (320, 56)], (14, 14, 16) if black else (150, 40, 34))     # the pennant
+    elif kind == "gull":
+        c = Card(128, 64, 4092)
+        c.cut([(4, 30), (40, 14), (64, 34), (88, 14), (124, 30), (88, 24), (64, 44), (40, 24)], (230, 230, 226), clip=False, dark=0.15)
+    return c.finish(0.05)
+
+
+def aubermont():
+    for i in range(4):
+        aub_low(i).save(OUT / f"paper_aub_low_{i}.png")
+        aub_up(i).save(OUT / f"paper_aub_up_{i}.png")
+    for name, fn in (("gate", aub_gate), ("arch", aub_arch), ("docks_arch", aub_docks_arch), ("inn", aub_inn), ("shop", aub_shop),
+                     ("tavern", aub_tavern), ("hill_gate", aub_hill_gate), ("hill_wall", aub_hill_wall), ("side", aub_side),
+                     ("slate", aub_slate), ("cobbles", aub_cobbles), ("planks", aub_planks), ("grass", aub_grass), ("quay", aub_quay)):
+        fn().save(OUT / f"paper_aub_{name}.png")
+    for kind in ("library", "library_door", "library_up", "temple", "temple_door", "temple_up", "morvane_wall", "morvane_gate",
+                 "morvane_up", "servants_gate", "noble", "noble_gate", "noble_up", "lion_gate", "warehouse", "warehouse_door", "warehouse_up"):
+        aub_grand(kind).save(OUT / f"paper_aub_{kind}.png")
+    aub_backdrop().save(OUT / "paper_aub_backdrop.png")
+    aub_backdrop(sea=True).save(OUT / "paper_aub_sea.png")
+    for kind in ("lamp", "lantern", "founders", "stall", "barrels", "crates", "grave", "yew", "well", "ship", "black_ship", "gull"):
+        aub_prop(kind).save(OUT / f"paper_aub_{kind}.png")
+
+
 if __name__ == "__main__":
     import sys
-    parts = sys.argv[1:] or ["lehan", "screens", "oggal"]
+    parts = sys.argv[1:] or ["lehan", "screens", "oggal", "aubermont"]
     for part in parts:
         globals()[part]()
     print("wrote paper textures to", OUT)
