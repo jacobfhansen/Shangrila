@@ -22,8 +22,9 @@ const MARKS := {
 	"trap": ["×", "Trap", DANGER], "breach": ["X", "The breach", DANGER], "warden": ["!", "Danger", DANGER],
 	"door": ["Π", "Sunken door", WAY], "pens": ["≈", "Fish pens", SAFE], "sigil": ["✦", "Something found", GOODS],
 	"stone": ["•", "Stepping stone", INK], "basin": ["◎", "The basin", GOODS], "ward_broken": ["⌿", "Broken ward", DANGER],
+	"dead": ["†", "The dead", INK], "sea_gate": ["Π", "The sea gate", WAY],
 }
-const CARVED := ["tomb", "pillar", "words", "carving", "reign"]
+const CARVED := ["tomb", "pillar", "words", "carving", "reign", "tally", "drawing", "bricked", "record"]
 
 var pulse := 0.0
 
@@ -44,6 +45,16 @@ static func _mark(lv: int, cell: Vector2i) -> String:
 			return k
 		"shrine_door":
 			return "door"
+		"sump":
+			return "down"
+		"body":
+			return "dead" if done else "sigil"
+		"boat", "remains":
+			return "dead"
+		"elder":
+			return "" if done else "warden"
+		"sea_gate":
+			return "sea_gate"
 		"sigil":
 			return "" if done else "sigil"
 		"npc":

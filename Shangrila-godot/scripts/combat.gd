@@ -64,6 +64,16 @@ const MONSTERS := {
 	# The drowned temple: the old priests, dead in the water and still keeping their house.
 	"drowned": {"name": "Drowned", "plural": "Drowned", "lvl": 5, "hp": [8, 12], "def": 7, "atk": 3, "dmg": [2, 6],
 		"speed": 1, "coins": [0, 3], "max": 4, "shape": "drowned", "col": "#9aa8a0", "verb": "grips", "undead": true},
+	# The Tidefolk's drains under Aubermont's docks: the fishmen the king's sea drowned, come back.
+	"tide_dead": {"name": "Tidefolk Dead", "plural": "Tidefolk Dead", "lvl": 4, "hp": [7, 11], "def": 7, "atk": 3,
+		"dmg": [1, 5], "speed": 2, "coins": [0, 0], "max": 4, "shape": "fishman", "col": "#8a9e90", "verb": "claws",
+		"undead": true},
+	"tall_one": {"name": "The Tall One", "plural": "Tall Ones", "lvl": 6, "hp": [14, 18], "def": 8, "atk": 4,
+		"dmg": [2, 6], "speed": 3, "coins": [0, 0], "max": 1, "shape": "fishman", "size": 1.3, "col": "#7a9488",
+		"verb": "bites", "undead": true},
+	"drowned_elder": {"name": "Drowned Elder", "plural": "Drowned Elders", "lvl": 8, "hp": [22, 28], "def": 8, "atk": 5,
+		"dmg": [2, 7], "speed": 1, "coins": [0, 0], "max": 1, "shape": "fishman", "size": 1.45, "col": "#c8d4cc",
+		"verb": "crushes", "undead": true},
 	# It cannot be beaten (yet): blows do nothing, it can't be turned or put to sleep, and it
 	# doesn't follow anyone who runs. See "The mines" in IDEAS.md.
 	"warden": {"name": "Warden", "plural": "Wardens", "lvl": 12, "hp": [99, 99], "def": 6, "atk": 7, "dmg": [3, 9],

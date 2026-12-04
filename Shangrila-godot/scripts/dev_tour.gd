@@ -1577,7 +1577,7 @@ func _docks() -> void:
 		cc._after_move()
 		await get_tree().create_timer(0.6).timeout
 		await _shot(v[2])
-	for stop in [[Vector2i(9, 5), 1, [], "55h_wat"], [Vector2i(12, 6), 1, [0], "55i_grell"], [Vector2i(14, 5), 0, [0], "55j_warehouse"],
+	for stop in [[Vector2i(9, 5), 1, [], "55h_wat"], [Vector2i(12, 6), 1, [0], "55i_grell"], [Vector2i(14, 5), 0, [0, 1], "55j_warehouse"],
 			[Vector2i(15, 11), 2, [], "55k_henne"], [Vector2i(15, 9), 3, [], ""], [Vector2i(5, 9), 1, [0], "55l_black_ship"],
 			[Vector2i(5, 9), 1, [0], ""]]:
 		var cc: Node = m.current
@@ -1647,6 +1647,127 @@ func _docks() -> void:
 	await get_tree().create_timer(4.6).timeout
 	print("quest log: replay over ", not log.get_children().any(func(n): return n is CutoutScene), ", seen still ", CutoutScene.seen().size())
 	log.close()
+	await _drains()
+
+
+## Down the grating in Grell's warehouse: the Tidefolk's drains. The trail, the breach, the
+## clues (drawing, tally, bricked wall, boat), the three groups (ending it by fighting), the shell
+## charm, the sump (refused, then the party cut down to host and Thuug), the flooded deep (the
+## record, the remains, the pearls), the elder (the truth), the gate and the tide, back up, Grell
+## pays; and the breach sealed, tried once.
+func _drains() -> void:
+	var m: Node = Game.main
+	for c in Game.party:
+		c.hits = c.max_hits
+	LehanQuests.apply("q:aub_thing=trail")
+	m.goto("city", {"district": "docks", "at": "warehouse"})
+	await get_tree().create_timer(1.0).timeout
+	m.current._dialog("The warehouse", AubermontData.warehouse(), "aub_thing")
+	await _drive(m.current, [0])
+	await get_tree().create_timer(1.5).timeout
+	print("drains: screen ", m.current_name, " site ", Game.site, " at ", Game.pos, " level ", Game.mine_level)
+	await _drive(m.current, [])
+	await _shot("56a_drains")
+	await _mine_step(1, Vector2i(4, 10), 3)
+	await _drive(m.current, [], "")
+	await _shot("56b_trail")
+	await _mine_at(1, Vector2i(9, 10), 0)
+	await _shot("56c_breach")
+	m.current._on_examine()
+	await _drive(m.current, [0])
+	await get_tree().create_timer(0.6).timeout
+	print("drains: through the breach to ", Game.pos, " breach ", LehanQuests.get_q("d_breach"))
+	for look in [[Vector2i(8, 1), 0, "56d_drawing"], [Vector2i(1, 2), 3, "56e_tally"], [Vector2i(15, 8), 2, "56f_bricked"],
+			[Vector2i(15, 7), 0, "56g_boat"], [Vector2i(2, 6), 3, "56h_body"], [Vector2i(17, 1), 1, "56i_store"]]:
+		await _mine_at(1, look[0], look[1])
+		await _shot(look[2])
+		m.current._on_examine()
+		await _drive(m.current, [])
+		await get_tree().create_timer(0.6).timeout
+	print("drains: clues ", ["d_trail", "d_drawing", "d_tally", "d_bricked", "d_boat", "d_charm", "d_chest_1c"].map(func(k): return LehanQuests.get_q(k)))
+	for g in [[Vector2i(7, 2), 1, "56j_tall_one"], [Vector2i(3, 4), 0, ""], [Vector2i(14, 3), 1, ""]]:
+		for c in Game.party:
+			c.hits = c.max_hits
+		await _mine_step(1, g[0], g[1])
+		await _mine_fight(g[2])
+	print("drains: groups ", ["1T", "1A", "1C"].map(func(k): return LehanQuests.get_q("d_grp_" + k)), " aub_thing ", LehanQuests.get_q("aub_thing"), " end ", LehanQuests.get_q("aub_end"))
+	await _mine_at(1, Vector2i(10, 7), 3)
+	await _shot("56k_sump")
+	m.current._on_examine()
+	await _drive(m.current, [])
+	# Only the host (wearing the shell charm) and the Thuug can go down: the rest wait at the inn.
+	var host := LehanQuests.host_char()
+	var away: Array = Game.party.filter(func(c): return c != host and c.race != Game.THUUG)
+	for c in away:
+		Game.party.erase(c)
+	Game.take_item(DrainsQuest.CHARM)
+	Game.set_slot(host, Game.SLOT_NECK, DrainsQuest.CHARM)
+	print("drains: party for the deep ", Game.party.map(func(c): return [c.name, Game.RACES[c.race], DrainsQuest.can_breathe(c)]))
+	for c in Game.party:
+		c.hits = c.max_hits
+	await _mine_use(1, Vector2i(10, 7), 3, [0])
+	await get_tree().create_timer(1.5).timeout
+	print("drains: deep, level ", Game.mine_level, " at ", Game.pos)
+	await _drive(m.current, [])
+	await _shot("57a_deep")
+	if m.current.combat:
+		await _mine_fight()
+	await _mine_at(2, Vector2i(11, 1), 0)
+	await _shot("57b_record")
+	m.current._on_examine()
+	await _drive(m.current, [0])
+	await _mine_use(2, Vector2i(11, 5), 1, [])
+	await _mine_use(2, Vector2i(2, 1), 3, [], "")
+	print("drains: record ", LehanQuests.get_q("d_record"), " remains ", LehanQuests.get_q("d_remains"), " pearls ", not Game.holder_of(DrainsQuest.PEARLS).is_empty())
+	await _mine_at(2, Vector2i(6, 2), 0)
+	await _shot("57c_elder")
+	m.current._on_examine()
+	await _drive(m.current, [0], "57d_elder_choice")
+	await get_tree().create_timer(1.0).timeout
+	await _mine_at(2, Vector2i(6, 2), 0)
+	await _shot("57e_gate_open")
+	print("drains: elder ", LehanQuests.get_q("d_elder"), " gate ", LehanQuests.get_q("d_gate"), " aub_thing ", LehanQuests.get_q("aub_thing"),
+		" end ", LehanQuests.get_q("aub_end"), " comb ", not Game.holder_of(DrainsQuest.COMB).is_empty(), " pearl ", not Game.holder_of(DrainsQuest.ELDER_PEARL).is_empty(),
+		" tide seen ", "tide" in CutoutScene.seen())
+	await _mine_at(2, Vector2i(5, 5), 1)
+	m.current._walk(0)
+	await get_tree().create_timer(1.5).timeout
+	print("drains: up, level ", Game.mine_level, " at ", Game.pos)
+	await _mine_at(1, Vector2i(9, 4), 0)
+	await _shot("56l_drains_quiet")
+	for c in away:
+		Game.party.append(c)
+	await _mine_at(1, DrainsArea.START, 0)
+	var dg: Node = m.current
+	dg.map_btn.button_pressed = true
+	dg._on_map()
+	await get_tree().create_timer(0.3).timeout
+	await _shot("56m_drains_map")
+	dg.map_btn.button_pressed = false
+	dg._on_map()
+	m.current._on_close.call()
+	await get_tree().create_timer(0.4).timeout
+	m._modal_done.emit(true)
+	await get_tree().create_timer(1.2).timeout
+	print("drains: back on ", m.current_name, " site ", Game.site, " district ", m.current.area.district if m.current_name == "city" else "")
+	var silver_before: int = Game.party.reduce(func(a, c): return a + c.silver, 0)
+	m.current._dialog("Grell", AubermontData.talk("f"), "aub_thing")
+	await _drive(m.current, [], "")
+	print("drains: grell paid ", Game.party.reduce(func(a, c): return a + c.silver, 0) - silver_before, " aub_thing ", LehanQuests.get_q("aub_thing"), " status ", Journal.status("aub_thing"))
+	# Sealing the breach, tried once from outside (a fresh look at a quest not yet paid).
+	LehanQuests.apply("q:aub_thing=trail")
+	LehanQuests.apply("q:aub_end=")
+	Game.site = "drains"
+	await _mine_at(1, Vector2i(9, 10), 0)
+	m.current._on_examine()
+	await _drive(m.current, [1])
+	print("drains: sealing tried, breach ", LehanQuests.get_q("d_breach"), " aub_thing ", LehanQuests.get_q("aub_thing"), " end ", LehanQuests.get_q("aub_end"))
+	await _mine_at(1, Vector2i(9, 10), 0)
+	await _shot("56n_breach_after")
+	LehanQuests.apply("q:aub_thing=done")
+	Game.to_mines()
+	m.goto("city", {"district": "docks", "at": "warehouse"})
+	await get_tree().create_timer(1.0).timeout
 
 
 ## Oggal: Orrun at the gate, the boardwalk, Ubba's story, Grath-Ul, Hett's stall, the guest hut.

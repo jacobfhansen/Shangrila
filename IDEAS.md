@@ -1595,7 +1595,10 @@ attention and says "something new is happening, or being introduced, here".
   highest hill walled again with the pale great houses and the black Morvane house and tower, one
   window lit; chimney smoke gathering into a brown haze, crows round a spire, the river past the
   walls to the river gate, masts in the harbour, a dead tree, far lightning, the company on the
-  road. Its message after is shortened.
+  road. Its message after is shortened. And **"tide"**, a memory in the drains under the docks,
+  played when the sea gate opens: the king on the sea wall raises his hand, and the sea stands up
+  and comes over the Tidefolk's stilt houses and their little people, while far out a boat with
+  two figures in it rows away under the moon.
 - **Watch again (built):** every cutscene seen is kept (Game.story.cutscenes, in the order
   seen; a new game starts with the prologue's, older saves get what they must have seen). In a
   quest's record a "▶ Watch again: ..." line sits where it happened (written by the dialogue when
@@ -1829,6 +1832,77 @@ sea, so it needs a harbour)
   effect "cutout:fishman"; the dialogue waits for it, a click skips it). Part 2, the fishmen's
   sewer dungeon, follows it down.
 - Wick now mentions the docks.
+
+**Step 5, part 2: the Tidefolk's drains (agreed, Jacob's story)**
+- **The sad story:** long ago the Tidefolk, the fishmen of the mudflats, out of kindness helped
+  the spirit's beloved **and her lover** escape the city by boat at night, not asking who they
+  were. In his rage the king (the spirit) punished the whole Tidefolk people cruelly: the sea rose
+  over their houses in one night. Some escaped into the drains under the docks, where they soon
+  perished, of cold, hunger and grief. Some came back from the dead as living monstrosities, but
+  stayed below, behind the wall they had built themselves, until now: the old wall has crumbled,
+  and one of them found the way up into Grell's warehouse.
+- **Vague on purpose:** the drains only show that both escaped by sea. Where the two went and how
+  they ended stays open; their frantic flight and their fate give later chapters hints and places
+  to explore (Jacob). Proposed: the elder's record says only "she asked the way to the islands;
+  he said west, and she did not argue".
+- **Clues to the story** all through the dungeon: tally marks scratched by the survivors, fewer
+  names each time; a child's shell boat by small bones; a soot drawing of a tall pale woman and a
+  man in a boat, rowed out past the harbour by the Tidefolk; the inner wall bricked up from the
+  inside; and, in the flooded deep, the elder's record and the spirit's own memory (a cutscene in
+  gold ink: the king on the sea wall, raising his hand, and the sea rising over the stilt houses).
+- **Partly flooded (Jacob):** some parts are under water, and only Thuug can go there (turtle folk,
+  strong swimmers who hold their breath). The whole party must be able to go: a Thuug and a human
+  together can't, a party of only Thuug can (leave the others at the Gull and Anchor). **A shell
+  charm** found in the dry part, on a dead Tidefolk, lets its one wearer breathe under water, so a
+  host who is not a Thuug can go too, with Thuug companions or alone.
+- **In the flooded parts:** the key lore, treasure, and the undead's source.
+- **The source (proposed):** the Tidefolk give their dead back to the sea. Down in the deep, the
+  drowned elder still holds the old sea gate shut, so the king's sea can't reach them; with the
+  sea shut out, the dead can't rest. She knows the king in the host. What the spirit tells her
+  (the truth, a plea, a lie) is the host's to choose; then she lets go, or has to be fought.
+- **Endings (Jacob: all three):** every ending earns Grell's thirty silver; going the extra mile
+  unlocks the important lore and unique equipment.
+  - **Fight them all:** clear the dead in the dry part, the escaped one too.
+  - **Seal the breach:** heave the crumbled wall back up (or bring the arch down on it). Fast; they
+    stay below, nothing is learned.
+  - **Lay them to rest:** open the sea gate in the deep: the tide comes in and carries the dead out
+    to sea, the funeral they never had. Rewards: the elder's record and the memory, the
+    Tidefolk's treasure, and the beloved's gift to them (a story item, a clue for later).
+
+**As built (step 5, part 2: the drains)**
+- **Getting there:** Grell's warehouse, after the cutscene, offers to climb down after the thing,
+  and later the grating is always there to climb down. `DrainsArea` (the map, two levels) and
+  `DrainsQuest` (the story), walked by the dungeon screen like the mines and the shrine
+  (`Game.site == "drains"`). No camp: a fallen party wakes at its inn. Wandering: rats and the dead.
+- **The old drains (level 1):** the city's drain, a channel of black water with a crossing; the
+  trail (Grell's salt fish, eaten); the breach in the crooked inner wall (climbed through either
+  way, or sealed from outside: Toughness to heave the bricks back, or Perception to bring the
+  arch down on it). Behind it, the Tidefolk's rooms: the soot drawing (the spirit sees itself on
+  the wall, its hand raised), the tally (the last name nobody struck out), the wall bricked from
+  inside with webbed hands in the mortar, the child's shell boat, a dead Tidefolk with the **Shell
+  Charm** (neck, breathe under water), their store (old coins, the king's face on every one), and
+  three groups of the **Tidefolk Dead** (one with **the Tall One**). All three beaten ends it by
+  fighting.
+- **The sump:** only a party that can all breathe under water goes down: Thuug, and whoever wears
+  a breath charm. Otherwise it says who couldn't, and that the others could wait at the Gull and
+  Anchor.
+- **The flooded deep (level 2):** green-blue gloom, weed, drifting motes, a wavering light. The
+  elder's record (read by a Thuug, by the spirit at a cost to its host, or with Lore): the night
+  of the boat ("she asked the way to the islands; he said west"), the morning of the sea, the
+  count of the living down to two, and "we hold the gate". The last of them, curled round eggs.
+  The Tidefolk's pearls in a great clam. Two more groups of the dead.
+- **The drowned elder** (a Tidefolk portrait of her own) knows the king in the host. The truth,
+  a plea (Talk; on a failure she fights), a lie (she lets go, calling him a liar), or taking the
+  wheel by force (the Drowned Elder and two of the dead; then the party turns the wheel). The gate
+  opens, the tide carries the dead out, the memory plays ("tide"), and on her empty seat: **the
+  Lady's Comb** (★, two letters twined and a third scratched out) and **the Elder's Pearl** (a ring:
+  breathe under water, +1 defence). The flooded deep's dead are gone, and so are level 1's.
+- **Grell** pays thirty silver for any ending, and says something different for each (after the
+  tide: every grating on the quay breathed last night, and the lads swore it was singing).
+- Values: see `DrainsQuest`. The quest log keeps the drains under "The Thing in the Warehouse".
+- **Open:** the Lady's Comb as a clue later (the letters: the beloved's and her lover's?); the
+  islands to the west; whether the elder's words (truth, plea, lie) count toward redemption or
+  relapse.
 
 **Open questions**
 - The sect family's name (the dead servant's crest: a tower and a key).

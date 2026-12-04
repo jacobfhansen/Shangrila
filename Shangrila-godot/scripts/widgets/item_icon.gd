@@ -81,6 +81,26 @@ func _draw() -> void:
 						for i in 9:
 							pts.append(Vector2(8 + i * 2, 11 + k * 5 + sin(i * 1.2) * 1.5))
 						draw_polyline(pts, mark, 1.4)
+		"charm":
+			# A shell fish swallowing its tail, on a cord.
+			draw_arc(Vector2(16, 10), 9, PI * 0.15, PI * 0.85, 12, Color("#6a7a50"), 1.5)
+			draw_arc(Vector2(16, 20), 7, 0, TAU * 0.85, 18, c, 3)
+			_poly([Vector2(21, 15), Vector2(25, 12), Vector2(24, 18)], c)
+			draw_circle(Vector2(12, 18), 1, Color("#303030"))
+		"pearls":
+			for k in 7:
+				var pc: Color = [c, Color("#e8c8c8"), Color("#404048")][k % 3]
+				draw_circle(Vector2(9 + (k % 4) * 5 + (k / 4) * 2.5, 13 + (k / 4) * 6), 3, pc)
+				draw_circle(Vector2(8 + (k % 4) * 5 + (k / 4) * 2.5, 12 + (k / 4) * 6), 1, Color(1, 1, 1, 0.8))
+		"comb":
+			_poly([Vector2(5, 10), Vector2(27, 10), Vector2(27, 15), Vector2(5, 15)], c)
+			for k in 10:
+				draw_line(Vector2(6.5 + k * 2.2, 15), Vector2(6.5 + k * 2.2, 26), c, 1.2)
+			draw_arc(Vector2(16, 12), 3, 0, TAU, 10, c.darkened(0.4), 1)
+		"ring":
+			draw_arc(Vector2(16, 19), 8, 0, TAU, 20, Color("#d8d0b8"), 3)
+			draw_circle(Vector2(16, 10), 4.5, c)
+			draw_circle(Vector2(14.5, 8.5), 1.3, Color(1, 1, 1, 0.7))
 		"spear":
 			draw_line(Vector2(6, 30), Vector2(23, 7), WOOD, 2.5)
 			_poly([Vector2(21, 9), Vector2(29, 1), Vector2(25, 11)], c)

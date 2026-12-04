@@ -406,10 +406,11 @@ static func apply(fx: String) -> void:
 
 
 ## After a placed group (or the pens) is beaten.
-static func won(tag: String) -> void:
+static func won(tag: String) -> String:
 	if tag == "pens":
 		LehanQuests.apply("q:marsh_leeches=done")
 	elif tag == "loud":
 		LehanQuests.apply("q:s_grp_2A=1")
 	elif tag != "":
 		LehanQuests.apply("q:s_grp_%s=1" % tag)
+	return ""

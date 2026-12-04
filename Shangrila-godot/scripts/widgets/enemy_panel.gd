@@ -184,6 +184,30 @@ static func draw_monster(ci: CanvasItem, def: Dictionary, r: Rect2, dead: bool) 
 				ci.draw_line(c + Vector2(10 + k * 4, 22) * s, c + Vector2(14 + k * 5, 31) * s, Color("#d8d0c0"), 2 * s)
 				ci.draw_line(c + Vector2(-14 + k * 4, 22) * s, c + Vector2(-12 + k * 5, 31) * s, Color("#d8d0c0"), 2 * s)
 			ci.draw_line(c + Vector2(12, -1) * s, c + Vector2(18, -1) * s, col.darkened(0.5), 1.5 * s)
+		"fishman":
+			# One of the Tidefolk dead: a stooped man-fish, scales gone grey, a ragged fin down the
+			# back, a fish's head with a lipless mouth of needles, long webbed hands hanging.
+			var dark := col.darkened(0.35)
+			for leg in [[-9, -4, -6], [3, 8, 4]]:   # legs
+				ci.draw_colored_polygon(PackedVector2Array([c + Vector2(leg[0], 30) * s, c + Vector2(leg[1], 30) * s,
+					c + Vector2(leg[2] + 3, 10) * s, c + Vector2(leg[2] - 3, 10) * s]), dark)
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-10, 12) * s, c + Vector2(8, 12) * s, c + Vector2(12, -8) * s,
+				c + Vector2(4, -16) * s, c + Vector2(-8, -12) * s]), col)                      # hunched body
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-8, -12) * s, c + Vector2(-16, -6) * s, c + Vector2(-13, 0) * s,
+				c + Vector2(-17, 4) * s, c + Vector2(-10, 8) * s]), dark)                      # the fin
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(2, -14) * s, c + Vector2(10, -24) * s, c + Vector2(24, -20) * s,
+				c + Vector2(22, -12) * s, c + Vector2(10, -8) * s]), col.lightened(0.08))     # the head
+			ci.draw_line(c + Vector2(13, -14) * s, c + Vector2(23, -15) * s, Color(0.1, 0.12, 0.1), 1.5 * s)
+			if not dead:
+				for k in 4:
+					ci.draw_line(c + Vector2(14 + k * 2.5, -14.5) * s, c + Vector2(14.5 + k * 2.5, -12.5) * s, Color("#e8e8d8"), 1 * s)
+			ci.draw_circle(c + Vector2(15, -19) * s, 2 * s, Color("#e8f4ec") if not dead else eye)
+			ci.draw_polyline(PackedVector2Array([c + Vector2(8, -6) * s, c + Vector2(16, 6) * s, c + Vector2(18, 18) * s]), col, 3 * s)
+			ci.draw_polyline(PackedVector2Array([c + Vector2(-6, -6) * s, c + Vector2(-2, 8) * s, c + Vector2(0, 20) * s]), dark, 3 * s)
+			for k in 3:   # long webbed fingers
+				ci.draw_line(c + Vector2(18, 18) * s, c + Vector2(15 + k * 3, 25) * s, col.lightened(0.15), 1.2 * s)
+			for k in 5:   # scales
+				ci.draw_arc(c + Vector2(-4 + (k % 3) * 5, -4 + (k / 3) * 7) * s, 2.5 * s, 0, PI, 6, dark, 1 * s)
 		"lurker":
 			# Something long and thin that waits in side passages: a stooped shape, long arms, pale eyes.
 			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-8, 30) * s, c + Vector2(8, 30) * s, c + Vector2(10, -4) * s,

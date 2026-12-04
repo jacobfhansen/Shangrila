@@ -53,8 +53,8 @@ var auto := false
 var fast := false      # hurry the current round
 var steps_quiet := 0
 var last_pos := Game.pos
-var A: GDScript = Game.area_script()    # MinesArea or ShrineArea (Game.site)
-var Q: GDScript = Game.quest_script()   # MinesQuest or ShrineQuest
+var A: GDScript = Game.area_script()    # MinesArea, ShrineArea or DrainsArea (Game.site)
+var Q: GDScript = Game.quest_script()   # MinesQuest, ShrineQuest or DrainsQuest
 var area = A.new()
 var talking := false
 var came_from := Game.pos   # the square before the last step (running from a placed group goes back there)
@@ -181,11 +181,11 @@ func _ready() -> void:
 		_hint()
 		return
 	var lv := Game.mine_level
-	if Game.site == "shrine":
-		say(ShrineQuest.arrive_line(lv, args.has("arrived")))
+	if Game.site != "mines":   # the shrine, the drains: their own arrivals
+		say(Q.arrive_line(lv, args.has("arrived")))
 		_hint()
-		if ShrineQuest.first_visit(lv):
-			_scene.call_deferred(ShrineArea.NAMES[lv - 1], ShrineQuest.arrival(lv))
+		if Q.first_visit(lv):
+			_scene.call_deferred(A.NAMES[lv - 1], Q.arrival(lv))
 		return
 	say("Level %d: %s." % [lv, MinesArea.NAMES[lv - 1].to_lower()] if args.has("arrived") else "You enter the mines. Daylight fades behind you.")
 	_hint()
@@ -262,7 +262,7 @@ func _after_move() -> void:
 			start_combat(c)
 			return
 		"note", "trap", "breach", "sigil", "pens", "stone", "hall":
-			_scene.call_deferred({"note": "Something written", "trap": "Careful!", "breach": "The breach",
+			_scene.call_deferred({"note": "Something written" if Game.site != "drains" else "Something on the floor", "trap": "Careful!", "breach": "The breach",
 				"sigil": "Something in the mud", "pens": "The fish pens", "stone": "The flooded hall",
 				"hall": "The flooded hall"}[t.kind], Q.scene(Game.mine_level, t))
 			return
@@ -313,7 +313,26 @@ func _hint() -> void:
 		"basin": "Ahead: the basin, its water clear now." if t.get("done", false)
 			else "Ahead: a stone basin, a faint light under black water.",
 		"hall": "Ahead: the flooded hall.",
+		"breach": "Ahead: the breach in the inner wall, walled up again." if t.get("done", false)
+			else "Ahead: a breach in the wall, its bricks spilled out.",
+		"tally": "Ahead: scratches on the wall, row under row.",
+		"drawing": "Ahead: a drawing on the bricks, in soot.",
+		"bricked": "Ahead: crooked bricks, laid from this side.",
+		"body": "Ahead: one of them, long dead, sitting against the wall.",
+		"boat": "Ahead: something small on the floor.",
+		"sump": "Ahead: a round pool, black, with a green light far down.",
+		"elder": "Ahead: the elder's empty seat." if t.get("done", false) else "Ahead: a great dead shape on a stone seat.",
+		"sea_gate": "Ahead: the sea gate, open on the sea." if t.get("done", false) else "Ahead: a great gate of green bronze.",
+		"record": "Ahead: shells strung on knotted cords.",
+		"remains": "Ahead: small bones in the weed.",
 	}.get(k, "")
+	if Game.site == "drains":
+		match k:
+			"exit": text = "Ahead: the ladder up to Grell's warehouse (walk on, or Space)."
+			"up": text = "Ahead: a shaft of grey light: the way up to the drains."
+			"pool": text = "Ahead: the deep channel, black water."
+			"chest": text = ("Ahead: a great clam shell." if Game.mine_level == 2 else "Ahead: a niche of stacked stones.") \
+				if not t.get("done", false) else "Ahead: an empty store."
 	if k == "up" and Game.site == "shrine":
 		text = "Ahead: the steps up to the grounds."
 	if k == "exit" and Game.site == "shrine":
@@ -364,8 +383,8 @@ func _use(t: Dictionary) -> void:
 
 ## Wandering monsters: by depth in the mines, from the marsh's own list at the shrine.
 func _wanderers() -> Combat:
-	if Game.site == "shrine":
-		var c := Combat.new(0, ShrineQuest.wandering(Game.mine_level))
+	if Game.site != "mines":
+		var c := Combat.new(0, Q.wandering(Game.mine_level))
 		c.dark = _dark()
 		return c
 	return Combat.new(Game.depth())
@@ -373,7 +392,7 @@ func _wanderers() -> Combat:
 
 ## Whether fights here are in the dark (the mines, and the temple under the shrine).
 func _dark() -> bool:
-	return Q.DARK if Game.site == "mines" else ShrineQuest.is_dark(Game.mine_level)
+	return Q.DARK if Game.site == "mines" else Q.is_dark(Game.mine_level)
 
 
 func _title(t: Dictionary) -> String:
@@ -382,7 +401,10 @@ func _title(t: Dictionary) -> String:
 		"warden": "The Warden", "vein": "A seam of ore", "pillar": "A carved pillar", "words": "Carved words",
 		"lift": "The lift", "carving": "Carvings on the wall", "statue": "A fallen statue",
 		"shrine_door": "The sunken door", "reign": "The king's reign", "ward_broken": "A broken ward",
-		"basin": "The basin", "up": "The steps"}.get(t.kind, "In the mines" if Game.site == "mines" else ShrineArea.NAMES[Game.mine_level - 1])
+		"basin": "The basin", "up": "The steps", "breach": "The breach", "tally": "The tally", "drawing": "The drawing",
+		"bricked": "The inner wall", "body": "One of the dead", "boat": "A child's boat", "sump": "The sump",
+		"elder": "The elder", "sea_gate": "The sea gate", "record": "The record", "remains": "The last of them"}.get(t.kind,
+			"In the mines" if Game.site == "mines" else A.NAMES[Game.mine_level - 1])
 
 
 ## Moves the party to another level: down or up a ladder (arriving by the matching way), or by lift.
@@ -395,6 +417,8 @@ func _travel(to: int, how: String) -> void:
 		return
 	if Game.site == "shrine":
 		say("You go down the steps..." if how == "down" else "You climb the steps, up into the daylight...")
+	elif Game.site == "drains":
+		say("You take a breath and go down into the water..." if how == "down" else "You swim up the shaft and climb out, gasping...")
 	else:
 		say({"down": "You climb down the ladder...", "up": "You climb up the ladder...", "lift": "The lift sinks and rises through the dark..."}[how])
 	Game.mine_level = to
@@ -441,8 +465,14 @@ func _on_close() -> void:
 	if talking or combat:
 		return
 	if Game.mine_level != 1 or (Game.pos - A.START).length() > 1.5:
-		say("The way out is at the mouth of the mines, on the first level." if Game.site == "mines"
-			else "The way back to Oggal is the causeway, where you came in.")
+		say({"mines": "The way out is at the mouth of the mines, on the first level.",
+			"drains": "The way out is the ladder up to Grell's warehouse, where you came down."}.get(Game.site,
+			"The way back to Oggal is the causeway, where you came in."))
+		return
+	if Game.site == "drains":
+		if await Game.main.confirm("Climb the ladder back up into Grell's warehouse?", "Climb"):
+			Game.to_mines()
+			Game.main.goto("city", {"district": "docks", "at": "warehouse"})
 		return
 	if Game.site == "shrine":
 		if await Game.main.confirm("Go back along the causeway to Oggal?"):
@@ -542,12 +572,21 @@ func _scene(title: String, lines: Array) -> void:
 	var box := DialogueBox.new()
 	box.cast = Q.cast()
 	box.host = host
-	box.journal = "mines" if Game.site == "mines" else "marsh"
+	box.journal = {"mines": "mines", "drains": "aub_thing"}.get(Game.site, "marsh")
 	box.journal_place = ("The mines, level %d: %s" % [Game.mine_level, title.to_lower()]) if Game.site == "mines" \
-		else "%s: %s" % [ShrineArea.NAMES[Game.mine_level - 1], title.to_lower()]
+		else "%s: %s" % [A.NAMES[Game.mine_level - 1], title.to_lower()]
 	Ui.place(box, Rect2(20, 180, 600, 286))   # sized before _ready builds it
 	ov.add_child(box)
-	box.effect.connect(_on_effect)
+	box.effect.connect(func(fx: String):
+		if fx.begins_with("cutout:"):   # a cutscene; the scene waits for it
+			box.set_paused(true)
+			box.prompt.text = ""
+			var cut := CutoutScene.new()
+			cut.kind = fx.substr(7)
+			cut.done.connect(func(): box.set_paused(false))
+			add_child(cut)
+			return
+		_on_effect(fx))
 	box.play(lines)
 	await box.finished
 	box.show_buttons([["Go on", func(): box.finished.emit()]])
@@ -592,7 +631,7 @@ func _state() -> String:
 	var parts := []
 	var st := LehanQuests.state()
 	for k in st:
-		if str(k).begins_with("m_") or str(k).begins_with("s_") or str(k).begins_with("marsh_"):
+		if str(k).begins_with("m_") or str(k).begins_with("s_") or str(k).begins_with("marsh_") or str(k).begins_with("d_"):
 			parts.append("%s=%s" % [k, st[k]])
 	parts.sort()
 	return ",".join(parts)
@@ -896,11 +935,14 @@ func _end_combat(result: String) -> void:
 		return
 	match result:
 		"won":
-			if Game.site == "shrine":
-				ShrineQuest.won(tag)
+			var extra = null
+			if Game.site != "mines":
+				extra = Q.won(tag)
 			elif tag != "" and tag != "warden":
 				LehanQuests.apply("q:m_grp_%s=1" % tag)
 			var lines := c.rewards()
+			if extra is String and extra != "":
+				lines.append(extra)
 			for l in lines:
 				say(l)
 			combat = null

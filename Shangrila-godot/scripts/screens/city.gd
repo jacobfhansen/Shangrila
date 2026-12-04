@@ -15,6 +15,7 @@ var talking := false
 var buttons: Array = []
 var plan: _Plan
 var map_btn: Button
+var _enter_drains := false   # a scene asked to go down the warehouse grating
 ## The places on the plan, by AubermontStreets.ENTRANCES key.
 const PLACE_NAMES := {"gate": "River Gate", "inn": "The Lamplighter", "shop": "Corvin's Arms",
 	"oldtown": "To the Old Town", "hill": "Hill Gate", "rivergate": "To the River Gate",
@@ -305,6 +306,9 @@ func _dialog(title: String, lines: Array, quest := "aubermont") -> void:
 			cut.done.connect(func(): box.set_paused(false))
 			add_child(cut)
 			return
+		if fx == "enter:drains":
+			_enter_drains = true   # down the grating once the scene is over
+			return
 		var l := AubermontData.apply(fx)
 		if l != "":
 			box.log_line(l))
@@ -313,6 +317,14 @@ func _dialog(title: String, lines: Array, quest := "aubermont") -> void:
 	box.show_buttons([["Goodbye", func(): box.finished.emit()]])
 	await box.finished
 	ov.queue_free()
+	if _enter_drains:
+		_enter_drains = false
+		Game.site = "drains"
+		Game.mine_level = 1
+		Game.pos = DrainsArea.START
+		Game.facing = DrainsArea.START_FACING
+		Game.main.goto("dungeon")
+		return
 	talking = false
 	map_btn.disabled = false
 	for b in buttons:

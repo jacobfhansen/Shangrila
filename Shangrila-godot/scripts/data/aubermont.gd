@@ -10,7 +10,8 @@ extends RefCounted
 ## (the temple's singers go up for the feast), aub_odo, aub_hesk ("told"), aub_vault ("heard": the
 ## iron door in the Morvane cellars), aub_grey ("seen"). The docks: aub_crates ("heard": the black
 ## ship's crates go up the hill), aub_porters ("signed": porters for that night), aub_ship ("seen":
-## the crates hold shrine stones), aub_thing ("taken" / "trail": Grell's warehouse), aub_henne
+## the crates hold shrine stones), aub_thing ("taken" / "trail" / "cleared" / "done": Grell's warehouse,
+## see DrainsQuest), aub_end ("fight" / "seal" / "rest": how it ended), aub_henne
 ## ("told": the Tidefolk, and Sasska under the wharves). See "The story onward" in IDEAS.md.
 
 const PEOPLE := {
@@ -708,6 +709,27 @@ static func _grell() -> Array:
 		]})
 	elif st == "taken":
 		out.append({"s": "grell", "t": "Well? Is it dead? No? Then the key's still in your pocket and my fish are still in its belly."})
+	elif st == "cleared":
+		var end := q("aub_end")
+		match end:
+			"seal":
+				out.append({"s": host, "t": "There was a breach in an old wall down there. It's walled up again. Nothing will come up into your warehouse."})
+				out.append({"s": "grell", "a": "sniffing at you", "t": "Walled up. And what was behind it? ...No. Don't tell me. I don't want to know what my fish have been feeding."})
+			"fight":
+				out.append({"s": host, "t": "It's dead. It and the rest of them. There were more, down in the old drains."})
+				out.append({"s": "grell", "t": "More. Of course there were more. Well, dead's dead, if dead stays dead."})
+			_:
+				out.append({"s": host, "t": "They've gone out with the tide. They won't come back."})
+				out.append({"s": "grell", "t": "Out with the tide? That's a sailor's way of saying it. ...Funny thing. Last night the old drains breathed. Every grating on the quay, a long cold breath of clean sea air, and a sound under it like a lot of people sighing. The lads swore it was singing."})
+		out.append({"s": "grell", "a": "counting coins into a hand", "t": "Thirty silver, as promised. I'll have the grating bolted all the same."})
+		out.append(_fx("silver:30"))
+		out.append(_fx("q:aub_thing=done"))
+		out.append(_fx("xp:%s" % LehanQuests.DONE_XP))
+		out.append({"n": "(Grell's warehouse is safe again. You get 30 silver.)"})
+		if end == "rest" and host != "":
+			out.append({"sp": "Thirty silver. For them. It's a good thing he doesn't know."})
+	elif st == "done":
+		out.append({"s": "grell", "t": "Back in business, thanks to you. If you ever need a warehouse, mine's quiet now."})
 	else:
 		out.append({"s": "grell", "t": "Down the grating, was it? Then I'll have the grating bolted when you're done. If you're done."})
 	return out
@@ -800,7 +822,15 @@ static func warehouse() -> Array:
 		out.append({"n": "(Grell Hobbe, the foreman on the quay, has the key.)"})
 		return out
 	if st != "taken":
-		out.append({"n": "Inside, the broken grating at the back, and the dark below it. Whatever it was went down there."})
+		if st == "done":
+			out.append({"n": "Inside, Grell's men are stacking barrels again. At the back, the old grating, back in its place." if q("aub_end") == "seal"
+				else "Inside, Grell's men are stacking barrels again. At the back the old grating; the air that comes up through it smells only of the sea now."})
+		else:
+			out.append({"n": "Inside, the broken grating at the back, and the dark below it. Whatever it was went down there."})
+		out.append({"choice": "warehouse", "options": [
+			{"t": "Climb down the grating.", "silent": true, "after": [_fx("enter:drains")]},
+			{"t": "Not now.", "silent": true, "after": []},
+		]})
 		return out
 	out.append({"choice": "warehouse", "options": [
 		{"t": "Unlock the chain and go in.", "silent": true,
@@ -810,7 +840,11 @@ static func warehouse() -> Array:
 				{"n": "At the back of the warehouse the old sewer grating lies pushed aside. Cold air breathes up out of the hole, and the dark down there drips and echoes."},
 				_fx("q:aub_thing=trail")]
 				+ ([{"sp": "Scales. Did you see? It wasn't an animal. It stood like a man."}] if host != "" else [])
-				+ [{"n": "(Whatever it is lives down in the old sewers under the docks. To finish Grell's job you'll have to go down after it.)"}]},
+				+ [{"n": "(Whatever it is lives down in the old sewers under the docks. To finish Grell's job you'll have to go down after it.)"},
+					{"choice": "down", "options": [
+						{"t": "Climb down after it.", "silent": true, "after": [_fx("enter:drains")]},
+						{"t": "Not yet.", "silent": true, "after": []},
+					]}]},
 		{"t": "Not yet.", "silent": true, "after": []},
 	]})
 	return out

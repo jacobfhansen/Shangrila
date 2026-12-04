@@ -48,6 +48,7 @@ func _draw() -> void:
 		"Thuug": _thuug()
 		"Aeldroe": _aeldroe()
 		"Nisk": _nisk()
+		"Tidefolk": _tidefolk()
 		_: _human()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if dim:
@@ -133,6 +134,30 @@ func _aeldroe() -> void:
 	# A faint shimmer.
 	for i in 5:
 		draw_circle(Vector2(14 + i * 9, 14 + (i % 2) * 30), 0.8, Color(1, 1, 1, 0.35))
+
+
+## One of the Tidefolk, the fishmen of the mudflats (only the dead are left): a long fish's head,
+## grey-white scales, a ragged crest, a lipless mouth, and eyes gone white.
+func _tidefolk() -> void:
+	var skin := _c("skin", "#a8b8b0")
+	_shoulders(_c("cloth", "#3a4a44"), 24)
+	var crest := PackedVector2Array([Vector2(26, 12), Vector2(30, 2), Vector2(33, 9), Vector2(37, 1), Vector2(39, 10), Vector2(42, 6), Vector2(41, 16)])
+	draw_colored_polygon(crest, skin.darkened(0.3))
+	var head := PackedVector2Array([Vector2(18, 30), Vector2(22, 16), Vector2(32, 10), Vector2(42, 14), Vector2(47, 26),
+		Vector2(44, 40), Vector2(36, 48), Vector2(26, 46), Vector2(20, 40)])
+	draw_colored_polygon(head, skin)
+	draw_polyline(head + PackedVector2Array([head[0]]), INK, 1.0, true)
+	for k in 7:   # scales
+		draw_arc(Vector2(24 + (k % 4) * 6 + (k / 4) * 3, 20 + (k / 4) * 6), 3.0, 0, PI, 6, skin.darkened(0.25), 1.0)
+	for sx in [-1.0, 1.0]:   # gill slits
+		for k in 3:
+			draw_line(Vector2(32 + sx * 12, 34 + k * 3), Vector2(32 + sx * 15, 32 + k * 3), skin.darkened(0.45), 1.0)
+	draw_polyline(PackedVector2Array([Vector2(24, 40), Vector2(32, 43), Vector2(40, 40)]), INK, 1.4, true)
+	for k in 5:
+		draw_line(Vector2(26 + k * 3, 41), Vector2(26.5 + k * 3, 43.5), Color("#e8e8d8"), 0.8)
+	for x in [25.0, 39.0]:   # round fish eyes, gone white
+		draw_circle(Vector2(x, 28), 4.2, Color("#e4ece8"))
+		draw_arc(Vector2(x, 28), 4.2, 0, TAU, 16, INK, 1.0, true)
 
 
 func _nisk() -> void:

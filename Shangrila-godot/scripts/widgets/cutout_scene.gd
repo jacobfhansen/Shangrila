@@ -15,17 +15,20 @@ extends Control
 ## "aubermont" (the first sight of Aubermont: cresting a rise in the rain, the black city on four
 ## hills at the mouth of the Aube, the great houses walled on the highest and the Morvane tower
 ## with one window lit, smoke, crows, masts in the harbour, the company on the road to the gate).
+## "tide" (a memory, in the drains under the docks: the king on the sea wall raises his hand, and
+## the sea stands up and comes over the Tidefolk's stilt houses on the mudflats, while far out a
+## little boat with two figures in it rows away under the moon).
 ## The spirit's memories have a style of their own: faded gold ink drawing itself on dark parchment.
 
 signal done
 
 ## Every cutscene there is (the cutscenes tour plays them all: tools/cutscenes.sh).
-const KINDS := ["lehan", "oggal", "aubermont", "possess:joss", "possess:maera", "possess:ommuk", "possess:ithrae", "possess:tikkat", "fishman"]
+const KINDS := ["lehan", "oggal", "aubermont", "tide", "possess:joss", "possess:maera", "possess:ommuk", "possess:ithrae", "possess:tikkat", "fishman"]
 const PANEL := Rect2(100, 40, 440, 300)
-const LENGTHS := {"fishman": 4.6, "possess": 6.4, "lehan": 6.0, "oggal": 6.4, "aubermont": 6.6}
+const LENGTHS := {"fishman": 4.6, "possess": 6.4, "lehan": 6.0, "oggal": 6.4, "aubermont": 6.6, "tide": 7.0}
 ## Their names in the quest log, where every cutscene seen can be watched again.
 const TITLES := {"possess": "The spirit takes hold", "lehan": "Lehan at evening", "oggal": "Oggal out of the mist",
-	"aubermont": "Aubermont on its four hills", "fishman": "The thing in the warehouse"}
+	"aubermont": "Aubermont on its four hills", "fishman": "The thing in the warehouse", "tide": "The king's sea"}
 
 var kind := "fishman"
 var length := 4.6
@@ -136,6 +139,8 @@ class _Stage:
 			_oggal()
 		elif kind == "aubermont":
 			_aubermont()
+		elif kind == "tide":
+			_tide()
 		else:
 			_fishman_scene()
 
@@ -463,6 +468,92 @@ class _Stage:
 				_ink(PackedVector2Array([back, back.lerp(shoulder, 0.5) + Vector2(-dir * 4, -3), shoulder, f + Vector2(dir * 9, 0), back]), k * 1.4, ink)
 				if k > 0.7:
 					draw_arc(nod, 4.5, 0, TAU, 10, ink, 1.5)
+
+	## A memory: the king's sea. The sea wall, the crowned one on it, the stilt houses out on the
+	## mudflats; his arm comes up, and the sea stands up and comes in over the houses. Far out, the
+	## boat with the two of them in it rows on into the dark.
+	func _tide() -> void:
+		var W := size.x
+		var H := size.y
+		draw_rect(Rect2(0, 0, W, H), Color(0.09, 0.07, 0.05))
+		for k in 6:   # the parchment's stains
+			draw_circle(Vector2(40 + k * 73 % 400, 50 + k * 97 % 220), 30 + k * 7, Color(0.16, 0.12, 0.07, 0.35))
+		var ink := Color(GOLD_INK, 0.85 + 0.15 * sin(t * 3.0))
+		var faint := Color(ink, ink.a * 0.35)
+		# The moon, and the far horizon.
+		var moon := PackedVector2Array()
+		for k in 17:
+			moon.append(Vector2(380, 46) + Vector2.from_angle(k * TAU / 16.0) * 13)
+		_ink(moon, t / 0.6, ink)
+		_ink(PackedVector2Array([Vector2(150, 150), Vector2(440, 150)]), (t - 0.2) / 0.5, ink)
+		# The boat, far out, two figures in it, rowing west out of the picture.
+		var gone := 1.0 - smoothstep(5.2, 6.4, t)
+		if t > 0.7 and gone > 0.0:
+			var bx := 330.0 + t * 9.0
+			var bink := Color(ink, ink.a * gone)
+			var bp := (t - 0.7) / 0.5
+			_ink(PackedVector2Array([Vector2(bx - 13, 145), Vector2(bx + 13, 145), Vector2(bx + 9, 150), Vector2(bx - 9, 150), Vector2(bx - 13, 145)]), bp, bink)
+			_ink(PackedVector2Array([Vector2(bx - 3, 145), Vector2(bx - 3, 134)]), bp - 0.4, bink)
+			_ink(PackedVector2Array([Vector2(bx + 4, 145), Vector2(bx + 4, 136)]), bp - 0.5, bink)
+			if bp > 0.9:
+				draw_arc(Vector2(bx - 3, 131), 2.5, 0, TAU, 8, bink, 1.5)
+				draw_arc(Vector2(bx + 4, 133), 2.5, 0, TAU, 8, bink, 1.5)
+				draw_line(Vector2(bx - 4, 132), Vector2(bx - 8, 142), bink, 1.0)   # her long hair
+		# The sea's level: low at first, then it stands up and comes in over the mudflats.
+		var rise := smoothstep(2.3, 4.4, t)
+		var level := lerpf(258.0, 156.0, rise)
+		var amp := 4.0 + 16.0 * smoothstep(2.0, 2.8, t) * (1.0 - smoothstep(3.8, 5.2, t))
+		# The stilt houses, with their little people, until the water takes them.
+		for i in 7:
+			var hx := 184.0 + i * 36.0
+			var hp := (t - 0.5 - i * 0.08) / 0.4
+			var under := smoothstep(205.0, 175.0, level + sin(hx * 0.05 + t * 3.0) * amp)
+			var hc := Color(ink, ink.a * (1.0 - under * 0.75) * (1.0 - smoothstep(4.6, 5.6, t) * under))
+			_ink(PackedVector2Array([Vector2(hx - 10, 240), Vector2(hx - 10, 205)]), hp, hc)
+			_ink(PackedVector2Array([Vector2(hx + 10, 240), Vector2(hx + 10, 205)]), hp, hc)
+			_ink(PackedVector2Array([Vector2(hx - 14, 205), Vector2(hx - 12, 190), Vector2(hx + 12, 190), Vector2(hx + 14, 205), Vector2(hx - 14, 205)]), hp - 0.3, hc)
+			_ink(PackedVector2Array([Vector2(hx - 16, 191), Vector2(hx, 176 - (i % 2) * 4), Vector2(hx + 16, 191)]), hp - 0.6, hc)
+			if hp > 1.0 and under < 0.4:
+				for p in (i % 3) + 1:
+					var px := hx - 6 + p * 6
+					draw_line(Vector2(px, 205), Vector2(px, 198), hc, 1.5)
+					draw_circle(Vector2(px, 196), 1.6, hc)
+		# The sea wall at the left, its battlements, and the city behind it.
+		var wall := PackedVector2Array([Vector2(0, 122)])
+		for k in 7:
+			var x := 4.0 + k * 20.0
+			wall.append_array([Vector2(x, 122), Vector2(x, 114), Vector2(x + 10, 114), Vector2(x + 10, 122)])
+		wall.append_array([Vector2(146, 122), Vector2(152, H)])
+		_ink(wall, (t - 0.1) / 0.7, ink)
+		# The king on the wall: a crowned figure in a long cloak. His arm comes up, and stays up.
+		var k0 := Vector2(84, 122)
+		var kp := (t - 0.6) / 0.5
+		_ink(PackedVector2Array([k0 + Vector2(-8, 0), k0 + Vector2(-3, -26), k0 + Vector2(3, -26), k0 + Vector2(8, 0)]), kp, ink)
+		if kp > 0.6:
+			draw_arc(k0 + Vector2(0, -32), 5.5, 0, TAU, 12, ink, 1.8)
+			draw_polyline(PackedVector2Array([k0 + Vector2(-5, -37), k0 + Vector2(-4, -43), k0 + Vector2(-1, -39), k0 + Vector2(1, -45),
+				k0 + Vector2(3, -39), k0 + Vector2(5, -43), k0 + Vector2(5, -37)]), ink, 1.5)
+			var up := smoothstep(1.6, 2.2, t) * (1.0 - smoothstep(5.6, 6.3, t))
+			var hand := (k0 + Vector2(10, -6)).lerp(k0 + Vector2(22, -50), up)
+			draw_polyline(PackedVector2Array([k0 + Vector2(3, -24), (k0 + Vector2(8, -16)).lerp(k0 + Vector2(12, -34), up), hand]), ink, 2.0)
+			if up > 0.95 and t < 5.4:   # light gathered round the raised hand
+				for r in 8:
+					var an := r * TAU / 8.0 + t
+					draw_line(hand + Vector2.from_angle(an) * 4, hand + Vector2.from_angle(an) * (8 + 3 * sin(t * 9 + r)), faint, 1.2)
+		# The sea: a line across the flats, rising, its crest curling, shaded under it.
+		if t > 2.0:
+			var wave := PackedVector2Array()
+			var x := 152.0
+			while x <= W + 1:
+				wave.append(Vector2(x, level + sin(x * 0.05 + t * 3.0) * amp + sin(x * 0.13 - t * 2.0) * amp * 0.25))
+				x += 6.0
+			var fill := wave.duplicate()
+			fill.append(Vector2(W, H))
+			fill.append(Vector2(152, H))
+			draw_colored_polygon(fill, Color(GOLD_INK, 0.08 + 0.06 * rise))
+			for hy in range(int(level) + 14, int(H), 14):
+				draw_line(Vector2(156, hy), Vector2(W - 4, hy), Color(ink, ink.a * 0.12), 1.0)
+			_ink(wave, (t - 2.0) / 0.6, ink)
 
 	## A line of ink drawn as far as `prog` (0 to 1) along it.
 	func _ink(pts: PackedVector2Array, prog: float, col: Color) -> void:

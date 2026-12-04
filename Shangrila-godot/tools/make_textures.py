@@ -1618,6 +1618,182 @@ def aubermont_docks():
     glow.save(OUT / "aub_tavern_glow.png")
 
 
+# ---------------------------------------------------------------- the Tidefolk's drains (docks)
+
+def _webbed_hand(d, cx, cy, r, col):
+    """A webbed hand pressed into mortar or drawn in soot: a palm and four long fingers."""
+    d.ellipse([cx - r, cy - r * 0.8, cx + r, cy + r * 0.8], fill=col)
+    tips = []
+    for k in range(4):
+        a = np.pi * (1.15 + k * 0.23)
+        tx, ty = cx + np.cos(a) * r * 2.2, cy + np.sin(a) * r * 2.2
+        tips.append((tx, ty))
+        d.line([(cx, cy), (tx, ty)], fill=col, width=max(2, int(r * 0.45)))
+    d.polygon([(cx, cy)] + tips, fill=tuple(int(c * 0.9 + 20) for c in col))
+
+
+def drains_textures():
+    w = h = 256
+    # The old drains: small dark bricks, slick, green-black slime running down from the top
+    # and a tide line low down.
+    base = blocks(w, h, 12, 5, 1201, mortar=2, base=(92, 64, 50), jitter=12)
+    arr = np.array(base).astype(float)
+    ys = np.linspace(0, 1, h)[:, None]
+    streak = tile_noise(w, h, 14, 1202, 3)
+    runs = np.clip((tile_noise(w, 1, 30, 1203, 2)[0][None, :] - 0.55) * 4, 0, 1) * np.clip(1.2 - ys * 1.4, 0, 1)
+    m = np.clip(runs + np.clip((ys - 0.72) * 3, 0, 1) * 0.8 + (streak - 0.5) * 0.3, 0, 1)[..., None] * 0.7
+    arr = arr * (1 - m) + np.array([34, 44, 30]) * m
+    arr *= 0.85
+    brick = to_img(arr)
+    brick.save(OUT / "drain_brick.png")
+    fl = blocks(128, 128, 4, 3, 1204, mortar=2, base=(70, 58, 48), jitter=10)
+    fa = np.array(fl).astype(float)
+    wet = tile_noise(128, 128, 6, 1205, 4)[..., None]
+    fa = fa * (0.65 + 0.35 * wet) + np.array([20, 28, 22]) * (1 - wet) * 0.6
+    to_img(fa).save(OUT / "drain_floor.png")
+    # The survivors' tally: rows of marks scratched into the brick, five to a group, a row of
+    # little fish-glyphs (names) after each, fewer each row, most of them struck through.
+    img = brick.copy()
+    d = ImageDraw.Draw(img)
+    rng = np.random.default_rng(1206)
+    scratch = (176, 156, 132)
+    names = [7, 6, 5, 3, 2, 1]
+    for r, n in enumerate(names):
+        y = 22 + r * 38
+        x = 12
+        for g in range(3 if r < 3 else 2):
+            for k in range(4):
+                d.line([(x + k * 6, y), (x + k * 6 + int(rng.integers(-2, 3)), y + 22)], fill=scratch, width=2)
+            d.line([(x - 3, y + 16), (x + 24, y + 4)], fill=scratch, width=2)
+            x += 34
+        x = max(x, 112)
+        for k in range(n):
+            fx = x + k * 18
+            d.ellipse([fx, y + 6, fx + 9, y + 14], outline=scratch, width=2)
+            d.line([(fx + 9, y + 10), (fx + 13, y + 6), (fx + 13, y + 14), (fx + 9, y + 10)], fill=scratch, width=2)
+            if k < n - (1 if r < 5 else 0) and r > 0:
+                d.line([(fx - 2, y + 16), (fx + 14, y + 4)], fill=(200, 184, 160), width=2)
+    img.save(OUT / "drain_tally.png")
+    # The soot drawing: the harbour at night under a moon, a boat, three Tidefolk at the oars,
+    # and in it two tall figures, a woman with long hair and a man, looking back. Behind, the
+    # city wall and a crowned shape on it, its arm raised.
+    img = brick.copy()
+    d = ImageDraw.Draw(img)
+    soot = (14, 12, 10)
+    d.ellipse([196, 20, 226, 50], outline=soot, width=3)                    # the moon
+    d.line([(10, 92), (40, 92), (40, 70), (70, 70), (70, 92), (110, 92), (110, 76), (128, 76)], fill=soot, width=3)
+    d.line([(128, 76), (128, 92), (150, 92)], fill=soot, width=3)            # the city wall
+    d.ellipse([84, 50, 94, 60], outline=soot, width=3)                       # the crowned one
+    d.line([(89, 60), (89, 70)], fill=soot, width=3)
+    d.line([(89, 62), (102, 48)], fill=soot, width=3)                        # arm raised
+    d.line([(84, 50), (86, 44), (89, 49), (92, 44), (94, 50)], fill=soot, width=3)
+    for k in range(5):                                                       # the water
+        y = 150 + k * 18
+        pts = [(x, y + 5 * np.sin(x / 11.0 + k)) for x in range(6, 250, 6)]
+        d.line(pts, fill=soot, width=3)
+    d.polygon([(70, 150), (190, 150), (176, 170), (84, 170)], outline=soot)   # the boat
+    d.line([(70, 150), (190, 150)], fill=soot, width=3)
+    for k, ox in enumerate((92, 112, 132)):                                   # rowers
+        d.ellipse([ox - 5, 132, ox + 5, 142], outline=soot, width=3)
+        d.line([(ox, 142), (ox, 150)], fill=soot, width=3)
+        d.line([(ox, 146), (ox - 18, 176)], fill=soot, width=3)                # oars
+        d.line([(ox + 5, 134), (ox + 9, 130)], fill=soot, width=3)             # a fin
+    d.ellipse([153, 100, 163, 111], outline=soot, width=3)                    # the woman
+    d.line([(158, 111), (155, 150)], fill=soot, width=3)
+    d.line([(154, 104), (147, 136)], fill=soot, width=3)                      # long hair
+    d.line([(163, 104), (166, 128)], fill=soot, width=3)
+    d.ellipse([170, 104, 180, 114], outline=soot, width=3)                    # the man
+    d.line([(175, 114), (175, 150)], fill=soot, width=3)
+    d.line([(175, 124), (160, 126)], fill=soot, width=3)                      # his arm round her
+    smudge = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(smudge).ellipse([40, 30, 240, 210], fill=34)
+    img = Image.composite(Image.new("RGB", (w, h), (30, 26, 22)), img, smudge.filter(ImageFilter.GaussianBlur(30)))
+    img.save(OUT / "drain_drawing.png")
+    # The wall they built behind them: bricks laid from this side in a hurry, crooked, mortar
+    # squeezed out between them and never smoothed, webbed hands pressed into it.
+    img = Image.new("RGB", (w, h), (60, 52, 44))
+    d = ImageDraw.Draw(img)
+    rng = np.random.default_rng(1207)
+    y = 0
+    while y < h:
+        bh = int(rng.integers(16, 24))
+        x = int(rng.integers(-20, 0))
+        while x < w:
+            bw = int(rng.integers(30, 50))
+            sh = int(rng.integers(-14, 14))
+            tilt = int(rng.integers(-3, 4))
+            d.polygon([(x + 2, y + 2 + tilt), (x + bw - 2, y + 2 - tilt), (x + bw - 2, y + bh - 2 - tilt), (x + 2, y + bh - 2 + tilt)],
+                fill=(78 + sh, 56 + sh, 44 + sh))
+            x += bw + int(rng.integers(3, 8))
+        y += bh + int(rng.integers(3, 7))
+    for (cx, cy, r) in ((70, 120, 9), (176, 88, 8), (132, 196, 7)):
+        _webbed_hand(d, cx, cy, r, (44, 40, 34))
+    img = Image.blend(img, to_img(np.array(img).astype(float) * (0.7 + 0.5 * tile_noise(w, h, 8, 1208, 3)[..., None])), 0.6)
+    img.save(OUT / "drain_bricked.png")
+    # The deep: stone under the sea, furred with weed, crusted with barnacles and mussels.
+    dw = blocks(w, h, 5, 2, 1209, mortar=4, base=(60, 80, 78), jitter=10)
+    da = np.array(dw).astype(float)
+    weed = tile_noise(w, h, 9, 1210, 4)[..., None]
+    da = da * (0.7 + 0.4 * weed) + np.array([20, 46, 30]) * np.clip(weed - 0.45, 0, 1) * 1.6
+    img = to_img(da)
+    d = ImageDraw.Draw(img)
+    rng = np.random.default_rng(1211)
+    for _ in range(90):
+        x, y = int(rng.integers(0, w)), int(rng.integers(0, h))
+        r = int(rng.integers(2, 5))
+        if rng.random() < 0.7:
+            d.ellipse([x - r, y - r, x + r, y + r], fill=(150, 156, 140), outline=(90, 96, 86))
+        else:
+            d.ellipse([x - r // 2 - 1, y - r, x + r // 2 + 1, y + r], fill=(30, 34, 48))
+    img.save(OUT / "deep_wall.png")
+    sf = tile_noise(128, 128, 7, 1212, 4)[..., None]
+    img = to_img(np.array([70, 76, 62]) * (0.7 + 0.5 * sf))
+    d = ImageDraw.Draw(img)
+    for _ in range(26):
+        x, y = int(rng.integers(0, 128)), int(rng.integers(0, 128))
+        d.chord([x - 4, y - 3, x + 4, y + 5], 180, 360, fill=(170, 160, 140))
+    img.save(OUT / "deep_floor.png")
+    # The sea gate: a great sluice of green bronze in a stone frame, ribbed, its wheel in the
+    # middle, barnacles thick along the bottom.
+    img = Image.new("RGB", (w, h), (40, 70, 60))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, w, h], fill=(54, 76, 70))
+    d.rectangle([20, 12, 236, h], fill=(70, 104, 84), outline=(34, 52, 44), width=6)
+    for k in range(6):
+        y = 30 + k * 38
+        d.rectangle([24, y, 232, y + 8], fill=(56, 84, 66))
+        for x in range(36, 230, 28):
+            d.ellipse([x - 3, y + 1, x + 3, y + 7], fill=(110, 140, 110))
+    cx, cy = 128, 120
+    d.ellipse([cx - 44, cy - 44, cx + 44, cy + 44], outline=(120, 96, 50), width=8)
+    for k in range(6):
+        a = k * np.pi / 3
+        d.line([(cx, cy), (cx + np.cos(a) * 44, cy + np.sin(a) * 44)], fill=(120, 96, 50), width=6)
+    d.ellipse([cx - 9, cy - 9, cx + 9, cy + 9], fill=(140, 112, 60))
+    for _ in range(90):
+        x, y = int(rng.integers(20, 236)), int(rng.integers(200, 256))
+        r = int(rng.integers(3, 7))
+        d.ellipse([x - r, y - r, x + r, y + r], fill=(160, 164, 148), outline=(96, 100, 90))
+    img.save(OUT / "sea_gate.png")
+    # The elder's record: flat shells, scratched, strung on knotted cords in rows across a niche.
+    img = Image.open(OUT / "deep_wall.png").copy()
+    d = ImageDraw.Draw(img)
+    d.rectangle([20, 24, 236, 232], fill=(26, 34, 34), outline=(80, 96, 90), width=5)
+    for r in range(6):
+        y = 46 + r * 32
+        d.line([(28, y), (228, y)], fill=(150, 130, 96), width=2)
+        for k in range(8):
+            x = 40 + k * 24 + (r % 2) * 6
+            if (r * 8 + k) % 11 == 7:
+                continue   # a gap: a shell lost
+            d.ellipse([x - 9, y + 2, x + 9, y + 20], fill=(196, 186, 160), outline=(120, 110, 92))
+            for m in range(3):
+                d.line([(x - 5 + m * 4, y + 6), (x - 3 + m * 4, y + 15)], fill=(90, 80, 66), width=1)
+            if k % 3 == 1:
+                d.ellipse([x - 2, y - 3, x + 2, y + 1], fill=(150, 130, 96))   # a knot
+    img.save(OUT / "shell_record.png")
+
+
 if __name__ == "__main__":
     floor_tiles()
     dark_stone()
@@ -1648,3 +1824,4 @@ if __name__ == "__main__":
     aubermont_hill()
     inn_interiors()
     aubermont_docks()
+    drains_textures()

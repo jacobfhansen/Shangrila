@@ -388,14 +388,27 @@ in the new diggings, and the jailers' oath-bound dead in the sealed galleries. P
   Grell Hobbe, whose chained warehouse has something in it at night: a new quest, "The Thing in
   the Warehouse". With his key the party sees it, tall and scaled, go down a broken grating into
   the old sewers, in a short paper-cutout animation (a toy theatre of flat card; a click skips
-  it). The sewers come next.
+  it).
+- **The Tidefolk's drains** (under the docks, down Grell's grating): the city's old drain, a
+  breach in a crooked inner wall, and behind it the rooms where the Tidefolk hid after the king's
+  sea drowned their houses: a survivors' tally, a soot drawing of a woman and a man rowed out of
+  the harbour by night, the wall they bricked up behind them, a child's shell boat, their dead
+  (the Tidefolk Dead, and the Tall One from the warehouse). A dead Tidefolk's shell charm lets its
+  wearer breathe under water. Below a sump lies the flooded deep, only for a party that can all
+  breathe there (Thuug, and whoever wears a breath charm): the elder's record on knotted cords,
+  the Tidefolk's pearls, and the drowned elder holding the sea gate shut, who knows the king in
+  the host. Three endings, each paid by Grell: fight the dead, seal the breach, or open the sea
+  gate (by the truth, a plea, a lie, or a fight) so the tide takes the dead out to sea, with a
+  memory in gold ink, the Lady's Comb and the Elder's Pearl (a breath ring).
 - **Cutscenes:** short animations at important moments (`CutoutScene`), the present as a paper
   theatre and the spirit's memories in gold ink on dark parchment. The spirit taking hold of its
   host in the prologue (a wisp of light from the stone, then a glimpse of the hall where a crowd
   bows to it), the first sight of Lehan at evening (chimneys smoking, a windmill turning, the
   company walking up the road), arriving at Oggal (the mist thinning off the stilt huts, a punt,
   a heron), the first sight of Aubermont (four black hills in the rain, the Morvane tower's one
-  lit window), and the thing in Grell's warehouse. `tools/cutscenes.sh` plays them all in turn.
+  lit window), the thing in Grell's warehouse, and a memory in the drains (the king on the sea
+  wall raising his hand, the sea coming over the Tidefolk's stilt houses, a boat rowing away).
+  `tools/cutscenes.sh` plays them all in turn.
   Each one seen can be watched again from the quest log: a "▶ Watch again" link where it happened
   in a quest's record, and all of them under "Cutscenes" at the end of the list.
 - **Days, rest and checkpoints:** the game counts days (travel, each night's Sleep, a night at

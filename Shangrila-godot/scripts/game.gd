@@ -283,6 +283,16 @@ func _make_items() -> void:
 		"A disc of dark stone as wide as a hand, carved with a chain. Found in the shrine grounds.")
 	_it(56, "Wave Sigil", "sigil_wave", "#4a4c48", 3, 0, {"dims": true, "quest": true},
 		"A disc of dark stone as wide as a hand, carved with waves. Found in the shrine grounds.")
+	# The Tidefolk's drains under Aubermont's docks (DrainsQuest).
+	_it(57, "Shell Charm", "charm", "#e8e0cc", 1, 20, {"neck": true, "dims": true, "breath": true},
+		"A fish of white shell, carved swallowing its own tail, on a cord of plaited weed. Always cold, always wet. Worn at the neck, it lets its wearer breathe under water.")
+	_it(58, "Tidefolk Pearls", "pearls", "#d8d0e0", 2, 60, {"dims": true},
+		"A double handful of pearls, grey and pink and black, from the Tidefolk's clam in the flooded deep. A jeweller would pay well.")
+	_it(59, "The Lady's Comb", "comb", "#d8dce8", 1, 0, {"dims": true, "quest": true,
+		"text": "Pale silver, fine as frost, the work of the tall pale people. On its back, two letters twined together, and a third that someone has scratched out."},
+		"The comb the king's beloved gave old Eskel of the Tidefolk for rowing her and her lover out of the city.")
+	_it(60, "Elder's Pearl", "ring", "#303040", 1, 50, {"rfinger": true, "lfinger": true, "dims": true, "breath": true, "defense": 1},
+		"A black pearl set in a ring of bone, from the drowned elder's seat. Worn on a finger, it lets its wearer breathe under water, and the water seems to turn blows aside.")
 
 
 func item(id: int) -> Dictionary:
@@ -743,17 +753,23 @@ func add_silver(c: Dictionary, amount: int) -> void:
 
 ## The map code of the current dungeon (MinesArea or ShrineArea: the same static API).
 func area_script() -> GDScript:
-	return ShrineArea if site == "shrine" else MinesArea
+	match site:
+		"shrine": return ShrineArea
+		"drains": return DrainsArea
+	return MinesArea
 
 
 ## Its story code (MinesQuest or ShrineQuest).
 func quest_script() -> GDScript:
-	return ShrineQuest if site == "shrine" else MinesQuest
+	match site:
+		"shrine": return ShrineQuest
+		"drains": return DrainsQuest
+	return MinesQuest
 
 
 ## The level part of a visited square's key: each dungeon's levels get their own numbers.
 func vz() -> int:
-	return mine_level + (100 if site == "shrine" else 0)
+	return mine_level + {"shrine": 100, "drains": 200}.get(site, 0)
 
 
 ## Back to the mines' own state (after leaving the shrine): their entrance, level 1.
@@ -1166,6 +1182,8 @@ func place_name(screen: String) -> String:
 		"dungeon":
 			if site == "shrine":
 				return ShrineArea.NAMES[mine_level - 1]
+			if site == "drains":
+				return "Under the docks: " + DrainsArea.NAMES[mine_level - 1].to_lower()
 			var at_camp := MinesArea.kind_of(mine_level, MinesArea.char_at(mine_level, pos)) == "camp"
 			return "Mines level %d%s" % [mine_level, ", camp" if at_camp else ""]
 		"inn":
