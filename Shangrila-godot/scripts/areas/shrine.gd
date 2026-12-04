@@ -530,18 +530,7 @@ func _basin(root: Node3D, at: Vector3, merged: bool) -> void:
 
 ## Something pale standing in the water, waiting (a placed group of the Drowned).
 func _drowned_shape(root: Node3D, at: Vector3) -> void:
-	var m := _plain(Color(0.55, 0.6, 0.56))
-	_cyl(root, at + Vector3(-0.25, 0.6, 0.1), 0.18, 1.2, m, Vector3(0.05, 0, 0.08))
-	_cyl(root, at + Vector3(0.3, 0.55, -0.1), 0.17, 1.1, m, Vector3(-0.06, 0, -0.1))
-	var head := SphereMesh.new()
-	head.radius = 0.14
-	head.height = 0.28
-	for p in [Vector3(-0.22, 1.32, 0.12), Vector3(0.34, 1.2, -0.08)]:
-		var mi := MeshInstance3D.new()
-		mi.mesh = head
-		mi.material_override = m
-		mi.position = at + p
-		root.add_child(mi)
+	MonsterArt.stand(root, "drowned", at + Vector3(0, KNEE - 0.25, 0), 1.75, [Vector3(-0.3, 0, 0.1), Vector3(0.35, 0, -0.1)])
 
 
 # ---------------------------------------------------------------- props

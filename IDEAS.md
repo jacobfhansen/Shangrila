@@ -1546,6 +1546,36 @@ door (built); 4. the temple, the test and Insight (built).
 - Is Orrun or Ubba recruitable after the shrine (CHARACTERS.md has them as Tier 2 followers)?
 - Where does the next remnant point? (Proposed: north, see "The story onward".)
 
+### Wandering monsters you can see (agreed, not built)
+
+Today a wandering encounter is a dice roll on a step: the combat screen just pops up. Instead the
+monsters should be out there in the passages, visible, so the player decides whether to fight
+or slip away. Jacob's idea.
+
+- **Where.** The dungeon screen (the mines, the shrine and its temple, the Tidefolk drains),
+  Lehan's rat tunnels, and something new: the town streets at night (footpads, or worse).
+- **Spawning.** The per-step roll stays, but instead of a fight it puts a wandering group
+  somewhere out of the party's sight: round a corner, behind, a few squares off. Never on top
+  of the party, never in the view. Sleeping away from a camp can still be ambushed straight
+  into combat, as now.
+- **Seen in the view.** A group shows as its papercut cut-out (MonsterArt, the same figures
+  as the encounter window and the drains' Tidefolk dead), swaying, walking from square to
+  square. A group of several shows as two or three figures.
+- **Real time.** They move at their own pace even while the party stands still: fast monsters
+  quicker, slow ones slower. Stand still and they come to you; when one steps onto the party's
+  square (or the party walks into theirs) the fight starts as usual, with their group.
+- **Losing them.** They chase while they can see the party (line of sight down the grid). Out
+  of sight, they go to where they last saw it, then wander off after a while. Stealthy parties
+  (Nisk, Hide) are noticed later and lost sooner. Unaware groups just wander.
+- **Out of view.** A group behind or to the side shows as a soft red glow on that edge of the
+  view (left, right, or the bottom for behind) and a tick on the compass rim pointing at it,
+  brighter the closer it is.
+- **Open questions.** Whether placed groups (the camps, the Tidefolk dead) also wake and move
+  or stay put; whether groups that get bored leave the level (despawn) or keep roaming;
+  whether some monsters (bats, marsh lights) are faster than the party and can't be
+  out-walked; which towns get night streets (Lehan's and Aubermont's streets are first-person;
+  Oggal is a stilt village), and whether towns have a day and night at all yet.
+
 ### Cutscenes (agreed, not built; the first one is built)
 Jacob's idea, after the paper-cutout of the thing in Grell's warehouse: reading box after box of
 description gets tiring. A short animated cutscene at an important moment catches the player's

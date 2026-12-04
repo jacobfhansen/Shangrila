@@ -1612,6 +1612,55 @@ def aubermont_docks():
     d.arc([182, 56, 208, 74], 0, 180, fill=(190, 190, 196), width=4)
     d.line([(178, 44), (195, 38), (212, 44)], fill=(230, 230, 230), width=3)   # the gull
     img.save(OUT / "aub_tavern.png")
+    # The steps down to the docks: an arch opening on the harbour below, so it can't be missed:
+    # misty sky, the grey sea, masts and furled yards, quay roofs, a lit window, and the wet steps
+    # dropping away from the arch.
+    view = Image.new("RGB", (w, h), (0, 0, 0))
+    v = ImageDraw.Draw(view)
+    for y in range(h):
+        t = y / 140.0
+        c = tuple(int(a + (b - a) * min(t, 1)) for a, b in zip((92, 98, 106), (150, 154, 156)))
+        v.line([(0, y), (w, y)], fill=c)                                  # sea mist, lighter at the horizon
+    v.rectangle([0, 140, w, h], fill=(70, 80, 86))                         # the sea
+    for k in range(6):
+        y = 146 + k * 9
+        for x in range(int(rng.integers(0, 20)), w, 34):
+            v.line([(x, y), (x + 14, y)], fill=(104, 114, 118), width=1)   # glints on the swell
+    for x0, y0, x1 in ((50, 116, 120), (130, 124, 210)):                  # two hulls at the quay
+        v.polygon([(x0, y0), (x1, y0), (x1 - 8, y0 + 16), (x0 + 6, y0 + 16)], fill=(36, 32, 30))
+    for x, top, yards in ((72, 40, 3), (100, 52, 2), (156, 46, 3), (186, 60, 2)):
+        v.line([(x, top), (x, 126)], fill=(34, 30, 28), width=3)          # masts
+        for k in range(yards):
+            yy = top + 12 + k * 20
+            half = 22 - k * 4
+            v.line([(x - half, yy), (x + half, yy)], fill=(34, 30, 28), width=3)
+            v.line([(x - half, yy + 2), (x + half, yy + 2)], fill=(120, 116, 106), width=2)  # furled sail
+        v.line([(x, top), (x + 30, 126)], fill=(52, 48, 46), width=1)     # a stay
+    v.polygon([(0, 150), (0, 128), (22, 112), (44, 128), (44, 150)], fill=(40, 38, 40))   # quay roofs
+    v.polygon([(212, 150), (212, 120), (236, 104), (256, 120), (256, 150)], fill=(40, 38, 40))
+    v.rectangle([28, 134, 36, 142], fill=LIT)
+    v.rectangle([226, 128, 234, 136], fill=LIT)
+    v.rectangle([0, 150, w, 172], fill=(54, 54, 56))                       # the quay
+    for k in range(8):                                                     # the steps, nearest at the bottom
+        y = 172 + k * k + k * 3
+        y2 = 172 + (k + 1) * (k + 1) + (k + 1) * 3
+        v.rectangle([0, y, w, y2], fill=(44 + k * 5, 44 + k * 5, 48 + k * 5))
+        v.line([(0, y), (w, y)], fill=(104 + k * 6, 106 + k * 6, 112 + k * 6), width=2)   # wet nosings
+    v.polygon([(0, h), (96, 172), (96, 164), (0, 206)], fill=(30, 28, 30))            # low walls either side of the stair,
+    v.polygon([(w, h), (160, 172), (160, 164), (w, 206)], fill=(30, 28, 30))           # closing in as they go down
+    v.line([(0, 206), (96, 164)], fill=(70, 68, 70), width=2)
+    v.line([(w, 206), (160, 164)], fill=(70, 68, 70), width=2)
+    mask = Image.new("L", (w, h), 0)
+    _gothic(ImageDraw.Draw(mask), 46, 36, 210, h, 255, 255, 1, mullion=False)
+    img = blocks(w, h, 6, 3, 1407, mortar=3, base=(54, 52, 54), jitter=8)
+    img.paste(view, (0, 0), mask)
+    d = ImageDraw.Draw(img)
+    _gothic(d, 46, 36, 210, h, None, (24, 22, 22), 10, mullion=False)
+    d.rectangle([92, 8, 164, 30], fill=(40, 34, 28), outline=(130, 104, 60), width=2)   # a sign: an anchor
+    d.line([(128, 12), (128, 26)], fill=(190, 186, 176), width=3)
+    d.arc([118, 16, 138, 28], 0, 180, fill=(190, 186, 176), width=3)
+    d.line([(122, 14), (134, 14)], fill=(190, 186, 176), width=2)
+    img.save(OUT / "aub_docks_arch.png")
     glow = Image.new("RGB", (w, h), (0, 0, 0))
     g = ImageDraw.Draw(glow)
     g.rectangle([136, 102, 226, 190], fill=(255, 200, 120))

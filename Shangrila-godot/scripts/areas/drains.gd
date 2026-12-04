@@ -344,33 +344,14 @@ func _ladder(root: Node3D, at: Vector3, dv: Vector3) -> void:
 	root.add_child(gl)
 
 
-## One of the Tidefolk dead, standing hunched in the dark: a long body bent forward, a fish's head,
-## a ragged fin down the back. The Tall One is bigger.
+## One of the Tidefolk dead, standing hunched in the dark: the encounter window's papercut figure
+## (MonsterArt), stood up as a cut-out that turns to face you, swaying. The Tall One is bigger and alone.
 func _tidefolk(root: Node3D, at: Vector3, tall: bool, deep: bool) -> void:
-	var m := _plain(Color(0.5, 0.58, 0.52) if not deep else Color(0.42, 0.55, 0.55))
-	var s := 1.25 if tall else 1.0
-	var offs := [Vector3(0, 0, 0)] if tall else [Vector3(-0.35, 0, 0.15), Vector3(0.4, 0, -0.2)]
-	for o in offs:
-		var p: Vector3 = at + o
-		_cyl(root, p + Vector3(0, 0.55 * s, 0), 0.17 * s, 1.1 * s, m, Vector3(0.25, 0, 0))
-		var head := SphereMesh.new()
-		head.radius = 0.15 * s
-		head.height = 0.42 * s
-		var mi := MeshInstance3D.new()
-		mi.mesh = head
-		mi.material_override = m
-		mi.position = p + Vector3(0, 1.2 * s, -0.22 * s)
-		mi.rotation = Vector3(1.2, 0, 0)
-		root.add_child(mi)
-		_box(root, p + Vector3(0, 0.95 * s, 0.12 * s), Vector3(0.03, 0.5 * s, 0.25 * s), _plain(Color(0.35, 0.42, 0.38)), Vector3(0.3, 0, 0))
-		for sx in [-1, 1]:
-			_cyl(root, p + Vector3(0.2 * sx * s, 0.75 * s, -0.12 * s), 0.05 * s, 0.75 * s, m, Vector3(0.5, 0, 0.25 * sx))
-			var eye_m := StandardMaterial3D.new()
-			eye_m.albedo_color = Color(0.85, 0.95, 0.9)
-			eye_m.emission_enabled = true
-			eye_m.emission = Color(0.7, 0.9, 0.85)
-			eye_m.emission_energy_multiplier = 0.6
-			_box(root, p + Vector3(0.08 * sx * s, 1.24 * s, -0.33 * s), Vector3(0.04, 0.04, 0.04) * s, eye_m)
+	var tint := Color(0.85, 1.0, 1.0) if deep else Color.WHITE
+	if tall:
+		MonsterArt.stand(root, "tall_one", at, 2.1, [Vector3.ZERO], tint)
+	else:
+		MonsterArt.stand(root, "tide_dead", at, 1.65, [Vector3(-0.42, 0, 0.18), Vector3(0.45, 0, -0.25)], tint)
 
 
 ## A dead Tidefolk slumped against the wall, long gone to bone and scale. Around its neck, until it

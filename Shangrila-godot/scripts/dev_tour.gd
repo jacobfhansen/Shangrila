@@ -1277,6 +1277,8 @@ func _temple() -> void:
 	await _drive(m.current, [])
 	await _mine_use(2, Vector2i(1, 14), 3, [0], "50c_reign_west")
 	await _mine_use(2, Vector2i(2, 12), 2, [0])
+	await _mine_at(2, Vector2i(7, 15), 0)
+	await _shot("50d0_drowned_waiting")
 	await _mine_step(2, Vector2i(7, 15), 0)
 	await _mine_fight("50d_drowned")
 	for c in Game.party:
@@ -1560,6 +1562,13 @@ func _hill() -> void:
 func _docks() -> void:
 	var m: Node = Game.main
 	var c: Node = m.current
+	await get_tree().create_timer(1.0).timeout
+	c.area.pos = Vector2i(11, 12)   # the steps down, seen along the street: the harbour through the arch
+	c.area.facing = 1
+	c.view.snap()
+	c._after_move()
+	await get_tree().create_timer(0.5).timeout
+	await _shot("55_docks_steps")
 	c.area.place_at("docks", true)
 	c.view.snap()
 	c._use_ahead()
@@ -1677,6 +1686,15 @@ func _drains() -> void:
 	await _drive(m.current, [0])
 	await get_tree().create_timer(0.6).timeout
 	print("drains: through the breach to ", Game.pos, " breach ", LehanQuests.get_q("d_breach"))
+	for k in 2:   # back and forth again, now that nothing new is learned: the view must follow
+		Game.facing = (Game.facing + 2) % 4   # turn round to face the breach
+		m.current.view.snap()
+		m.current._on_examine()
+		await _drive(m.current, [0])
+		await get_tree().create_timer(0.8).timeout
+		var cam: Vector3 = m.current.view.cam.position
+		print("drains: recrossed to ", Game.pos, " facing ", Game.facing, " camera at ",
+			Vector2i(roundi(cam.x / DungeonView.CELL), roundi(cam.z / DungeonView.CELL)))
 	for look in [[Vector2i(8, 1), 0, "56d_drawing"], [Vector2i(1, 2), 3, "56e_tally"], [Vector2i(15, 8), 2, "56f_bricked"],
 			[Vector2i(15, 7), 0, "56g_boat"], [Vector2i(2, 6), 3, "56h_body"], [Vector2i(17, 1), 1, "56i_store"]]:
 		await _mine_at(1, look[0], look[1])
@@ -1685,6 +1703,12 @@ func _drains() -> void:
 		await _drive(m.current, [])
 		await get_tree().create_timer(0.6).timeout
 	print("drains: clues ", ["d_trail", "d_drawing", "d_tally", "d_bricked", "d_boat", "d_charm", "d_chest_1c"].map(func(k): return LehanQuests.get_q(k)))
+	await _mine_at(1, Vector2i(10, 3), 1)
+	await _shot("56i2_dead_waiting")
+	await _mine_at(1, Vector2i(13, 3), 1)
+	await _shot("56i3_dead_close")
+	await _mine_at(1, Vector2i(6, 2), 1)
+	await _shot("56i4_tall_one_waiting")
 	for g in [[Vector2i(7, 2), 1, "56j_tall_one"], [Vector2i(3, 4), 0, ""], [Vector2i(14, 3), 1, ""]]:
 		for c in Game.party:
 			c.hits = c.max_hits

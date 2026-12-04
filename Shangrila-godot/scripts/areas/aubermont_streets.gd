@@ -309,7 +309,8 @@ func build(root: Node3D, cam: Camera3D) -> void:
 					"G": low = "aub_gate"
 					"I": low = "aub_inn"
 					"S": low = "aub_shop"
-					"O", "A", "K", "R": low = "aub_arch"
+					"O", "A", "R": low = "aub_arch"
+					"K": low = "aub_docks_arch"   # the harbour seen through it, so the way down isn't missed
 					"N": low = "aub_tavern"
 					"H": low = "aub_hill_gate"
 				var flat := FLAT.contains(ch)

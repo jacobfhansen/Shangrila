@@ -564,6 +564,7 @@ func _scene(title: String, lines: Array) -> void:
 	if host == "":
 		lines = lines.filter(func(st): return not st.has("i") and not st.has("sp") and not (st.has("s") and st.s == ""))
 	var before := _state()
+	var before_at := [Game.pos, Game.facing]   # a scene can move the party too (over the drains' breach)
 	var ov := Control.new()
 	add_child(ov)
 	Ui.place(ov, Rect2(0, 0, 640, 480))
@@ -610,7 +611,7 @@ func _scene(title: String, lines: Array) -> void:
 		c.lethal = false   # he keeps the gate; he does not hunt the fallen
 		c.dark = true
 		start_combat(c)
-	elif _state() != before:
+	elif _state() != before or [Game.pos, Game.facing] != before_at:
 		Game.main.goto("dungeon", {"resume": true})
 	else:
 		_hint()
