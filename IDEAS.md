@@ -1546,6 +1546,37 @@ door (built); 4. the temple, the test and Insight (built).
 - Is Orrun or Ubba recruitable after the shrine (CHARACTERS.md has them as Tier 2 followers)?
 - Where does the next remnant point? (Proposed: north, see "The story onward".)
 
+### Papercut everywhere (agreed; Lehan and the screens built)
+
+Jacob likes the papercut look of the cutscenes and the monsters, and wants it everywhere.
+Agreed:
+
+- **Toy theatre, not just paper textures.** The 3D walking stays, but buildings become flat
+  card cut-outs: house fronts as stage flats cut round their gables and chimneys, with the sky
+  behind; props stood up like stage flats; layered rooftops and hills as backdrops.
+- **Style: the paper theatre** of the present-day cutscenes (muted coloured paper layers, soft
+  card shadows, dark cut silhouettes). Gold ink stays for the spirit's memories.
+- **Everything goes:** streets and buildings, sky and light (a paper sky, no real lighting),
+  the interiors and screens, and the UI frames. Lehan first.
+- **As built (Lehan and the screens).** `tools/paper_textures.py` draws everything as cut
+  paper: a `Card` lays hand-cut polygons with soft card shadows and adds paper grain.
+  - *Lehan's streets* (`LehanStreets.build`): every wall is a 5 m stage flat (two storeys and
+    a gable, eaves with a dormer, a stepped gable or a parapet), unlit; flats stand a little in
+    front of or behind each other and overlap, and each street's are a shade lighter or darker
+    by the way they face. Special fronts for the inn, smith, gate (the road and fields through
+    the arch), council (with its banner), Gell's warehouse and the tannery. The sky is a flat
+    colour with paper clouds and a paper sun; a ring of backdrop flats (far hills, the windmill,
+    a church tower, the town's roofs) stands round the town. Stalls, the well, the cart and the
+    barrels are cut-outs turning to face you, like the people.
+  - *The screens:* the stone background is a dark card table of laid sheets; `Ui.frame` is a
+    card laid on a card (the edge colour a sheet a little bigger); buttons, tooltips and text
+    fields are cut card (`Ui.card`). This changes every screen at once.
+  - *Interiors:* the Lehan inn's picture and the council hall (panels, banners, the smoky fire,
+    the scarred table as a sheet in front of the councillors) are cut paper. The smith's
+    portrait stays: it is "The Enemy", the one painting left from 1997.
+- **Next:** Oggal, Aubermont, the road and the world map; then the dungeons (paper rock,
+  bricks and water); the remaining inn pictures and shop portraits.
+
 ### Wandering monsters you can see (agreed; built in the dungeons and the tunnels)
 
 Today a wandering encounter is a dice roll on a step: the combat screen just pops up. Instead the

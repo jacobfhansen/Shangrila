@@ -55,21 +55,11 @@ func _make_theme() -> Theme:
 	t.default_font = f
 	t.default_font_size = 13
 
-	var mk := func(bg: Color, edge: Color) -> StyleBoxFlat:
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = bg
-		sb.border_color = edge
-		sb.set_border_width_all(2)
-		sb.set_corner_radius_all(3)
-		sb.content_margin_left = 4
-		sb.content_margin_right = 4
-		sb.content_margin_top = 2
-		sb.content_margin_bottom = 2
-		return sb
-	t.set_stylebox("normal", "Button", mk.call(Color("#3a2814"), Color("#a07a40")))
-	t.set_stylebox("hover", "Button", mk.call(Color("#54391c"), Color("#e0b060")))
-	t.set_stylebox("pressed", "Button", mk.call(Color("#e0c080"), Color("#fff0c0")))
-	t.set_stylebox("disabled", "Button", mk.call(Color(0.15, 0.13, 0.11, 0.8), Color("#4a4030")))
+	# Buttons are cut card (Ui.card): a dark sheet, lighter under the mouse, cream when pressed.
+	t.set_stylebox("normal", "Button", Ui.card(Color("#6a4a2a")))
+	t.set_stylebox("hover", "Button", Ui.card(Color("#8a6236")))
+	t.set_stylebox("pressed", "Button", Ui.card(Color("#e8cc8c"), false))
+	t.set_stylebox("disabled", "Button", Ui.card(Color(0.3, 0.26, 0.22, 0.75)))
 	t.set_stylebox("focus", "Button", StyleBoxEmpty.new())
 	t.set_color("font_color", "Button", Ui.TEXT)
 	t.set_color("font_hover_color", "Button", Color("#fff4d0"))
@@ -77,15 +67,13 @@ func _make_theme() -> Theme:
 	t.set_color("font_disabled_color", "Button", Color("#6a6050"))
 	t.set_font_size("font_size", "Button", 13)
 
-	t.set_stylebox("normal", "LineEdit", mk.call(Color("#f0e0b8"), Color("#5a3a18")))
-	t.set_stylebox("focus", "LineEdit", mk.call(Color("#fff0c8"), Color("#a07a40")))
+	t.set_stylebox("normal", "LineEdit", Ui.card(Color("#f0e0b8")))
+	t.set_stylebox("focus", "LineEdit", Ui.card(Color("#fff4d4")))
 	t.set_color("font_color", "LineEdit", Ui.INK)
 	t.set_color("caret_color", "LineEdit", Ui.INK)
 	t.set_font_size("font_size", "LineEdit", 16)
 
-	var tip := mk.call(Color("#1a120a"), Color("#a07a40"))
-	tip.set_border_width_all(1)
-	t.set_stylebox("panel", "TooltipPanel", tip)
+	t.set_stylebox("panel", "TooltipPanel", Ui.card(Color("#2a1e14")))
 	t.set_color("font_color", "TooltipLabel", Ui.TEXT)
 	t.set_font_size("font_size", "TooltipLabel", 12)
 	return t

@@ -39,6 +39,7 @@ const MAP := [
 ]
 const CELL := DungeonView.CELL
 const STOREY := 2.0           # height of one storey of a house front
+const FLAT_H := 5.0           # a house front's stage flat: two storeys and its gable (paper_house_*)
 const BUILDING := "#DIGHKkXT"
 const EXITS := {"D": "smith", "I": "inn", "G": "gate", "H": "hideout", "K": "council", "X": "warehouse", "T": "tannery"}
 ## Where each place on the town map is entered: the street cell in front of it, and the
@@ -115,32 +116,25 @@ func ahead() -> Vector2i:
 # ---------------------------------------------------------------- building the scene
 
 func build(root: Node3D, cam: Camera3D) -> void:
+	# A toy theatre of cut paper (IDEAS.md, "Papercut everywhere"): every house front is a stage
+	# flat, a card cut round its gables and chimneys with the sky showing behind; the sky is a
+	# flat sheet with paper clouds and a paper sun hung in it; beyond the roofs stand flats of
+	# far hills, the town's other roofs and a windmill. Nothing is lit: the paper's own colours
+	# and card shadows do the work, and each street's fronts are a shade lighter or darker by
+	# the way they face, like layers of card.
 	var env := Environment.new()
-	var sky := Sky.new()
-	var sm := ProceduralSkyMaterial.new()
-	sm.sky_top_color = Color("#5d86c0")
-	sm.sky_horizon_color = Color("#c8d4e0")
-	sm.ground_horizon_color = Color("#a89880")
-	sm.ground_bottom_color = Color("#605040")
-	sky.sky_material = sm
-	env.sky = sky
-	env.background_mode = Environment.BG_SKY
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color("#9cc0d8")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.78, 0.76, 0.72)
-	env.ambient_light_energy = 0.75
+	env.ambient_light_color = Color.WHITE
 	var we := WorldEnvironment.new()
 	we.environment = env
 	root.add_child(we)
-	var sun := DirectionalLight3D.new()
-	sun.light_color = Color(1.0, 0.95, 0.85)
-	sun.light_energy = 0.9
-	sun.rotation = Vector3(deg_to_rad(-50), deg_to_rad(35), 0)
-	root.add_child(sun)
 	cam.fov = 75
+	_sky(root)
 
 	var floors := _st()
-	var by_tex := {}   # texture name -> SurfaceTool
-	var roofs := _st()
+	var fronts := {}   # texture -> SurfaceTool, by facing (for the shade of each street's card)
 	var h := CELL / 2.0
 	for y in MAP.size():
 		for x in MAP[y].length():
@@ -155,65 +149,108 @@ func build(root: Node3D, cam: Camera3D) -> void:
 				if not BUILDING.contains(ch):
 					continue
 				var dv := Vector3(Game.DIR_VEC[d].x, 0, Game.DIR_VEC[d].y)
-				var wall_c := c + dv * h
-				var variant := absi(n.x * 7 + n.y * 13) % 4
-				var low := "house_low_%d" % variant
-				match ch:
-					"D": low = "smith_front"
-					"I": low = "inn_front"
-					"G": low = "town_gate"
-					"H": low = "house_low_0"
-					"K": low = "council_door"
-					"X": low = "warehouse_front"
-					"T": low = "tannery_front"
-					"k": low = "council_low"
-				# How the wall ends on either side (along `side`): 1 at an outside corner (the
-				# building ends), -1 at an inside corner (another wall meets it), 0 if it runs on.
-				# Overhangs grow or shrink by their depth at the corners so neighbours meet.
-				var side_v := Vector3.UP.cross(-dv)
-				var side_g := Vector2i(roundi(side_v.x), roundi(side_v.z))
-				var kl := _corner(n, cell, -side_g)
-				var kr := _corner(n, cell, side_g)
-				_tool(by_tex, low)
-				_quad(by_tex[low], wall_c + Vector3(0, STOREY / 2.0, 0), -dv, Vector3.UP, h, STOREY / 2.0)
-				var up := "house_up_%d" % ((variant + 1) % 4)
-				if ch == "K" or ch == "k":
-					up = "council_up"
-				_tool(by_tex, up)
-				_tool(by_tex, "planks")
-				var jut := 0.12   # the upper storey juts out a little over the street, as in old towns
-				_quad_ext(by_tex[up], wall_c - dv * jut + Vector3(0, STOREY * 1.5, 0), -dv, Vector3.UP,
-					h + kl * jut, h + kr * jut, STOREY / 2.0)
-				# The underside of the overhang, closing the gap between the two storeys.
-				_quad_ext(by_tex["planks"], wall_c - dv * jut / 2.0 + Vector3(0, STOREY, 0), Vector3.DOWN, -dv,
-					h + kl * jut, h + kr * jut, jut / 2.0)
-				# A roof sloping back from the eaves (a hip at outside corners, a valley at inside
-				# ones), with a board along the edge and a soffit under the overhang.
-				var eave_out := 0.3
-				var depth := 1.6
-				var eave := wall_c - dv * eave_out + Vector3(0, STOREY * 2.0, 0)
-				var ridge := wall_c + dv * depth + Vector3(0, STOREY * 2.0 + 1.5, 0)
-				_slope(roofs, eave, ridge, dv, h + kl * eave_out, h + kr * eave_out, h - kl * depth, h - kr * depth)
-				_quad_ext(by_tex["planks"], eave + Vector3(0, -0.06, 0), -dv, Vector3.UP,
-					h + kl * eave_out, h + kr * eave_out, 0.08)
-				_quad_ext(by_tex["planks"], wall_c - dv * 0.21 + Vector3(0, STOREY * 2.0 - 0.13, 0), Vector3.DOWN, -dv,
-					h + kl * 0.21, h + kr * 0.21, 0.1)
-	_add(root, floors, _mat("cobbles", Color(0.95, 0.92, 0.88), 2.0))
-	for t in by_tex:
-		_add(root, by_tex[t], _mat(t, Color.WHITE))
-	_add(root, roofs, _mat("roof_tiles", Color(0.9, 0.85, 0.8)))
+				var variant := absi(n.x * 7 + n.y * 13 + n.x * n.y) % 6
+				var tex: String = {"D": "paper_smith", "I": "paper_inn", "G": "paper_gate", "H": "paper_house_1",
+					"K": "paper_council_door", "k": "paper_council", "X": "paper_warehouse", "T": "paper_tannery"}.get(ch, "paper_house_%d" % variant)
+				# Neighbouring flats stand a little in front of or behind each other, and overlap at
+				# the sides so no gap shows between them: layers of card.
+				var depth: float = [0.0, 0.05, 0.1][absi(n.x * 3 + n.y * 5) % 3]
+				var key := "%s|%d" % [tex, d]
+				_tool(fronts, key)
+				_quad_ext(fronts[key], c + dv * (h - depth) + Vector3(0, FLAT_H / 2.0, 0), -dv, Vector3.UP,
+					h + 0.07, h + 0.07, FLAT_H / 2.0)
+	var cob := _paper("paper_cobbles", Color.WHITE, false)
+	cob.uv1_scale = Vector3(1.6, 1.6, 1)
+	_add(root, floors, cob)
+	for key in fronts:
+		var parts: PackedStringArray = key.split("|")
+		var d := int(parts[1])
+		var tint: Color = [Color(0.88, 0.88, 0.92), Color(0.97, 0.95, 0.92), Color(1.0, 1.0, 1.0), Color(0.93, 0.92, 0.9)][d]
+		_add(root, fronts[key], _paper(parts[0], tint, true))
+		# The flat's back, seen over the roofs from other streets: the same card, in shadow.
+		var back := MeshInstance3D.new()
+		back.mesh = fronts[key].commit()
+		var bm := _paper(parts[0], Color(0.42, 0.38, 0.36), true)
+		bm.cull_mode = BaseMaterial3D.CULL_FRONT
+		back.material_override = bm
+		root.add_child(back)
 
 	for y in MAP.size():
 		for x in MAP[y].length():
 			var at := Vector3(x * CELL, 0, y * CELL)
 			match MAP[y][x]:
-				"W": _well(root, at)
-				"S": _stall(root, at, x + y)
-				"C": _cart(root, at)
-				"B": _barrels(root, at)
+				"W": _flat(root, at, "paper_well", 1.7)
+				"S": _flat(root, at, "paper_stall_%d" % ((x + y) % 3), 1.9)
+				"C": _flat(root, at, "paper_cart", 1.8)
+				"B": _flat(root, at, "paper_barrels", 1.4)
 				var ch:
 					if MarketData.PEOPLE.has(ch) and not _gone(ch):
 						_person(root, at, MarketData.PEOPLE[ch])
+
+
+## The sky's hangings: a ring of flats beyond the town (hills, roofs, a windmill), paper clouds
+## and a paper sun, all far off.
+func _sky(root: Node3D) -> void:
+	var mid := Vector3(MAP[0].length() * CELL / 2.0, 0, MAP.size() * CELL / 2.0)
+	var r := 44.0
+	var segs := 16
+	var ring := _st()
+	for i in segs:
+		var a0 := TAU * i / segs
+		var a1 := TAU * (i + 1) / segs
+		var p0 := mid + Vector3(cos(a0), 0, sin(a0)) * r
+		var p1 := mid + Vector3(cos(a1), 0, sin(a1)) * r
+		var lo := -1.5
+		var hi := 15.0
+		var u0 := float(i) / segs * 2.0   # the backdrop goes round twice
+		var u1 := float(i + 1) / segs * 2.0
+		for v in [[p0, lo, u0, 0.995], [p0, hi, u0, 0.006], [p1, hi, u1, 0.006], [p0, lo, u0, 0.995], [p1, hi, u1, 0.006], [p1, lo, u1, 0.995]]:
+			ring.set_normal((mid - v[0]).normalized())
+			ring.set_uv(Vector2(v[2], v[3]))
+			ring.add_vertex(v[0] + Vector3(0, v[1], 0))
+	var bm := _paper("paper_backdrop", Color.WHITE, true)
+	bm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	bm.texture_repeat = true
+	_add(root, ring, bm)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1997
+	for k in 7:
+		var a := TAU * k / 7.0 + rng.randf_range(-0.3, 0.3)
+		var sp := _sprite(root, "paper_cloud_%d" % (k % 3), rng.randf_range(9.0, 14.0), BaseMaterial3D.BILLBOARD_ENABLED)
+		sp.position = mid + Vector3(cos(a), 0, sin(a)) * 38.0 + Vector3(0, rng.randf_range(16.0, 24.0), 0)
+	var sun := _sprite(root, "paper_sun", 7.0, BaseMaterial3D.BILLBOARD_ENABLED)
+	sun.position = mid + Vector3(-0.5, 0, -0.85).normalized() * 40.0 + Vector3(0, 26.0, 0)
+
+
+func _sprite(root: Node3D, tex: String, width: float, mode: int) -> Sprite3D:
+	var sp := Sprite3D.new()
+	sp.texture = Ui.tex(tex)
+	sp.billboard = mode
+	sp.shaded = false
+	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	sp.pixel_size = width / float(sp.texture.get_width())
+	root.add_child(sp)
+	return sp
+
+
+## A prop as a stage flat standing on the cobbles, turning to face you: `width` metres wide.
+func _flat(root: Node3D, at: Vector3, tex: String, width: float) -> void:
+	var sp := _sprite(root, tex, width, BaseMaterial3D.BILLBOARD_FIXED_Y)
+	sp.position = at + Vector3(0, sp.texture.get_height() * sp.pixel_size / 2.0 - 0.02, 0)
+
+
+## Unlit paper: its colours as cut, `cutout` for flats with sky around them.
+func _paper(tex: String, tint: Color, cutout: bool) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = Ui.tex(tex)
+	m.albedo_color = tint
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	if cutout:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		m.alpha_scissor_threshold = 0.5
+	return m
 
 
 func _st() -> SurfaceTool:
@@ -240,17 +277,6 @@ func _quad(st: SurfaceTool, c: Vector3, n: Vector3, u: Vector3, hw: float, hh: f
 		st.add_vertex(v[0])
 
 
-## A roof plane from the eave line up to the ridge line, both `hw` either side.
-## 1 if building `n`'s wall (seen from open `cell`) ends at an outside corner on side `e`,
-## -1 at an inside corner, 0 if it runs straight on.
-func _corner(n: Vector2i, cell: Vector2i, e: Vector2i) -> int:
-	if not BUILDING.contains(_char(n + e)):
-		return 1
-	if BUILDING.contains(_char(cell + e)):
-		return -1
-	return 0
-
-
 ## A rectangle like _quad, but reaching `left` and `right` out from the centre (along u x n).
 func _quad_ext(st: SurfaceTool, c: Vector3, n: Vector3, u: Vector3, left: float, right: float, hh: float) -> void:
 	var r := u.cross(n)
@@ -264,136 +290,11 @@ func _quad_ext(st: SurfaceTool, c: Vector3, n: Vector3, u: Vector3, left: float,
 		st.add_vertex(v[0])
 
 
-## A roof plane from the eave line up to the ridge line. Each edge reaches its own distance to
-## either side, so the plane can end in a hip (narrower at the ridge) or run into a valley
-## (wider at the ridge).
-func _slope(st: SurfaceTool, eave: Vector3, ridge: Vector3, dv: Vector3, el: float, er: float, rl: float, rr: float) -> void:
-	if rl + rr < 0.0:   # both ends hipped on a narrow building: meet in a point
-		var mid := (rr - rl) / 2.0
-		rl = -mid
-		rr = mid
-	var side := Vector3.UP.cross(-dv)
-	var n := (ridge - eave).cross(side).normalized()
-	if n.y < 0:
-		n = -n
-	var w := maxf(el + er, 0.01)
-	var pts := [[ridge - side * rl, Vector2((el - rl) / w, 0)], [ridge + side * rr, Vector2((el + rr) / w, 0)],
-		[eave + side * er, Vector2(1, 1)], [ridge - side * rl, Vector2((el - rl) / w, 0)],
-		[eave + side * er, Vector2(1, 1)], [eave - side * el, Vector2(0, 1)]]
-	for v in pts:
-		st.set_normal(n)
-		st.set_uv(v[1])
-		st.add_vertex(v[0])
-
-
-func _mat(tex: String, tint: Color, uv_scale := 1.0) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = Ui.tex(tex)
-	m.albedo_color = tint
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	m.roughness = 0.95
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.uv1_scale = Vector3(uv_scale, uv_scale, 1)
-	return m
-
-
-func _plain(col: Color) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = col
-	m.roughness = 0.9
-	return m
-
-
 func _add(root: Node3D, st: SurfaceTool, m: Material) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.material_override = m
 	root.add_child(mi)
-
-
-func _box(root: Node3D, at: Vector3, sz: Vector3, m: Material, rot := Vector3.ZERO) -> MeshInstance3D:
-	var bm := BoxMesh.new()
-	bm.size = sz
-	var mi := MeshInstance3D.new()
-	mi.mesh = bm
-	mi.material_override = m
-	mi.position = at
-	mi.rotation = rot
-	root.add_child(mi)
-	return mi
-
-
-func _cyl(root: Node3D, at: Vector3, r: float, ht: float, m: Material, rot := Vector3.ZERO) -> MeshInstance3D:
-	var cm := CylinderMesh.new()
-	cm.top_radius = r
-	cm.bottom_radius = r
-	cm.height = ht
-	var mi := MeshInstance3D.new()
-	mi.mesh = cm
-	mi.material_override = m
-	mi.position = at
-	mi.rotation = rot
-	root.add_child(mi)
-	return mi
-
-
-func _well(root: Node3D, at: Vector3) -> void:
-	_cyl(root, at + Vector3(0, 0.38, 0), 0.6, 0.76, _mat("dark_stone", Color(1.1, 1.05, 1.0)))
-	_cyl(root, at + Vector3(0, 0.77, 0), 0.48, 0.02, _plain(Color(0.03, 0.03, 0.05)))
-	var wood := _mat("planks", Color.WHITE)
-	for s in [-1.0, 1.0]:
-		_box(root, at + Vector3(s * 0.62, 1.1, 0), Vector3(0.1, 1.5, 0.1), wood)
-	_box(root, at + Vector3(0, 1.75, 0), Vector3(1.4, 0.1, 0.1), wood)
-	var roof := PrismMesh.new()
-	roof.size = Vector3(1.7, 0.5, 1.2)
-	var mi := MeshInstance3D.new()
-	mi.mesh = roof
-	mi.material_override = _mat("roof_tiles", Color(0.85, 0.8, 0.75))
-	mi.position = at + Vector3(0, 2.05, 0)
-	root.add_child(mi)
-	_cyl(root, at + Vector3(0, 1.3, 0), 0.12, 0.25, wood)
-
-
-func _stall(root: Node3D, at: Vector3, seed_: int) -> void:
-	var wood := _mat("planks", Color.WHITE)
-	_box(root, at + Vector3(0, 0.45, 0), Vector3(1.6, 0.9, 0.9), wood)
-	for sx in [-0.75, 0.75]:
-		for sz in [-0.4, 0.4]:
-			_box(root, at + Vector3(sx, 1.0, sz), Vector3(0.07, 2.0, 0.07), wood)
-	_box(root, at + Vector3(0, 2.0, 0.1), Vector3(1.8, 0.04, 1.3), _mat("awning", Color.WHITE), Vector3(deg_to_rad(12), 0, 0))
-	# Wares on the counter: fruit, cloth, pots.
-	var cols := [Color("#c0402a"), Color("#e0b030"), Color("#6a9a40"), Color("#8a5aa0"), Color("#d08040")]
-	for i in 5:
-		var col: Color = cols[(i + seed_) % cols.size()]
-		var p := at + Vector3(-0.6 + i * 0.3, 0.98, -0.1 + (i % 2) * 0.2)
-		if (i + seed_) % 3 == 0:
-			_box(root, p, Vector3(0.22, 0.14, 0.2), _plain(col))
-		else:
-			var sm := SphereMesh.new()
-			sm.radius = 0.09
-			sm.height = 0.18
-			var mi := MeshInstance3D.new()
-			mi.mesh = sm
-			mi.material_override = _plain(col)
-			mi.position = p
-			root.add_child(mi)
-
-
-func _cart(root: Node3D, at: Vector3) -> void:
-	var wood := _mat("planks", Color(0.9, 0.85, 0.8))
-	_box(root, at + Vector3(0, 0.7, 0), Vector3(1.0, 0.12, 1.5), wood)
-	for s in [-1.0, 1.0]:
-		_box(root, at + Vector3(s * 0.5, 0.9, 0), Vector3(0.06, 0.4, 1.5), wood)
-		_cyl(root, at + Vector3(s * 0.6, 0.45, 0.2), 0.45, 0.08, _plain(Color("#4a3420")), Vector3(0, 0, PI / 2))
-		_box(root, at + Vector3(s * 0.35, 0.55, -1.1), Vector3(0.06, 0.06, 1.0), wood, Vector3(deg_to_rad(-15), 0, 0))
-	_box(root, at + Vector3(0, 1.0, 0.2), Vector3(0.7, 0.4, 0.8), _plain(Color("#a08a60")))
-
-
-func _barrels(root: Node3D, at: Vector3) -> void:
-	var m := _mat("planks", Color(0.8, 0.65, 0.5))
-	for p in [Vector3(-0.35, 0, -0.25), Vector3(0.35, 0, -0.1), Vector3(-0.05, 0, 0.4)]:
-		_cyl(root, at + p + Vector3(0, 0.45, 0), 0.32, 0.9, m)
-		_cyl(root, at + p + Vector3(0, 0.9, 0), 0.3, 0.02, _plain(Color("#3a2a1a")))
 
 
 func _person(root: Node3D, at: Vector3, who: Dictionary) -> void:

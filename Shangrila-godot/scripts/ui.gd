@@ -107,19 +107,40 @@ static func shade(parent: Node, r: Rect2, col := Color(0, 0, 0, 0.45)) -> ColorR
 
 
 static func frame(parent: Node, r: Rect2, bg := PANEL, edge := EDGE, width := 2) -> Panel:
+	# A card laid on a card (IDEAS.md, "Papercut everywhere"): the edge colour is a sheet cut a
+	# little bigger, the panel itself a sheet on top, both with uneven edges and a soft shadow.
 	var p := Panel.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = edge
-	sb.set_border_width_all(width)
-	sb.set_corner_radius_all(3)
-	sb.shadow_color = Color(0, 0, 0, 0.5)
-	sb.shadow_size = 3
-	p.add_theme_stylebox_override("panel", sb)
+	p.add_theme_stylebox_override("panel", card(edge))
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(p)
 	place(p, r)
+	var face := Panel.new()
+	face.add_theme_stylebox_override("panel", card(bg, false))
+	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(face)
+	var w := float(width) + 0.5
+	place(face, Rect2(Vector2(w, w), r.size - Vector2(w, w) * 2.0))
 	return p
+
+
+## A piece of cut card in `col` (the paper_card template, tinted): uneven edges, paper grain and,
+## with `shadow`, a soft shadow on what is below.
+static func card(col: Color, shadow := true) -> StyleBoxTexture:
+	var sb := StyleBoxTexture.new()
+	sb.texture = tex("paper_card")
+	sb.set_texture_margin_all(14)
+	sb.modulate_color = col if shadow else col
+	# The template's card stands 3 px in from its top and left and 5-6 px from the other sides
+	# (the shadow's room): reach out so the card itself fills the rectangle.
+	sb.expand_margin_left = 3
+	sb.expand_margin_top = 3
+	sb.expand_margin_right = 5 if shadow else 3
+	sb.expand_margin_bottom = 6 if shadow else 3
+	sb.content_margin_left = 4
+	sb.content_margin_right = 4
+	sb.content_margin_top = 2
+	sb.content_margin_bottom = 2
+	return sb
 
 
 ## A parchment panel (procedural texture, see tools/make_textures.py).
@@ -130,10 +151,11 @@ static func parchment(parent: Node, r: Rect2) -> Control:
 	return holder
 
 
-## The stone background used behind most screens.
+## The background behind most screens. Now a dark card table: sheets of dark paper laid over each other (the name stays, for the many
+## screens that call it).
 static func stone_background(parent: Node, darken := 0.35) -> void:
-	image(parent, "dark_stone", Rect2(0, 0, 640, 480), true)
-	shade(parent, Rect2(0, 0, 640, 480), Color(0, 0, 0, darken))
+	image(parent, "paper_bg", Rect2(0, 0, 640, 480))
+	shade(parent, Rect2(0, 0, 640, 480), Color(0, 0, 0, darken * 0.4))
 
 
 static func chain(parent: Node, pos: Vector2, length: float) -> void:

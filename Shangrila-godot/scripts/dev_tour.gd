@@ -19,6 +19,8 @@ func _ready() -> void:
 		_quests_only.call_deferred()
 	elif part == "mines":
 		_mines_part.call_deferred()
+	elif part == "lehan":
+		_lehan_part.call_deferred()
 	elif part == "cutscenes":
 		_cutscenes_part.call_deferred()
 	else:
@@ -44,6 +46,30 @@ func _cutscenes_part() -> void:
 		name_l.queue_free()
 		await get_tree().create_timer(0.8).timeout
 	print("cutscenes part done")
+	get_tree().quit()
+
+
+## Lehan as a paper theatre: views along its streets, then its inn, smith and council.
+func _lehan_part() -> void:
+	var m: Node = Game.main
+	Checkpoints.start("council", "joss")
+	await get_tree().create_timer(1.0).timeout
+	var views := [[Vector2i(11, 18), 0, "70a_gate_road"], [Vector2i(11, 10), 0, "70b_square_north"],
+		[Vector2i(12, 4), 2, "70c_square_south"], [Vector2i(11, 15), 3, "70d_tanners_row"],
+		[Vector2i(13, 6), 1, "70e_inn_lane"], [Vector2i(4, 5), 0, "70f_smith_street"], [Vector2i(9, 9), 1, "70g_square_east"]]
+	for v in views:
+		var st: Node = m.current
+		st.area.pos = v[0]
+		st.area.facing = v[1]
+		st.view.snap()
+		st._after_move()
+		await get_tree().create_timer(0.3).timeout
+		await _shot(v[2])
+	for scr in [["inn", "71a_inn"], ["shop", "71b_smith"], ["council", "71c_council"]]:
+		m.goto(scr[0])
+		await get_tree().create_timer(1.2).timeout
+		await _shot(scr[1])
+	print("lehan part done")
 	get_tree().quit()
 
 

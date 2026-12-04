@@ -12,17 +12,7 @@ func _ready() -> void:
 	# The hall: panelled wall, three councillors, the table in front of them.
 	var hall := Rect2(20, 40, 600, 142)
 	Ui.frame(self, hall.grow(3), Color("#2a1c0e"), Color("#a07a40"), 2)
-	var wall := ColorRect.new()
-	wall.color = Color("#3a2a1a")
-	wall.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(wall)
-	Ui.place(wall, hall)
-	for i in 6:
-		var panel := ColorRect.new()
-		panel.color = Color("#46321e")
-		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(panel)
-		Ui.place(panel, Rect2(hall.position.x + 12 + i * 98, hall.position.y + 8, 88, 82))
+	Ui.image(self, "paper_council_hall", hall)   # cut paper: panels, banners, the smoky fire
 	for i in CouncilData.SEATS.size():
 		var seat: Array = CouncilData.SEATS[i]
 		var who: Dictionary = CouncilData.CAST[seat[0]]
@@ -34,16 +24,7 @@ func _ready() -> void:
 		fig.tooltip_text = "%s, %s" % [seat[1], seat[2]]
 		add_child(fig)
 		Ui.place(fig, Rect2(118 + i * 170, 46, 64, 128))
-	var table := ColorRect.new()
-	table.color = Color("#5a3a1e")
-	table.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(table)
-	Ui.place(table, Rect2(hall.position.x, 134, hall.size.x, hall.end.y - 134))
-	var edge := ColorRect.new()
-	edge.color = Color("#7a5230")
-	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(edge)
-	Ui.place(edge, Rect2(hall.position.x, 134, hall.size.x, 5))
+	Ui.image(self, "paper_council_table", Rect2(hall.position.x, 130, hall.size.x, 50 * hall.size.x / 600.0))
 	for i in CouncilData.SEATS.size():
 		var seat: Array = CouncilData.SEATS[i]
 		Ui.label(self, seat[1], Vector2(60 + i * 170, 142), 13, Ui.GOLD, 180, HORIZONTAL_ALIGNMENT_CENTER)
