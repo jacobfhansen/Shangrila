@@ -400,6 +400,17 @@ in the new diggings, and the jailers' oath-bound dead in the sealed galleries. P
   the host. Three endings, each paid by Grell: fight the dead, seal the breach, or open the sea
   gate (by the truth, a plea, a lie, or a fight) so the tide takes the dead out to sea, with a
   memory in gold ink, the Lady's Comb and the Elder's Pearl (a breath ring).
+- **Wandering monsters you can see:** in the dungeons (the mines, the shrine and its temple, the
+  drains) a wandering group turns up out of sight and walks the passages in real time, as
+  swaying papercut figures (`Wanderers`, `MonsterArt`). It wanders until it sees the party, then
+  comes for it; out of sight it goes to where it last saw you, looks about and wanders off, and
+  in the end leaves. Stand still and it reaches you; walk into it and the fight starts. A group
+  near but out of view shows as a red glow on that edge of the view and a tick on the compass
+  (`EdgeGlow`). A party of mostly Nisk is spotted later. Sleeping away from a camp can still be
+  ambushed straight into a fight.
+  Lehan's tunnels have them too: rats and bats, one group at a time, and meeting them is a fight
+  in a window over the view where everyone fights on their own and the spirit can guide or ward
+  its host (`BattleWindow`); losing it is not deadly (you come to, robbed, and climb out).
 - **Cutscenes:** short animations at important moments (`CutoutScene`), the present as a paper
   theatre and the spirit's memories in gold ink on dark parchment. The spirit taking hold of its
   host in the prologue (a wisp of light from the stone, then a glimpse of the hall where a crowd

@@ -13,6 +13,7 @@ var cam: Camera3D
 var busy := false
 var yaw := 0.0
 var area: Object = null   # set before adding to the tree
+var root: Node3D          # the scene the area built (wandering monsters are added to it)
 
 
 func _ready() -> void:
@@ -20,7 +21,7 @@ func _ready() -> void:
 	own_world_3d = true
 	render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	msaa_3d = Viewport.MSAA_2X
-	var root := Node3D.new()
+	root = Node3D.new()
 	add_child(root)
 	cam = Camera3D.new()
 	cam.fov = 72

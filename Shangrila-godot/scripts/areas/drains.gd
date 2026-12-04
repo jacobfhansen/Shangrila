@@ -354,29 +354,17 @@ func _tidefolk(root: Node3D, at: Vector3, tall: bool, deep: bool) -> void:
 		MonsterArt.stand(root, "tide_dead", at, 1.65, [Vector3(-0.42, 0, 0.18), Vector3(0.45, 0, -0.25)], tint)
 
 
-## A dead Tidefolk slumped against the wall, long gone to bone and scale. Around its neck, until it
-## is taken, a charm of white shell catches the light.
+## A dead Tidefolk slumped against the wall, long gone to bone and scale: a papercut, like the
+## others (MonsterArt). Around its neck, until it is taken, a charm of white shell catches the light.
 func _body(root: Node3D, at: Vector3, taken: bool) -> void:
-	var bone := _plain(Color(0.72, 0.7, 0.62))
-	_cyl(root, at + Vector3(-0.5, 0.3, 0.0), 0.16, 0.75, _plain(Color(0.4, 0.44, 0.38)), Vector3(0, 0, 1.05))
-	var skull := SphereMesh.new()
-	skull.radius = 0.13
-	skull.height = 0.36
-	var mi := MeshInstance3D.new()
-	mi.mesh = skull
-	mi.material_override = bone
-	mi.position = at + Vector3(-0.78, 0.5, 0.0)
-	mi.rotation = Vector3(0.4, 0, 1.1)
-	root.add_child(mi)
-	for k in 4:
-		_box(root, at + Vector3(-0.1 + k * 0.12, 0.05, 0.25 + (k % 2) * 0.1), Vector3(0.3, 0.03, 0.03), bone, Vector3(0, k * 0.7, 0))
+	MonsterArt.still(root, Combat.MONSTERS["tide_dead"], at + Vector3(-0.35, 0, 0), 2.0, "slumped_bare" if taken else "slumped")
 	if not taken:
-		var sh := StandardMaterial3D.new()
-		sh.albedo_color = Color(0.95, 0.92, 0.85)
-		sh.emission_enabled = true
-		sh.emission = Color(0.8, 0.9, 1.0)
-		sh.emission_energy_multiplier = 0.7
-		_box(root, at + Vector3(-0.62, 0.42, 0.12), Vector3(0.1, 0.12, 0.04), sh, Vector3(0, 0, 0.3))
+		var gl := OmniLight3D.new()   # the shell's faint glimmer
+		gl.light_color = Color(0.8, 0.9, 1.0)
+		gl.light_energy = 0.35
+		gl.omni_range = 1.2
+		gl.position = at + Vector3(-0.2, 0.8, 0.1)
+		root.add_child(gl)
 
 
 ## A child's boat cut from a big shell, on the floor by a little heap of small bones.

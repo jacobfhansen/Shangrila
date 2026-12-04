@@ -3,6 +3,15 @@ extends Control
 ## LehanTunnels and SkeeQuest). Walk into the ladder to climb back out to Tanners' Row.
 ## Keys: W/Up forward, S/Down back, A/Left and D/Right turn, Q/E step sideways, Space use, C party.
 ## Args: {"at_cell": [x, y], "facing": dir} to stand at a cell (after the tunnels changed).
+## Wandering rats and bats walk the passages (Wanderers, as in the dungeons); meeting them is a
+## fight in a BattleWindow, where everyone fights on their own and the spirit can help its host.
+
+const ENCOUNTER_CHANCE := 10   # percent per step: a wandering group turns up out of sight
+const QUIET_STEPS := 4         # steps after a fight (or arriving) before the next can turn up
+const WANDERING := [
+	[{"key": "rat", "n": 2}], [{"key": "rat", "n": 3}], [{"key": "rat", "n": 4}],
+	[{"key": "bat", "n": 3}], [{"key": "rat", "n": 2}, {"key": "bat", "n": 2}],
+]
 
 var area := LehanTunnels.new()
 var view: DungeonView
@@ -12,6 +21,11 @@ var talking := false
 var buttons: Array = []
 var came_from: Vector2i   # the cell before the last step (the rats drive you back there)
 var stepped := false      # the last move was a step (not a turn, nor arriving here)
+var wanderers: Wanderers  # wandering rats and bats, seen in the view
+var edge_glow: EdgeGlow   # where they are when out of sight
+var steps_quiet := 0
+var fighting := false
+var _seen_told := {}
 
 
 func _ready() -> void:
@@ -34,6 +48,20 @@ func _ready() -> void:
 	vr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(vr)
 	Ui.place(vr, Rect2(20, 20, 400, 400))
+	edge_glow = EdgeGlow.new()
+	add_child(edge_glow)
+	Ui.place(edge_glow, Rect2(20, 20, 400, 400))
+	wanderers = Wanderers.new()
+	wanderers.area = area
+	wanderers.root = view.root
+	wanderers.max_groups = 1   # the tunnels are small
+	wanderers.stealth = Wanderers.stealth_of(Game.party)
+	add_child(wanderers)
+	wanderers.contact.connect(_fight)
+	wanderers.noticed.connect(_on_noticed)
+	if args.has("at_cell"):
+		wanderers.restore("tunnels")
+	Wanderers.kept.erase("tunnels")
 
 	Ui.title(self, "Below Lehan", Vector2(438, 18), 22, 190, HORIZONTAL_ALIGNMENT_CENTER)
 	compass = Compass.new()
@@ -67,20 +95,103 @@ func _ready() -> void:
 
 func _after_move() -> void:
 	compass.queue_redraw()
+	_hint()
+	if talking or not stepped:
+		return
+	stepped = false
+	steps_quiet += 1
+	var met := wanderers.party_moved()
+	if met:
+		_fight(met)
+		return
+	# Stepping onto the rats or into the chamber of the lights starts a scene.
+	match area.thing_at(area.pos).get("kind", ""):
+		"rats":
+			_scene.call_deferred("The rats", SkeeQuest.rats(), true)
+			return
+		"lights":
+			_scene.call_deferred("The blue lights", SkeeQuest.lights(), false)
+			return
+	if steps_quiet > QUIET_STEPS and area.pos != LehanTunnels.START and not Game.party.is_empty() \
+			and Game.my_random(1, 100) <= ENCOUNTER_CHANCE:
+		if wanderers.spawn(Combat.new(0, WANDERING[Game.my_random(0, WANDERING.size() - 1)])):
+			steps_quiet = 0
+
+
+## What is ahead, in the line under the view; a wandering group in sight comes first.
+func _hint() -> void:
+	var seen := wanderers.in_view()
+	if not seen.is_empty():
+		var g: Dictionary = seen[0]
+		hint.text = ("Coming for you: %s!" if g.state != "wander" else "Ahead, moving in the dark: %s.") % g.c.describe()
+		hint.add_theme_color_override("font_color", Color("#ff9070"))
+		return
+	hint.add_theme_color_override("font_color", Ui.TEXT)
 	var t := area.thing_at(area.ahead())
 	hint.text = {"ladder": "Ahead: the ladder up to the tannery.  Walk on or press Space to climb out.",
 		"collapse": "Ahead: fallen stone blocks the passage.  Space to look for a way through.",
 		"bag": "Ahead: something lying in the passage.  Space to look.",
 		}.get(t.get("kind", ""), "A passage of old, fitted stone. Water drips somewhere.")
-	if talking or not stepped:
+
+
+func _process(_delta: float) -> void:
+	wanderers.paused = talking or fighting or Game.main.modal_open
+	var cues: Array = [] if wanderers.paused else wanderers.cues()
+	edge_glow.cues = cues
+	if cues != compass.marks:
+		compass.marks = cues
+		compass.queue_redraw()
+	if wanderers.paused:
 		return
-	stepped = false
-	# Stepping onto the rats or into the chamber of the lights starts a scene.
-	match area.thing_at(area.pos).get("kind", ""):
-		"rats":
-			_scene.call_deferred("The rats", SkeeQuest.rats(), true)
-		"lights":
-			_scene.call_deferred("The blue lights", SkeeQuest.lights(), false)
+	var seen := wanderers.in_view()
+	for g in seen:
+		if not _seen_told.has(g.c):
+			_seen_told[g.c] = true
+			hint.text = ""
+	if not seen.is_empty() or hint.text.begins_with("Coming for you") or hint.text.begins_with("Ahead, moving"):
+		_hint()
+
+
+## A wandering group has seen the party, out of its view: say where.
+func _on_noticed(c: Combat, seen: bool) -> void:
+	if seen or talking or fighting:
+		return
+	var cue: Array = wanderers.cues()
+	var side: String = cue[0].side if not cue.is_empty() else ""
+	hint.text = {"behind": "Claws on stone, behind you. Something is coming.", "left": "Something scrabbles, off to your left.",
+		"right": "Something scrabbles, off to your right."}.get(side, "Something in the dark has caught your scent.")
+	hint.add_theme_color_override("font_color", Color("#ff9070"))
+
+
+## A wandering group has reached the party (or the party walked into it): a fight in a window over
+## the view. Losing it is not the end: the party comes to, bitten and robbed, and limps back up
+## the ladder.
+func _fight(c: Combat) -> void:
+	if fighting or talking:
+		return
+	fighting = true
+	for b in buttons:
+		b.disabled = true
+	var battle := BattleWindow.new()
+	battle.title = "They are on you!"
+	var host := LehanQuests.host_char() if Game.story.get("host", "") != "" else {}
+	for i in Game.party.size():
+		if not host.is_empty() and Game.party[i] == host:
+			battle.host_index = i
+	Ui.place(battle, Rect2(20, 52, 600, 370))
+	add_child(battle)
+	battle.start_with(c)
+	var r: Array = await battle.done
+	battle.queue_free()
+	fighting = false
+	steps_quiet = 0
+	for b in buttons:
+		b.disabled = false
+	if r[0] != "won":
+		await Game.main.message("The party goes down under teeth and claws.\nYou come to in the dark, bitten all over, purses lighter. Somehow you find the ladder, and climb out.")
+		Game.main.goto("streets", {"at": "tannery"})
+		return
+	_hint()
 
 
 func _walk(dir_rel: int) -> void:
@@ -103,7 +214,7 @@ func _turn(d: int) -> void:
 
 
 func _locked() -> bool:
-	return talking or Game.main.modal_open
+	return talking or fighting or Game.main.modal_open
 
 
 func _use_ahead() -> void:
@@ -159,6 +270,7 @@ func _scene(title: String, lines: Array, retreat: bool) -> void:
 	if retreat and area.thing_at(area.pos).get("kind", "") == "rats":
 		stand = came_from
 	if _state() != before or stand != area.pos:
+		wanderers.keep("tunnels")
 		# Something changed down here (or the rats drove you back): rebuild the view.
 		Game.main.goto("tunnels", {"at_cell": [stand.x, stand.y], "facing": area.facing})
 	else:
@@ -172,6 +284,7 @@ func _state() -> String:
 func _on_party() -> void:
 	if _locked() or Game.party.is_empty():
 		return
+	wanderers.keep("tunnels")
 	Game.main.goto("view", {"party": true, "index": 0, "back": "tunnels",
 		"back_args": {"at_cell": [area.pos.x, area.pos.y], "facing": area.facing}})
 

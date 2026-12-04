@@ -1546,7 +1546,7 @@ door (built); 4. the temple, the test and Insight (built).
 - Is Orrun or Ubba recruitable after the shrine (CHARACTERS.md has them as Tier 2 followers)?
 - Where does the next remnant point? (Proposed: north, see "The story onward".)
 
-### Wandering monsters you can see (agreed, not built)
+### Wandering monsters you can see (agreed; built in the dungeons and the tunnels)
 
 Today a wandering encounter is a dice roll on a step: the combat screen just pops up. Instead the
 monsters should be out there in the passages, visible, so the player decides whether to fight
@@ -1575,6 +1575,20 @@ or slip away. Jacob's idea.
   whether some monsters (bats, marsh lights) are faster than the party and can't be
   out-walked; which towns get night streets (Lehan's and Aubermont's streets are first-person;
   Oggal is a stilt village), and whether towns have a day and night at all yet.
+- **As built (stage 1, the dungeon screen).** `Wanderers` runs the groups on the area's grid; the
+  10% roll per step (after 3 quiet steps) spawns a group 4 to 9 squares off by the passages,
+  out of the view and out of its sight of the party, at most two at once. Groups see 6 squares
+  every way along open lines (4 for a party at least half Nisk); the party sees 7 squares in a
+  72° cone. Speeds by the monster's `speed`: 1.7 / 1.25 / 0.95 s a square hunting, half again
+  slower wandering. Groups keep off squares with anything in them (and camps, a safe place);
+  after 36 moves unseen they leave. They are kept across a rebuilt view (a scene, the sheet),
+  not across levels or saves.
+- **As built (stage 2, Lehan's tunnels).** Rats and bats (one group at a time, the tunnels are
+  small), spawned and walking as in the dungeons. The tunnels have no combat screen, so a group
+  that reaches the party starts a fight in a `BattleWindow` over the view, as on the road:
+  everyone fights on their own, the spirit can guide or ward its host, nobody dies; a lost
+  fight leaves the party robbed of half its silver, and it climbs out to Tanners' Row. Rats sit
+  on the floor at rat size and bats fly (`MonsterArt.STANCE`). Next: town streets at night.
 
 ### Cutscenes (agreed, not built; the first one is built)
 Jacob's idea, after the paper-cutout of the thing in Grell's warehouse: reading box after box of

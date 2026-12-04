@@ -7,7 +7,7 @@ extends Control
 ## In combat: A Attack, P Parry, S Spell, U Use, E Equip, T Turn, F Flee, H Hide, X Pass,
 ## D Defaults, Esc back/cancel, Space hurry up.
 
-const ENCOUNTER_CHANCE := 12      # percent per step
+const ENCOUNTER_CHANCE := 10      # percent per step: a wandering group turns up somewhere out of sight
 const QUIET_STEPS := 3            # steps after a fight before the next one can start
 const ACTS := ["attack", "parry", "spells", "use", "equip", "turn", "rally", "flee", "hide", "pass"]
 const ACT_LABELS := ["Attack", "Parry", "Spells", "Use", "Equip", "Turn", "Rally", "Flee", "Hide", "Pass"]
@@ -60,6 +60,8 @@ var talking := false
 var came_from := Game.pos   # the square before the last step (running from a placed group goes back there)
 var combat_tag := ""        # what the fight is: a placed group's key, "warden", or "" for wandering monsters
 var after_scene := {}       # what a scene asked for, done when it closes: {"travel": [level, how]} / {"fight": "warden"}
+var wanderers: Wanderers    # wandering monsters walking the passages, seen in the view
+var edge_glow: EdgeGlow     # where they are when out of sight
 
 
 func _ready() -> void:
@@ -78,6 +80,16 @@ func _ready() -> void:
 	view_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(view_rect)
 	Ui.place(view_rect, Rect2(20, 20, 260, 260))
+	edge_glow = EdgeGlow.new()
+	add_child(edge_glow)
+	Ui.place(edge_glow, Rect2(20, 20, 260, 260))
+	wanderers = Wanderers.new()
+	wanderers.area = area
+	wanderers.root = view.root
+	wanderers.stealth = Wanderers.stealth_of(Game.party)   # a party of Nisk is hard to spot
+	add_child(wanderers)
+	wanderers.contact.connect(_on_wanderers)
+	wanderers.noticed.connect(_on_noticed)
 	automap = Automap.new()
 	automap.visible = false
 	add_child(automap)
@@ -178,8 +190,10 @@ func _ready() -> void:
 	came_from = Game.pos
 	last_pos = Game.pos
 	if args.get("resume", false):
+		wanderers.restore(_where_key())
 		_hint()
 		return
+	Wanderers.kept.erase(_where_key())   # a fresh arrival: whatever was about has moved on
 	var lv := Game.mine_level
 	if Game.site != "mines":   # the shrine, the drains: their own arrivals
 		say(Q.arrive_line(lv, args.has("arrived")))
@@ -251,6 +265,10 @@ func _after_move() -> void:
 	came_from = last_pos
 	last_pos = Game.pos
 	steps_quiet += 1
+	var met := wanderers.party_moved()
+	if met:
+		_on_wanderers(met)
+		return
 	var t: Dictionary = area.thing_at(Game.pos)
 	match t.get("kind", ""):
 		"group":
@@ -272,15 +290,75 @@ func _after_move() -> void:
 				say("(Checkpoint: the game is saved, and you will wake here if the party falls.)")
 	if t.get("kind", "") != "camp" and Game.pos != A.START and steps_quiet > QUIET_STEPS \
 			and Game.my_random(1, 100) <= ENCOUNTER_CHANCE:
-		combat_tag = ""
-		start_combat(_wanderers())
-		return
+		if wanderers.spawn(_wanderers()):
+			steps_quiet = 0
 	_hint()
+
+
+func _process(_delta: float) -> void:
+	wanderers.paused = talking or combat != null or map_mode or Game.main.modal_open
+	var cues: Array = [] if wanderers.paused else wanderers.cues()
+	edge_glow.cues = cues
+	edge_glow.visible = not map_mode
+	if cues != compass.marks:
+		compass.marks = cues
+		compass.queue_redraw()
+	if not wanderers.paused and combat == null:
+		_hint_seen()
+
+
+## Says when a wandering group first comes into view, and keeps the status line on it.
+var _seen_told := {}
+func _hint_seen() -> void:
+	var seen := wanderers.in_view()
+	for g in seen:
+		if not _seen_told.has(g.c):
+			_seen_told[g.c] = true
+			say("Something moves in the dark ahead: %s." % g.c.describe())
+	if not seen.is_empty() or status_label.text.begins_with("Coming for you") or status_label.text.begins_with("Ahead, moving"):
+		_hint()
+
+
+## A wandering group has seen the party.
+func _on_noticed(c: Combat, seen: bool) -> void:
+	if talking or combat:
+		return
+	if seen:
+		say("They have seen you, and they are coming!")
+	elif not _seen_told.has(c):
+		var cue: Array = wanderers.cues()
+		var side: String = cue[0].side if not cue.is_empty() else ""
+		say({"behind": "Something is coming, behind you.", "left": "Something is moving, off to your left.",
+			"right": "Something is moving, off to your right."}.get(side, "Something in the dark has caught your scent."))
+
+
+## A wandering group has reached the party (or the party walked into it): the fight starts.
+func _on_wanderers(c: Combat) -> void:
+	if combat:
+		return
+	combat_tag = ""
+	start_combat(c)
+
+
+## Which wandering groups to keep when the screen is rebuilt: this site and level.
+func _where_key() -> String:
+	return "%s:%d" % [Game.site, Game.mine_level]
+
+
+func _exit_tree() -> void:
+	if wanderers and combat == null:
+		wanderers.keep(_where_key())
 
 
 ## What lies ahead, in the status line while exploring.
 func _hint() -> void:
 	if combat:
+		return
+	var seen := wanderers.in_view()
+	if not seen.is_empty():
+		var g: Dictionary = seen[0]
+		status_label.text = ("Coming for you: %s!" if g.state != "wander" else "Ahead, moving in the dark: %s.") % g.c.describe()
+		status_label.add_theme_color_override("font_color", Color("#ff9070"))
 		return
 	var t: Dictionary = area.thing_at(area.ahead())
 	var k: String = t.get("kind", "")
@@ -669,7 +747,7 @@ func start_combat(c: Combat) -> void:
 	enemy_panel.combat = c
 	enemy_panel.visible = true
 	status_label.add_theme_color_override("font_color", Ui.TEXT)
-	say(("You face %s." if combat_tag != "" else "Something stirs in the dark! You face %s.") % c.describe())
+	say(("You face %s." if combat_tag != "" else "They are on you! You face %s.") % c.describe())
 	var host := LehanQuests.host_char() if Game.story.get("host", "") != "" else {}
 	if not host.is_empty() and (host.items[Game.SLOT_RHAND] in [46, 47] or host.items[Game.SLOT_LHAND] in [46, 47]):
 		say("The jailers' steel is cold in %s's hands. Something inside them recoils from it." % host.name.split(" ")[0])
@@ -994,8 +1072,8 @@ func _end_combat(result: String) -> void:
 	_refresh_party()
 	_explore_ui()
 	_hint()
-	if Game.party.size() != size_before:
-		Game.main.goto("dungeon", {"resume": true})   # someone died: rebuild the party panel
+	if Game.party.size() != size_before or (result == "won" and tag != "" and tag != "warden"):
+		Game.main.goto("dungeon", {"resume": true})   # someone died, or a placed group is gone: rebuild
 		return
 	if result == "fled" and tag == "warden" and LehanQuests.get_q("m_warden") == "":
 		_scene("The Warden", MinesQuest.warden_after())

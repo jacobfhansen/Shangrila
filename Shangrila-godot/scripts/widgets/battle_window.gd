@@ -25,9 +25,14 @@ signal _spirit_chosen
 
 
 func start(fixed: Array) -> void:
-	combat = Combat.new(0, fixed)
-	combat.lethal = false   # the road ambush: nobody dies, and nobody runs (the spirit can't yet
-	combat.will = false     # command anyone, so there is no rallying either)
+	start_with(Combat.new(0, fixed))
+
+
+## A fight already made up (a wandering group that has reached the party).
+func start_with(c: Combat) -> void:
+	combat = c
+	combat.lethal = false   # nobody dies, and nobody runs (everyone fights on their own, so
+	combat.will = false     # there is no rallying either)
 	_build()
 	_say("%s You face %s." % [title, combat.describe()])
 	_run()

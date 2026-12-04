@@ -9,6 +9,7 @@ var part := ""
 
 
 func _ready() -> void:
+	Wanderers.random_spawns = false   # the tour places its own wandering monsters (see _wanderers_demo)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--tour="):
 			out = a.substr(7)
@@ -733,6 +734,7 @@ func _skee_quest() -> void:
 	await _drive(m.current, [0], "34g_lights")
 	await get_tree().create_timer(1.0).timeout
 	print("skee: after lights ", LehanQuests.state(), " hits ", Game.party.map(func(c): return c.hits))
+	await _tunnel_wanderers()
 	await _tunnel_step(Vector2i(2, 1), 3)   # climb the ladder
 	await get_tree().create_timer(1.0).timeout
 	st = m.current
@@ -794,6 +796,45 @@ func _quest_log_check() -> void:
 	await get_tree().create_timer(0.4).timeout
 	await _shot("35c_quest_log_end")
 	log.close()
+
+
+## Wandering rats in the tunnels: they turn up behind, come into view when the party turns, and
+## the fight is a BattleWindow over the view (the spirit wards and guides its host).
+func _tunnel_wanderers() -> void:
+	for c in Game.party:
+		c.hits = c.max_hits
+	var t: Node = Game.main.current
+	t.area.pos = Vector2i(3, 3)
+	t.area.facing = 3
+	t.view.snap()
+	t.wanderers.spawn_at(Combat.new(0, [{"key": "rat", "n": 3}]), Vector2i(7, 3))
+	await get_tree().create_timer(1.6).timeout
+	print("tunnel wanderers: cues ", t.wanderers.cues().map(func(q): return q.side), " hint ", t.hint.text)
+	await _shot("34g2_tunnel_rats_behind")
+	t.area.facing = 1
+	t.view.snap()
+	await get_tree().create_timer(0.2).timeout
+	await _shot("34g3_tunnel_rats_seen")
+	var battle: BattleWindow = null
+	for i in 60:
+		for ch in t.get_children():
+			if ch is BattleWindow:
+				battle = ch
+		if battle:
+			break
+		await get_tree().create_timer(0.2).timeout
+	print("tunnel wanderers: fight ", battle != null)
+	var rounds := 0
+	while is_instance_valid(battle) and battle.is_inside_tree() and rounds < 40:
+		if not battle.spirit_btns[2].disabled:
+			battle._on_spirit("ward" if not battle.spirit_btns[1].disabled else "none")
+			rounds += 1
+			if rounds == 1:
+				await get_tree().create_timer(0.3).timeout
+				await _shot("34g4_tunnel_rats_fight")
+		await get_tree().create_timer(0.2).timeout
+	await get_tree().create_timer(0.5).timeout
+	print("tunnel wanderers: over after ", rounds, " rounds, screen ", Game.main.current_name, " hits ", Game.party.map(func(c): return c.hits))
 
 
 ## In the tunnels: stand at `from` facing `dir`, and walk forward (into whatever is there).
@@ -1714,7 +1755,10 @@ func _drains() -> void:
 			c.hits = c.max_hits
 		await _mine_step(1, g[0], g[1])
 		await _mine_fight(g[2])
+	await _mine_at(1, Vector2i(12, 3), 1)   # where the group of the dead stood: gone now
+	await _shot("56j2_group_gone")
 	print("drains: groups ", ["1T", "1A", "1C"].map(func(k): return LehanQuests.get_q("d_grp_" + k)), " aub_thing ", LehanQuests.get_q("aub_thing"), " end ", LehanQuests.get_q("aub_end"))
+	await _wanderers_demo()
 	await _mine_at(1, Vector2i(10, 7), 3)
 	await _shot("56k_sump")
 	m.current._on_examine()
@@ -2112,6 +2156,31 @@ func _mine_use(lv: int, cell: Vector2i, dir: int, picks: Array, shot := "") -> v
 
 
 ## Lets a fight play out on its own (Auto), closing the victory message.
+## Wandering monsters you can see: a pair of the Tidefolk dead turns up behind the party in the
+## cleared drains, shows as a glow and a compass tick, comes into view when the party turns, and
+## walks up and attacks while it stands still.
+func _wanderers_demo() -> void:
+	for c in Game.party:
+		c.hits = c.max_hits
+	await _mine_at(1, Vector2i(11, 3), 3)
+	var dg: Node = Game.main.current
+	dg.wanderers.spawn_at(Combat.new(0, [{"key": "tide_dead", "n": 2}]), Vector2i(17, 3))
+	await get_tree().create_timer(2.2).timeout
+	print("wanderers: behind, cues ", dg.wanderers.cues().map(func(q): return q.side), " at ", dg.wanderers.groups.map(func(g): return [g.cell, g.state]))
+	await _shot("58a_wanderers_behind")
+	Game.facing = 1
+	dg.view.snap()
+	await get_tree().create_timer(0.3).timeout
+	print("wanderers: turned, in view ", dg.wanderers.in_view().size(), " status ", dg.status_label.text)
+	await _shot("58b_wanderers_seen")
+	for i in 60:
+		if dg.combat != null:
+			break
+		await get_tree().create_timer(0.2).timeout
+	print("wanderers: contact ", dg.combat != null, " groups left ", dg.wanderers.groups.size())
+	await _mine_fight("58c_wanderers_fight")
+
+
 func _mine_fight(shot := "") -> void:
 	var dg: Node = Game.main.current
 	if dg.combat == null:

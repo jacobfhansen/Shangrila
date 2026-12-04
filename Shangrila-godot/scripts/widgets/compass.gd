@@ -4,6 +4,7 @@ extends Control
 ## facing instead of the party's in the mines.
 
 var area: Object = null
+var marks: Array = []   # wandering monsters near but out of sight (Wanderers.cues): a red tick on the rim
 
 
 func _init() -> void:
@@ -30,3 +31,9 @@ func _draw() -> void:
 	draw_colored_polygon(PackedVector2Array([c + dir * (r - 34), c + side * 6, c - side * 6]), Color("#d83020"))
 	draw_colored_polygon(PackedVector2Array([c - dir * (r - 34), c + side * 6, c - side * 6]), Color("#c8ccd4"))
 	draw_circle(c, 3, Color("#d4a24a"))
+	for m in marks:
+		var v: Vector2 = m.dir
+		var sd := Vector2(-v.y, v.x)
+		var tip := c + v * (r - 9)
+		draw_colored_polygon(PackedVector2Array([c + v * (r + 1) + sd * 5, c + v * (r + 1) - sd * 5, tip]),
+			Color(1.0, 0.18, 0.08, 0.35 + 0.65 * m.strength))
