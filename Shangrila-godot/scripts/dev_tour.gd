@@ -339,6 +339,8 @@ func _market_walk(shots: bool) -> void:
 func _run() -> void:
 	var m: Node = Game.main
 	await _shot("01_about")
+	for sl in Game.save_slots():   # the tour's own saves from earlier runs: the title starts fresh
+		DirAccess.remove_absolute(Game.slot_path(sl))
 	m.goto("title")
 	await _shot("02_title")
 	m.goto("prologue")
@@ -2210,9 +2212,13 @@ func _wounds_and_saves() -> void:
 	# A dead companion's lines are skipped.
 	Game.story["dead"] = [PrologueData.CAST["maera"].name]
 	print("saves: pick avoids the dead: ", LehanData._pick(["maera", "ithrae"], "joss"))
-	# The load list.
+	# The title with a save: Continue, the scene of the save's chapter, its party round the fire.
 	m.goto("title")
 	await get_tree().create_timer(0.6).timeout
+	var ti: Node = m.current
+	print("title: latest ", ti.latest, " chapter ", ti.chapter(ti._read(ti.latest)), " info ", Game.save_info(ti.latest))
+	await _shot("45h0_title_continue")
+	# The load list.
 	m.load_menu.call()
 	await get_tree().create_timer(0.5).timeout
 	await _shot("45h_load_list")

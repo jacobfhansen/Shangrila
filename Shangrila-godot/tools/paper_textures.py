@@ -3074,17 +3074,89 @@ def _sitter(c, x, y, kind, col, s=1.0, face=1):
         c.ellipse(x, y - 50 * s, 10 * s, 11 * s, col, n=14)
         if kind == "warrior":
             c.line((x - 26 * s, y - 10 * s), (x + 28 * s, y - 16 * s), 3 * s, (150, 150, 160))
+        elif kind == "robed":   # a hood over the head, the robe to the ground
+            c.cut([(x - 13 * s, y - 46 * s), (x, y - 66 * s), (x + 13 * s, y - 46 * s)], col)
+            c.cut([(x - 20 * s, y), (x - 14 * s, y - 20 * s), (x + 14 * s, y - 20 * s), (x + 20 * s, y)], shade(col, 0.85))
         else:
             c.ellipse(x - 14 * s * face, y - 30 * s, 6 * s, 30 * s, (0, 0, 0, 0), n=16, a0=-np.pi / 2, a1=np.pi / 2, shadow=False)
             c.line((x - 14 * s * face, y - 60 * s), (x - 14 * s * face, y), 1.5 * s, (120, 90, 60))
     c.line((x + 10 * s * face, y - 2 * s), (x + 10 * s * face, y - 36 * s), 2 * s, rim, shadow=False)   # firelight on the near edge
 
 
-def title_scene():
+def _landmark(c, chapter, rng):
+    """What stands on the left of the title scene, by the chapter of the latest save."""
+    if chapter == "prologue":   # the roadside shrine, an old stone hut with a pointed roof
+        stone = (78, 84, 90)
+        c.cut([(40, 330), (52, 250), (150, 250), (162, 330)], stone, off=(3, 4), dark=0.55)
+        c.cut([(30, 256), (101, 196), (172, 256)], shade(stone, 0.8), off=(3, 4), dark=0.55)
+        c.arch(82, 270, 120, 330, (14, 18, 18))
+        for r in range(3):
+            c.line((52, 270 + r * 20), (78, 270 + r * 20), 2, shade(stone, 0.75), shadow=False)
+            c.line((124, 270 + r * 20), (150, 270 + r * 20), 2, shade(stone, 0.75), shadow=False)
+        c.cut([(96, 214), (106, 214), (106, 236), (96, 236)], (120, 200, 160), shadow=False)
+    elif chapter == "lehan":   # the town wall and its gate, gables and lit windows behind
+        for k, x in enumerate((6, 52, 96, 150)):
+            top = 214 + (k % 2) * 16
+            col = shade((70, 60, 62), 0.9 + 0.08 * (k % 3))
+            c.cut([(x, 300), (x, top + 30), (x + 22, top), (x + 44, top + 30), (x + 44, 300)], col, off=(2, 3), dark=0.5)
+            c.rect(x + 16, top + 36, x + 28, top + 50, A_LIT, shadow=False)
+        wall = (88, 84, 82)
+        c.rect(-4, 268, 230, 334, wall, off=(3, 4), dark=0.55)
+        for x in range(-4, 230, 22):
+            c.rect(x, 256, x + 12, 270, wall, off=(2, 3), dark=0.5)
+        c.arch(88, 282, 134, 334, (20, 18, 20))
+        c.rect(84, 274, 138, 282, shade(wall, 1.15))
+        c.cut([(140, 300), (146, 290), (152, 300)], A_LIT, shadow=False)   # a torch by the gate
+        c.line((146, 300), (146, 318), 3, (70, 50, 34), shadow=False)
+    elif chapter == "mines":   # the hillside and the mine's timbered mouth, a cart on its rails
+        c.cut([(-4, 334), (-4, 210), (60, 196), (140, 220), (230, 270), (260, 334)], (52, 46, 42), off=(3, 4), dark=0.55, jitter=1.5)
+        c.arch(70, 262, 138, 334, (10, 8, 8))
+        wood = (110, 76, 46)
+        c.rect(62, 258, 74, 334, wood, off=(2, 3))
+        c.rect(134, 258, 146, 334, wood, off=(2, 3))
+        c.rect(54, 250, 154, 262, shade(wood, 1.1), off=(2, 3))
+        c.cut([(150, 266), (164, 266), (162, 284), (152, 284)], A_LIT)   # a lantern on the post
+        c.line((160, 334), (240, 334), 3, (70, 70, 76), shadow=False)
+        c.cut([(176, 300), (226, 300), (220, 326), (182, 326)], (90, 66, 44), off=(2, 3))
+        for x in (188, 214):
+            c.ellipse(x, 328, 7, 7, (50, 50, 56), n=12)
+        _stones(c, 180, 222, 302, 288, [(110, 104, 96), (90, 86, 80)], rng, n=8, rmin=5, rmax=9)
+    elif chapter == "marsh":   # Oggal's huts on stilts over black water, and reeds
+        c.rect(-4, 318, 250, 346, (30, 40, 40), shadow=False)
+        for k in range(8):
+            x = rng.uniform(0, 240)
+            c.cut([(x, 330 + k % 3 * 4), (x + 20, 328 + k % 3 * 4), (x + 40, 330 + k % 3 * 4)], (60, 76, 72), shadow=False)
+        for x0, top in ((20, 240), (120, 256)):
+            for sx in (x0 + 8, x0 + 60):
+                c.rect(sx, top + 50, sx + 5, 330, (60, 48, 36), shadow=False)
+            c.rect(x0, top + 30, x0 + 74, top + 56, (120, 104, 70), off=(2, 3), dark=0.5)
+            c.cut([(x0 - 12, top + 34), (x0 + 37, top - 6), (x0 + 86, top + 34)], shade(STRAW, 0.55), off=(2, 3), dark=0.5)
+            c.rect(x0 + 30, top + 36, x0 + 42, top + 48, A_LIT, shadow=False)
+        for k in range(14):
+            x = rng.uniform(-4, 240)
+            c.cut([(x - 2, 336), (x, 280 + rng.uniform(0, 30)), (x + 2, 336)], (50, 60, 40), shadow=False)
+    else:   # Aubermont: tall leaning houses, a spire, lit windows, the sea and a ship beyond
+        c.rect(-4, 300, 260, 312, (40, 52, 64), shadow=False)
+        c.cut([(206, 300), (240, 300), (234, 308), (212, 308)], (24, 22, 26), shadow=False)
+        c.line((223, 300), (223, 270), 2, (24, 22, 26), shadow=False)
+        c.cut([(224, 272), (238, 296), (224, 296)], (60, 60, 66), shadow=False)
+        c.cut([(124, 334), (124, 210), (134, 150), (144, 210), (144, 334)], (46, 46, 54), off=(2, 3), dark=0.5)   # the temple spire
+        for k, x in enumerate((-4, 38, 74, 150, 180)):
+            top = 236 + (k * 13) % 30
+            col = shade(A_STONE, 0.75 + 0.1 * (k % 3))
+            c.cut([(x, 334), (x + 2, top + 20), (x + 20, top), (x + 40, top + 22), (x + 40, 334)], col, off=(2, 3), dark=0.5)
+            c.rect(x + 26, top - 14, x + 32, top + 8, col, shadow=False)   # a chimney
+            for wy in (top + 34, top + 62):
+                if (k + wy) % 3:
+                    c.rect(x + 14, wy, x + 24, wy + 12, A_LIT, shadow=False)
+
+
+def title_scene(chapter="prologue"):
     """The title: a paper theatre at night. Stars and a moon cut from foil, hills laid one before
-    the other, the roadside shrine on the left with a green glow seeping from under it, and on
-    the right the five travellers sitting round their fire. The middle is left dark and open
-    for the menu."""
+    the other, on the left where the story has got to (the roadside shrine at the start, then
+    Lehan's wall, the mines, Oggal in the marshes, Aubermont by the sea), and on the right the
+    company's fire: the travellers themselves are cut-outs placed by the title screen
+    (paper_sitter_*), so they are the party of the latest save. The middle is left open for the menu."""
     w, h = 640, 480
     c = Card(w, h, 4700, bg=(18, 22, 40))
     rng = c.rng
@@ -3104,27 +3176,15 @@ def title_scene():
             pts.append((x, base - amp * (0.5 + 0.5 * np.sin(x / (90 + k * 30) + k * 2)) + rng.uniform(-4, 4)))
         pts.append((w + 4, h))
         c.cut(pts, col, off=(2, 4), dark=0.5, jitter=1.2)
-    # The roadside shrine, an old stone hut with a pointed roof, on the left.
-    stone = (78, 84, 90)
-    c.cut([(40, 330), (52, 250), (150, 250), (162, 330)], stone, off=(3, 4), dark=0.55)
-    c.cut([(30, 256), (101, 196), (172, 256)], shade(stone, 0.8), off=(3, 4), dark=0.55)
-    c.arch(82, 270, 120, 330, (14, 18, 18))
-    for r in range(3):
-        c.line((52, 270 + r * 20), (78, 270 + r * 20), 2, shade(stone, 0.75), shadow=False)
-        c.line((124, 270 + r * 20), (150, 270 + r * 20), 2, shade(stone, 0.75), shadow=False)
-    c.cut([(96, 214), (106, 214), (106, 236), (96, 236)], (120, 200, 160), shadow=False)   # a carved sign, faintly lit
+    lrng = np.random.default_rng(4720)
+    _landmark(c, chapter, lrng)
     c.rect(-4, 330, w + 4, h + 4, (22, 24, 26), off=(0, -2), dark=0.4)   # the near ground
     for k in range(40):
         x = rng.uniform(0, w)
         c.cut([(x - 6, 334), (x - 2, 318 - rng.uniform(0, 10)), (x, 332), (x + 3, 316 - rng.uniform(0, 10)), (x + 6, 334)], (30, 36, 30), shadow=False)
     # The road, a pale strip winding off between them.
     c.cut([(170, h + 4), (260, 372), (330, 336), (352, 336), (300, 374), (300, h + 4)], (64, 58, 50), shadow=False, jitter=1.5)
-    # The camp on the right: the fire, and the five round it.
-    fx = 530
-    body = (58, 40, 34)
-    for kind, x, y, face, sc in (("ranger", 420, 356, 1, 1.35), ("warrior", 462, 362, 1, 1.5), ("thuug", 494, 352, 1, 1.4),
-                                 ("nisk", 572, 360, -1, 1.4), ("aeldroe", 610, 360, -1, 1.35)):
-        _sitter(c, x, y, kind, body, sc, face)
+    fx = 530   # the fire
     c.line((fx - 22, 360), (fx + 22, 348), 7, (70, 50, 34))
     c.line((fx + 22, 360), (fx - 22, 348), 7, (82, 58, 38))
     c.cut([(fx - 18, 354), (fx - 8, 306), (fx, 326), (fx + 8, 296), (fx + 18, 354)], (244, 150, 64), shadow=False)
@@ -3133,9 +3193,21 @@ def title_scene():
     a = np.array(img, float)
     yy, xx = np.mgrid[0:h, 0:w]
     fire = np.exp(-(((xx - fx) / 140) ** 2 + ((yy - 330) / 80) ** 2))
-    shrine = np.exp(-(((xx - 101) / 70) ** 2 + ((yy - 336) / 26) ** 2))   # the green under the shrine
-    a[..., :3] += fire[..., None] * np.array([90, 46, 10]) + shrine[..., None] * np.array([20, 90, 60])
+    a[..., :3] += fire[..., None] * np.array([90, 46, 10])
+    glow = {"prologue": ((101, 336, 70, 26), (20, 90, 60)), "lehan": ((110, 300, 120, 50), (50, 30, 0)),
+            "mines": ((157, 280, 50, 40), (70, 40, 0)), "marsh": ((90, 300, 110, 50), (40, 30, 0)),
+            "aubermont": ((100, 290, 130, 60), (50, 30, 0))}[chapter]
+    (gx, gy, rx, ry), col = glow
+    g = np.exp(-(((xx - gx) / rx) ** 2 + ((yy - gy) / ry) ** 2))
+    a[..., :3] += g[..., None] * np.array(col)
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA").convert("RGB")
+
+
+def sitter(kind):
+    """One traveller by the fire as a cut-out, the fire to the right (flipped for the other side)."""
+    c = Card(100, 130, 4730 + len(kind))
+    _sitter(c, 50, 126, kind, (58, 40, 34), 1.4, 1)
+    return c.finish(0.05)
 
 
 def face_man():
@@ -3195,7 +3267,10 @@ def face_renegade():
 
 
 def title_and_faces():
-    title_scene().save(OUT / "paper_title.png")
+    for ch in ("prologue", "lehan", "mines", "marsh", "aubermont"):
+        title_scene(ch).save(OUT / f"paper_title_{ch}.png")
+    for kind in ("warrior", "ranger", "robed", "thuug", "aeldroe", "nisk"):
+        sitter(kind).save(OUT / f"paper_sitter_{kind}.png")
     face_man().save(OUT / "paper_face_0.png")
     face_elder().save(OUT / "paper_face_1.png")
     face_renegade().save(OUT / "paper_face_renegade.png")

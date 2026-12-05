@@ -2063,3 +2063,23 @@ sea, so it needs a harbour)
 - Does the sect leader appear in person this chapter (a near miss), or only after the heist?
 - What happens after the heist: does the sect know who robbed them, and hunt the party?
 - How long should the chapter be compared with the mines and the shrine?
+
+### The start screen: Continue, and the latest save's progress (agreed; built)
+
+Jacob wants a Continue button on the start screen for the last saved game, and the start screen
+to show how far that game has got. Agreed:
+- **Continue** loads the most recently written save (any slot, the automatic one included) and
+  goes on from it. It is there only when there is a save; New, Load, Quit and "Start at..." stay.
+- **The scene follows the chapter** of that save: the roadside shrine (the prologue and the road),
+  Lehan's wall and gate, the mines' timbered mouth, Oggal's huts on stilts (the marshes and the
+  drowned shrine), Aubermont's leaning houses and spire by the sea (the city and its drains).
+- **The travellers round the fire are the saved party**: one cut-out each, by race, and for
+  humans by calling (sword, bow, or hooded robe), the nearest lit warmest by the fire. With no
+  save, the five of the prologue.
+- **A paper note** under the menu gives where the party is, the day, and who is in it, the fallen
+  in grey.
+- As built: `scripts/screens/title.gd` (`latest_slot`, `chapter`, `_seat_party`, `_save_note`);
+  the scenes `paper_title_<chapter>` and the cut-outs `paper_sitter_<kind>` from
+  `tools/paper_textures.py` (`title_and_faces`). Tour shots `02_title` (no save) and
+  `45h0_title_continue`.
+

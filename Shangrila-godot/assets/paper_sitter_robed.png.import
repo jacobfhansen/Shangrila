@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://de4rntb61si5i"
-path="res://.godot/imported/paper_title.png-7339d23ab1179a44698eafdd867ba0a9.ctex"
+uid="uid://dt7kywnek4mvx"
+path="res://.godot/imported/paper_sitter_robed.png-824e185a5c1fbfbc15e77a289c9dc686.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/paper_title.png"
-dest_files=["res://.godot/imported/paper_title.png-7339d23ab1179a44698eafdd867ba0a9.ctex"]
+source_file="res://assets/paper_sitter_robed.png"
+dest_files=["res://.godot/imported/paper_sitter_robed.png-824e185a5c1fbfbc15e77a289c9dc686.ctex"]
 
 [params]
 
