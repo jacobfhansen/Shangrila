@@ -113,6 +113,17 @@ func _box(ov: Control, w: float, h: float) -> Control:
 	return Ui.parchment(ov, Rect2((640 - w) / 2.0, (480 - h) / 2.0, w, h))
 
 
+## How tall an ink label of `text` will be at width `w`: measured by a label laid out exactly as
+## _ink_label lays it out (the same wrapping, blank lines and line spacing), so the box fits it.
+func _text_height(text: String, w: float, fsize := 15) -> float:
+	var l := _ink_label(self, text, Rect2(0, 0, w, 10), fsize)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	var lines := l.get_line_count()
+	var h := lines * l.get_line_height() + maxi(lines - 1, 0) * l.get_theme_constant("line_spacing")
+	l.free()
+	return h
+
+
 func _ink_label(p: Node, text: String, r: Rect2, fsize := 15) -> Label:
 	var l := Label.new()
 	l.text = text
@@ -141,12 +152,10 @@ func confirm(text: String, ok_text := "OK") -> bool:
 func message(text: String) -> void:
 	var ov := _overlay(true)
 	var w := 280.0 if text.length() < 120 else 340.0
-	var f: Font = theme.default_font
-	var th := f.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, w - 28, 15).y
-	var th_box := maxf(74.0, th + 8)
-	var b := _box(ov, w, th_box + 66)
+	var th_box := maxf(74.0, _text_height(text, w - 28) + 8)
+	var b := _box(ov, w, th_box + 76)
 	_ink_label(b, text, Rect2(14, 12, w - 28, th_box))
-	Ui.btn(b, "OK", Rect2((w - 90) / 2, th_box + 24, 90, 28), func(): _modal_done.emit(true))
+	Ui.btn(b, "OK", Rect2((w - 90) / 2, th_box + 34, 90, 28), func(): _modal_done.emit(true))
 	await _modal_done
 	_close(ov)
 

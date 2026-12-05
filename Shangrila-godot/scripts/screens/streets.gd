@@ -480,7 +480,7 @@ class _Plan:
 	func _cell_rect(c: Vector2i, cs: float, o: Vector2) -> Rect2:
 		return Rect2(o + Vector2(c) * cs, Vector2(cs, cs))
 
-	## In cut paper: the streets are the cream sheet, the houses along them blocks of warm card
+	## In cut paper: the streets are grey cobble card laid on the cream sheet, the houses along them blocks of warm card
 	## laid on it, the well a paper ring, the places found so far pins with their names on slips,
 	## the party a red paper arrow.
 	func _draw() -> void:
@@ -494,10 +494,12 @@ class _Plan:
 		draw_string(font, Vector2(0, 28), "Lehan", HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, ink)
 		var houses := []
 		var roofs := []
+		var streets := []   # where one can walk: laid as grey cobble card, so it stands apart from the bare sheet
 		for y in n.y:
 			for x in n.x:
 				var c := Vector2i(x, y)
 				if area.is_open(c):
+					streets.append(_cell_rect(c, cs, o))
 					continue
 				for d in 4:
 					if area.is_open(c + Game.DIR_VEC[d]):
@@ -505,6 +507,7 @@ class _Plan:
 						houses.append(r)
 						roofs.append(r.grow(-cs * 0.22))
 						break
+		PaperDraw.blocks(self, streets, Color("#aaa498"), 0.5)
 		PaperDraw.blocks(self, houses, Color("#c89868"))
 		PaperDraw.blocks(self, roofs, Color("#a8543a"), 0.6)
 		var well := _cell_rect(Vector2i(12, 6), cs, o).get_center()

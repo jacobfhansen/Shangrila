@@ -82,6 +82,14 @@ func _lehan_part() -> void:
 		m.goto(scr[0])
 		await get_tree().create_timer(1.2).timeout
 		await _shot(scr[1])
+	# A long message with blank lines (the employer's door): the box must hold every line.
+	m.goto("streets")
+	await get_tree().create_timer(0.8).timeout
+	m.message("The door opens a crack. A grey sleeve, an eye.\n\n\"Our business is done. Go away.\"\n\nThe door shuts, and a bolt slides home.")
+	await get_tree().create_timer(0.5).timeout
+	await _shot("71d_message_fit")
+	m._modal_done.emit(true)
+	await get_tree().create_timer(0.3).timeout
 	print("lehan part done")
 	get_tree().quit()
 
@@ -1543,6 +1551,9 @@ func _city() -> void:
 	await _shot("52n_city_map")
 	cm._travel("inn")
 	print("city: map travel to ", cm.area.pos, " facing ", cm.area.facing)
+	# A save made in Aubermont loads back into Aubermont (not Lehan's streets).
+	Game.save_game("city", 3)
+	print("city: save in Aubermont loads to ", Game.load_game(3), " at ", Game.location)
 	print("city: nan ", LehanQuests.get_q("aub_nan"), " feast ", LehanQuests.get_q("aub_feast"), " edrin ", LehanQuests.get_q("aub_edrin"),
 		" wick ", LehanQuests.get_q("aub_wick"), " crest ", LehanQuests.get_q("aub_crest"))
 	var c2: Node = m.current

@@ -443,6 +443,7 @@ class _Plan:
 		var houses := []
 		var roofs := []
 		var grand := []
+		var streets := []   # where one can walk: warm stone card, apart from the bare sheet
 		for y in n.y:
 			for x in n.x:
 				var c := Vector2i(x, y)
@@ -450,6 +451,8 @@ class _Plan:
 				var kind: String = area.thing_at(c).get("kind", "")
 				if kind == "water" or (kind == "prop" and area.map[y][x] in "pPZ"):
 					water.append(r)
+				elif kind in ["", "person", "prop"]:
+					streets.append(r)
 				elif not kind in ["", "person", "prop"]:
 					for d in 4:
 						var t: String = area.thing_at(c + Game.DIR_VEC[d]).get("kind", "")
@@ -460,6 +463,7 @@ class _Plan:
 								houses.append(r.grow(-1))
 								roofs.append(r.grow(-cs * 0.24))
 							break
+		PaperDraw.blocks(self, streets, Color("#b8a888"), 0.5)
 		PaperDraw.blocks(self, water, Color("#7a9298"), 0.0)
 		PaperDraw.blocks(self, houses, Color("#5e5c62"))
 		PaperDraw.blocks(self, roofs, Color("#3c4048"), 0.6)
