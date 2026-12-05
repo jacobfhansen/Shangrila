@@ -83,10 +83,9 @@ func _draw() -> void:
 	var lv := Game.mine_level
 	var map: Array = Game.area_script().MAPS[lv - 1]
 	var n := Vector2i(map[0].length(), map.size())
-	var r := Rect2(Vector2.ZERO, size)
-	draw_rect(r, Color("#e2cc98"))
-	draw_texture_rect(Ui.tex("parchment"), r, false, Color(1, 0.95, 0.85, 0.35))
-	draw_rect(r, Color("#5a3a18"), false, 3)
+	# In cut paper (IDEAS.md, "Papercut everywhere"): the passages walked are pieces of tan card
+	# laid on the cream sheet, joined where they meet, so the walls are their cut edges.
+	PaperDraw.sheet(self, Rect2(Vector2.ZERO, size))
 	var f := get_theme_default_font()
 
 	# What has been seen: visited squares, and the things beside them.
@@ -122,16 +121,10 @@ func _draw() -> void:
 	var cs := floorf(minf(size.x - 20, size.y - 34 - legend_h) / maxi(n.x, n.y))
 	var o := Vector2((size.x - cs * n.x) / 2.0, 26)
 
+	var floor_rects := []
 	for cell: Vector2i in seen:
-		var p := o + Vector2(cell.x * cs, cell.y * cs)
-		draw_rect(Rect2(p, Vector2(cs, cs)), Color(0.5, 0.33, 0.15, 0.55))
-		var corners := [p, p + Vector2(cs, 0), p + Vector2(cs, cs), p + Vector2(0, cs)]
-		for d in 4:
-			var nb: Vector2i = cell + Game.DIR_VEC[d]
-			var closed := _rock(lv, nb) or (not Game.visited.has(Vector3i(cell.x, cell.y, Game.vz()))
-				and not Game.visited.has(Vector3i(nb.x, nb.y, Game.vz())) and not seen.has(nb))
-			if closed:
-				draw_line(corners[d], corners[(d + 1) % 4], INK, 1.5)
+		floor_rects.append(Rect2(o + Vector2(cell.x * cs, cell.y * cs), Vector2(cs, cs)))
+	PaperDraw.blocks(self, floor_rects, Color("#c9a674"), 0.9)
 	for cell: Vector2i in marks:
 		var mk: Array = MARKS[marks[cell]]
 		var q := o + Vector2(cell.x * cs, cell.y * cs)
@@ -141,9 +134,7 @@ func _draw() -> void:
 	var c := o + Vector2((Game.pos.x + 0.5) * cs, (Game.pos.y + 0.5) * cs)
 	var a := 0.55 + 0.45 * sin(pulse * 6.0)
 	var dir := Vector2(Game.DIR_VEC[Game.facing])
-	var side := Vector2(-dir.y, dir.x)
-	var tri := PackedVector2Array([c + dir * cs * 0.45, c - dir * cs * 0.35 + side * cs * 0.35, c - dir * cs * 0.35 - side * cs * 0.35])
-	draw_colored_polygon(tri, Color(0.1, 0.25, 0.9, a))
+	PaperDraw.arrow(self, c, dir, cs * (1.0 + 0.12 * a))
 	draw_string(f, Vector2(0, 17), ("The Mines, level %d: %s" % [lv, Game.area_script().NAMES[lv - 1].to_lower()])
 		if Game.site == "mines" else Game.area_script().NAMES[lv - 1],
 		HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, INK)

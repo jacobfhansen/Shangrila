@@ -480,32 +480,39 @@ class _Plan:
 	func _cell_rect(c: Vector2i, cs: float, o: Vector2) -> Rect2:
 		return Rect2(o + Vector2(c) * cs, Vector2(cs, cs))
 
+	## In cut paper: the streets are the cream sheet, the houses along them blocks of warm card
+	## laid on it, the well a paper ring, the places found so far pins with their names on slips,
+	## the party a red paper arrow.
 	func _draw() -> void:
-		draw_texture_rect(Ui.tex("parchment"), Rect2(Vector2.ZERO, size), false)
+		var r0 := Rect2(Vector2.ZERO, size)
+		PaperDraw.sheet(self, r0)
 		var n := area.size()
 		var cs := floorf(minf((size.x - 20) / n.x, (size.y - 60) / n.y))
 		var o := Vector2((size.x - cs * n.x) / 2.0, 40)
-		var ink := Color("#3a2410")
+		var ink := PaperDraw.INK
 		var font := get_theme_default_font()
 		draw_string(font, Vector2(0, 28), "Lehan", HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, ink)
-		# Houses as blocks along the streets, streets as pale paper.
+		var houses := []
+		var roofs := []
 		for y in n.y:
 			for x in n.x:
 				var c := Vector2i(x, y)
-				var r := _cell_rect(c, cs, o)
 				if area.is_open(c):
-					draw_rect(r, Color("#efe2bf"))
-				else:
-					var near := false
-					for d in 4:
-						if area.is_open(c + Game.DIR_VEC[d]):
-							near = true
-					if near:
-						draw_rect(r.grow(-1), Color("#b89a6a"))
-						draw_rect(r.grow(-1), ink, false, 1.0)
-		var well: Vector2i = Vector2i(12, 6)
-		draw_arc(_cell_rect(well, cs, o).get_center(), cs * 0.35, 0, TAU, 16, ink, 2.0)
-		# Places found so far.
+					continue
+				for d in 4:
+					if area.is_open(c + Game.DIR_VEC[d]):
+						var r := _cell_rect(c, cs, o).grow(-1)
+						houses.append(r)
+						roofs.append(r.grow(-cs * 0.22))
+						break
+		PaperDraw.blocks(self, houses, Color("#c89868"))
+		PaperDraw.blocks(self, roofs, Color("#a8543a"), 0.6)
+		var well := _cell_rect(Vector2i(12, 6), cs, o).get_center()
+		var ring := PackedVector2Array()
+		for i in 14:
+			ring.append(well + Vector2.from_angle(TAU * i / 14.0) * cs * 0.38)
+		PaperDraw.piece(self, ring, Color("#a8a49a"))
+		draw_circle(well, cs * 0.2, Color("#2a3440"))
 		spots.clear()
 		var known := Game.town_places("lehan")
 		for key in LehanStreets.ENTRANCES:
@@ -513,22 +520,17 @@ class _Plan:
 				continue
 			var e: Dictionary = LehanStreets.ENTRANCES[key]
 			var door: Vector2i = e.cell + (Game.DIR_VEC[e.dir] if key != "market" else Vector2i(-1, -5))
-			var p := _cell_rect(door, cs, o).get_center()
-			spots[key] = p
-			draw_circle(p, 7, Color("#b03020"))
-			draw_arc(p, 7, 0, TAU, 16, ink, 1.5)
+			spots[key] = _cell_rect(door, cs, o).get_center()
+		for key in spots:
+			var p: Vector2 = spots[key]
 			var label: String = Game.TOWNS.lehan.places[key].name
-			var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 			var lp := p + Vector2(10, 4)
-			if lp.x + w > size.x - 4:
-				lp.x = p.x - 10 - w
-			draw_string(font, lp, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, ink)
-		# The party: a red arrow at its cell.
-		var pc := _cell_rect(area.pos, cs, o).get_center()
-		var dir := Vector2(Game.DIR_VEC[area.facing])
-		var side := Vector2(-dir.y, dir.x)
-		draw_colored_polygon(PackedVector2Array([pc + dir * cs * 0.6, pc + side * cs * 0.4 - dir * cs * 0.3,
-			pc - side * cs * 0.4 - dir * cs * 0.3]), Color("#e02010"))
+			if lp.x + PaperDraw.slip_w(font, label) > size.x - 4:
+				lp.x = p.x - 10 - PaperDraw.slip_w(font, label) + 8
+			PaperDraw.slip(self, font, label, lp)
+		for key in spots:
+			PaperDraw.pin(self, spots[key] + Vector2(0, 5))
+		PaperDraw.arrow(self, _cell_rect(area.pos, cs, o).get_center(), Vector2(Game.DIR_VEC[area.facing]), cs)
 		draw_string(font, Vector2(0, size.y - 10), "Click a place to go there", HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, Color(ink, 0.7))
 
 	func _gui_input(e: InputEvent) -> void:

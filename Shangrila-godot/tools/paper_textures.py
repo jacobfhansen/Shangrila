@@ -1988,8 +1988,23 @@ def world_map():
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA").convert("RGB")
 
 
+def paper_sheet():
+    """A sheet of cream drawing paper for the maps and the message boxes: a faint fibre and a
+    few laid lines, tiling."""
+    w = 512
+    a = np.zeros((w, w, 3))
+    a[...] = (236, 226, 196)
+    g = tile_noise(w, w, 16, 4110, 4) - 0.5
+    fibre = np.random.default_rng(4111).normal(0, 0.5, (w, w))
+    a *= (1 + (g * 2.2 + fibre * 0.5)[..., None] * 0.045)
+    for y in range(0, w, 16):   # laid lines, barely there
+        a[y] *= 0.985
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGB")
+
+
 def world():
     world_map().save(OUT / "paper_world_map.png")
+    paper_sheet().save(OUT / "paper_sheet.png")
 
 
 if __name__ == "__main__":

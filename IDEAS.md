@@ -1604,6 +1604,13 @@ Agreed:
     tokens (towns with red roofs, Aubermont's slate towers and keep, the broken pillar, the
     cave mouths); names sit on paper slips; the party is a red-headed pin stuck in the map,
     lifted and bobbing while it travels the road. The same in the world map seen from town.
+  - *The maps* (`PaperDraw`): the town plans and the dungeon map are drawn on a cream paper
+    sheet. On the plans the houses are blocks of card laid along the streets (warm with red roofs
+    in Lehan, soot-grey with slate in Aubermont, paler for the grand fronts), the harbour is
+    blue-grey paper with the ships cut out on it, the places are red-headed pins with their
+    names on slips, and the party is a red paper arrow. On the dungeon map the passages walked
+    are tan card laid on the sheet, so the walls are their cut edges. The message and confirm
+    boxes (`Ui.parchment`) are a cream sheet on card instead of parchment.
 - **Next:** the dungeons (paper rock, bricks and water); the remaining inn pictures and shop
   portraits.
 

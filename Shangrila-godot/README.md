@@ -44,7 +44,8 @@ Run it: open the folder in Godot 4.7 and press Play, or run `godot-4 --path .` f
   soot-dark cut paper with a few windows lit, its props and ships as cut-outs, roofs and smoke
   (or the harbour) as backdrop (`tools/tour.sh aubermont`). The world map is layered paper
   too: land in sheets with their shadows, paper woods and mountains, roads as paper strips, places
-  as paper tokens and the party as a red pin. The dungeons come next.
+  as paper tokens and the party as a red pin. The town plans and the dungeon map are cut paper
+  on a cream sheet (`PaperDraw`). The dungeons come next.
 
 ## What had to be filled in
 

@@ -144,11 +144,10 @@ static func card(col: Color, shadow := true) -> StyleBoxTexture:
 
 
 ## A parchment panel (procedural texture, see tools/make_textures.py).
+## A sheet of cream paper laid on a darker card (message boxes, notes): the name stays from
+## when it was parchment.
 static func parchment(parent: Node, r: Rect2) -> Control:
-	var holder := frame(parent, r, Color("#d8c08a"), Color("#5a3a18"), 3)
-	var t := image(holder, "parchment", Rect2(Vector2(3, 3), r.size - Vector2(6, 6)), true)
-	t.modulate = Color(1, 0.95, 0.85, 0.55)
-	return holder
+	return frame(parent, r, Color("#ece2c4"), Color("#6a4a2a"), 3)
 
 
 ## The background behind most screens. Now a dark card table: sheets of dark paper laid over each other (the name stays, for the many

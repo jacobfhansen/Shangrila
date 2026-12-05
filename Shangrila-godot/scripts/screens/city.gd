@@ -428,68 +428,76 @@ class _Plan:
 	func _cell_rect(c: Vector2i, cs: float, o: Vector2) -> Rect2:
 		return Rect2(o + Vector2(c) * cs, Vector2(cs, cs))
 
+	## In cut paper: the streets are the cream sheet, the houses soot-dark card laid on it, the
+	## harbour blue-grey paper with the ships cut out on it, the Founders a stone-grey ring, the
+	## ways out pins with their names on slips, the party a red paper arrow.
 	func _draw() -> void:
-		draw_texture_rect(Ui.tex("parchment"), Rect2(Vector2.ZERO, size), false)
+		PaperDraw.sheet(self, Rect2(Vector2.ZERO, size))
 		var n := area.size()
 		var cs := floorf(minf((size.x - 20) / n.x, (size.y - 60) / n.y))
 		var o := Vector2((size.x - cs * n.x) / 2.0, 40)
-		var ink := Color("#2a1a10")
+		var ink := PaperDraw.INK
 		var font := get_theme_default_font()
 		draw_string(font, Vector2(0, 28), "Aubermont: " + AubermontStreets.DISTRICTS[area.district].name.capitalize(), HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, ink)
+		var water := []
+		var houses := []
+		var roofs := []
+		var grand := []
 		for y in n.y:
 			for x in n.x:
 				var c := Vector2i(x, y)
 				var r := _cell_rect(c, cs, o)
 				var kind: String = area.thing_at(c).get("kind", "")
 				if kind == "water" or (kind == "prop" and area.map[y][x] in "pPZ"):
-					draw_rect(r, Color("#8a9aa0"))
-				elif kind in ["", "person", "prop"]:
-					draw_rect(r, Color("#e8dab4"))
-				else:
-					var near := false
+					water.append(r)
+				elif not kind in ["", "person", "prop"]:
 					for d in 4:
 						var t: String = area.thing_at(c + Game.DIR_VEC[d]).get("kind", "")
 						if t in ["", "person", "prop", "water"]:
-							near = true
-					if near:
-						draw_rect(r.grow(-1), Color("#6a5a4a"))
-						draw_rect(r.grow(-1), ink, false, 1.0)
+							if AubermontStreets.FLAT.contains(area.map[y][x]):
+								grand.append(r.grow(-1))
+							else:
+								houses.append(r.grow(-1))
+								roofs.append(r.grow(-cs * 0.24))
+							break
+		PaperDraw.blocks(self, water, Color("#7a9298"), 0.0)
+		PaperDraw.blocks(self, houses, Color("#5e5c62"))
+		PaperDraw.blocks(self, roofs, Color("#3c4048"), 0.6)
+		PaperDraw.blocks(self, grand, Color("#8a868c"))
 		if area.district == "gate":
 			var founders := _cell_rect(Vector2i(10, 6), cs, o).get_center()
-			draw_arc(founders, cs * 0.4, 0, TAU, 16, ink, 2.0)
-			draw_circle(founders, cs * 0.15, ink)
+			var ring := PackedVector2Array()
+			for i in 14:
+				ring.append(founders + Vector2.from_angle(TAU * i / 14.0) * cs * 0.4)
+			PaperDraw.piece(self, ring, Color("#a8a6a8"))
+			draw_circle(founders, cs * 0.16, Color("#6a686e"))
 		# The ships at their moorings: a hull three squares long, the black one black.
 		for y in n.y:
 			for x in n.x:
 				if area.map[y][x] in "PZ":
 					var hull := _cell_rect(Vector2i(x, y - 1), cs, o).grow(-cs * 0.2)
 					hull.size.y = cs * 2.6
-					var col := Color("#1a1a1e") if area.map[y][x] == "Z" else Color("#6a4a2a")
-					draw_rect(hull, col)
-					draw_colored_polygon(PackedVector2Array([hull.position, hull.position + Vector2(hull.size.x, 0),
-						hull.position + Vector2(hull.size.x / 2.0, -cs * 0.5)]), col)
+					var col := Color("#1a1a1e") if area.map[y][x] == "Z" else Color("#7a5232")
+					PaperDraw.piece(self, PackedVector2Array([hull.position + Vector2(hull.size.x / 2.0, -cs * 0.5),
+						hull.position + Vector2(hull.size.x, 0), hull.end, Vector2(hull.position.x, hull.end.y), hull.position]), col)
 		spots.clear()
 		for key in area.entrances:
 			var e: Dictionary = area.entrances[key]
-			var door: Vector2i = e.cell + Game.DIR_VEC[e.dir]
-			var p := _cell_rect(door, cs, o).get_center()
-			spots[key] = p
-			draw_circle(p, 7, Color("#b03020"))
-			draw_arc(p, 7, 0, TAU, 16, ink, 1.5)
+			spots[key] = _cell_rect(e.cell + Game.DIR_VEC[e.dir], cs, o).get_center()
+		for key in spots:
+			var p: Vector2 = spots[key]
 			var label: String = PLACE_NAMES[key]
-			var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+			var w := PaperDraw.slip_w(font, label)
 			var lp := p + Vector2(10, 4)
 			if lp.x + w > size.x - 4 or key == "shop":
-				lp.x = p.x - 10 - w
-			if lp.x < 4:
-				lp.x = 4
-				lp.y = p.y - 10
-			draw_string(font, lp, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, ink)
-		var pc := _cell_rect(area.pos, cs, o).get_center()
-		var dir := Vector2(Game.DIR_VEC[area.facing])
-		var side := Vector2(-dir.y, dir.x)
-		draw_colored_polygon(PackedVector2Array([pc + dir * cs * 0.6, pc + side * cs * 0.4 - dir * cs * 0.3,
-			pc - side * cs * 0.4 - dir * cs * 0.3]), Color("#e02010"))
+				lp.x = p.x - 10 - w + 8
+			if lp.x < 8:
+				lp.x = 8
+				lp.y = p.y - 12
+			PaperDraw.slip(self, font, label, lp)
+		for key in spots:
+			PaperDraw.pin(self, spots[key] + Vector2(0, 5))
+		PaperDraw.arrow(self, _cell_rect(area.pos, cs, o).get_center(), Vector2(Game.DIR_VEC[area.facing]), cs)
 		draw_string(font, Vector2(0, size.y - 10), "Click a place to go there", HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, Color(ink, 0.7))
 
 	func _gui_input(e: InputEvent) -> void:
