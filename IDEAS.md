@@ -1634,7 +1634,15 @@ Agreed:
     broken figure with its blue shards. Levers, the sluice wheel and the ladders are cut-outs
     fixed flat on the wall. The rats in the tunnels are the papercut rats from the fights. The
     glows (haze, the basin, the sump, the sea light) are as they were.
-- **Next:** the remaining inn pictures and shop portraits.
+  - *The inns and the shopkeepers*: Aubermont's two inns are cut-paper common rooms like
+    Lehan's, soot-dark, with the fire, lamps hung low and warm pools of their light: the
+    Lamplighter with its tall pointed window on the night and the lamplighter's pole, the Gull and
+    Anchor with a porthole on the sea, a net and an anchor. The shop portraits are cut paper too:
+    the smith bald and red-bearded at his forge with his hammer on his shoulder (instead of the old
+    painted stranger), Hett under the stall's reed awning with fish hung up and rope coiled, Corvin
+    grey-bearded before his racks of city steel.
+- **Left:** the old painted pictures on the title screen, two of the party portraits and the
+  encounter window's fallback (`The_Man`, `The_Enemy`).
 
 ### The world map from town (built)
 

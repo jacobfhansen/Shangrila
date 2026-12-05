@@ -18,9 +18,9 @@ var cmd := {}
 ## Each inn: its title, where it is, its picture, a night's price, and where leaving goes.
 const INNS := {
 	"lehan": {"title": "The Inn", "image": "paper_inn_lehan"},
-	"aubermont": {"title": "The Lamplighter", "sub": "in Aubermont, by the river gate", "image": "inn_lamplighter",
+	"aubermont": {"title": "The Lamplighter", "sub": "in Aubermont, by the river gate", "image": "paper_inn_lamplighter",
 		"night": AubermontData.INN_NIGHT, "leave": ["city", {"district": "gate", "at": "inn"}]},
-	"docks": {"title": "The Gull and Anchor", "sub": "on Aubermont's docks", "image": "inn_tavern",
+	"docks": {"title": "The Gull and Anchor", "sub": "on Aubermont's docks", "image": "paper_inn_tavern",
 		"night": AubermontData.TAVERN_NIGHT, "leave": ["city", {"district": "docks", "at": "tavern"}]},
 }
 

@@ -58,15 +58,9 @@ func _ready() -> void:
 	mode_btn = Ui.btn(self, "Sell", Rect2(12, 372, 156, 30), _on_mode, "")
 
 	Ui.frame(self, Rect2(16, 62, 148, 121), Color(0, 0, 0, 0.6), Color("#a07a40"), 2)
-	if shop_key != "smith":
-		var keeper: Dictionary = MarshData.HETT if shop_key == "marsh" else AubermontData.CORVIN
-		var por := RacePortrait.new()
-		por.race = keeper.race
-		por.look = keeper.look
-		add_child(por)
-		Ui.place(por, Rect2(46, 66, 88, 113))
-	else:
-		Ui.image(self, "The_Enemy", Rect2(20, 66, 140, 113))
+	# The keeper at his shop, cut from paper: the smith at his forge, Hett under the stall's
+	# awning, Corvin before his racks of steel.
+	Ui.image(self, {"smith": "paper_shop_smith", "marsh": "paper_shop_hett"}.get(shop_key, "paper_shop_corvin"), Rect2(20, 66, 140, 113))
 	Ui.title(self, shop.name, Vector2(16, 188), 17, 148, HORIZONTAL_ALIGNMENT_CENTER)
 	var p := Ui.parchment(self, Rect2(12, 216, 156, 150))
 	talk_label = Label.new()

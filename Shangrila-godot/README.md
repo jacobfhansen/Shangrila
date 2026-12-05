@@ -48,7 +48,8 @@ Run it: open the folder in Godot 4.7 and press Play, or run `godot-4 --path .` f
   on a cream sheet (`PaperDraw`). The dungeons are a tunnel book (`PaperDungeon`): torn paper
   rock, cut card bricks and flagstones, and a frame of card wings across every step, layer
   behind layer into the dark, with the chests, carts, the Warden and the rest as cut-outs that
-  turn to face you (`tools/tour.sh mines`).
+  turn to face you (`tools/tour.sh mines`). The inns and the shopkeepers' portraits are cut
+  paper too.
 
 ## What had to be filled in
 

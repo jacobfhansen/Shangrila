@@ -5,7 +5,7 @@ Every texture is built from flat pieces of coloured paper, cut by hand (edges a 
 each laid on the last with a soft card shadow, and finished with paper grain. House fronts are
 stage flats: transparent around their gables and chimneys, so the sky shows behind them.
 
-Run from the Shangrila-godot folder:  python3 tools/paper_textures.py [lehan] [screens] [oggal] [aubermont] [world] [dungeons] [dungeon_props]
+Run from the Shangrila-godot folder:  python3 tools/paper_textures.py [lehan] [screens] [oggal] [aubermont] [world] [dungeons] [dungeon_props] [inns_and_shops]
 Requires numpy and Pillow. Output is deterministic (fixed seeds).
 """
 from pathlib import Path
@@ -2829,9 +2829,228 @@ def dungeon_props():
         c.finish(0.05).save(OUT / f"paper_dp_{k}.png")
 
 
+# ---------------------------------------------------------------- the inns of Aubermont and the shopkeepers
+
+def _lamp(c, x, y0, y1):
+    c.line((x, y0), (x, y1), 2, (40, 36, 34))
+    c.rect(x - 8, y1, x + 8, y1 + 4, (50, 44, 40))
+    c.cut([(x - 7, y1 + 4), (x + 7, y1 + 4), (x + 5, y1 + 18), (x - 5, y1 + 18)], A_LIT)
+
+
+def _round_table(c, x, y, candle=True):
+    c.ellipse(x, y, 34, 9, (58, 44, 36), n=20)
+    c.rect(x - 4, y + 6, x + 4, y + 40, (44, 34, 28))
+    c.rect(x - 16, y + 38, x + 16, y + 42, (44, 34, 28), shadow=False)
+    if candle:
+        c.rect(x - 2, y - 14, x + 2, y - 2, (236, 226, 196))
+        c.cut([(x - 3, y - 14), (x, y - 22), (x + 3, y - 14)], (250, 200, 90), shadow=False)
+
+
+def _stone_wall(c, x0, y0, x1, y1, base, rng, rows=6, cols=4):
+    c.rect(x0, y0, x1, y1, shade(base, 0.6))
+    bh, bw = (y1 - y0) / rows, (x1 - x0) / cols
+    for r in range(rows):
+        for k in range(-1, cols + 1):
+            xa = x0 + k * bw + (r % 2) * bw / 2 + 1.5
+            xb = min(x1, xa + bw - 3)
+            xa = max(x0, xa)
+            if xb - xa < 4:
+                continue
+            c.rect(xa, y0 + r * bh + 1.5, xb, y0 + (r + 1) * bh - 1.5, shade(base, rng.uniform(0.88, 1.1)), off=(0.6, 0.9))
+
+
+def inn_aubermont(docks):
+    """An Aubermont common room as a paper stage: soot-dark stone and beams, the fire, lamps hung
+    low, a counter with barrels. The Lamplighter has a tall pointed window on the night; the Gull
+    and Anchor (`docks`) a round porthole on the sea, a net, an anchor, a ship's wheel."""
+    w, h = 280, 226
+    rng = np.random.default_rng(4500 + docks)
+    c = Card(w, h, 4500 + docks, bg=(52, 48, 50))
+    for x in range(0, w, 24):   # dark plank wall
+        c.rect(x, 0, x + 22, h, shade((70, 60, 56) if docks else (62, 60, 66), rng.uniform(0.9, 1.1)), off=(0.6, 0.8))
+    c.rect(0, 150, w, h, (86, 64, 48))   # the floor
+    for k in range(4):
+        c.rect(0, 156 + k * 18, w, 158 + k * 18, (64, 48, 36), shadow=False)
+    c.rect(0, 0, w, 14, (34, 26, 22))
+    for x in (8, 132, 272):
+        c.rect(x - 6, 0, x + 6, 150, (40, 30, 26))
+    # The fireplace, sooty stone, and the fire.
+    _stone_wall(c, 14, 30, 116, 152, (110, 108, 112), rng, rows=5, cols=3)
+    c.rect(6, 26, 124, 38, (80, 78, 82))
+    c.arch(38, 84, 92, 152, (24, 18, 16))
+    for dx, hh, col in ((0, 38, (232, 120, 50)), (-10, 24, (240, 170, 70)), (12, 28, (240, 170, 70)), (0, 16, (252, 226, 140))):
+        c.cut([(65 + dx - 12, 150), (65 + dx, 150 - hh), (65 + dx + 12, 150)], col, shadow=False)
+    if docks:   # the porthole on the sea, the net, the anchor
+        c.ellipse(186, 64, 30, 30, (176, 140, 70), n=28)
+        c.ellipse(186, 64, 23, 23, (70, 96, 116), n=28, shadow=False)
+        c.rect(163, 66, 209, 87, (40, 56, 70), shadow=False)
+        c.cut([(170, 66), (182, 60), (196, 66)], (230, 230, 230), shadow=False)
+        for i in range(6):   # a net hung in loops across the beam
+            c.line((140 + i * 9, 16), (150 + i * 9, 56), 1.5, (170, 156, 120), shadow=False)
+            c.line((150 + i * 9, 16), (140 + i * 9, 56), 1.5, (170, 156, 120), shadow=False)
+        c.line((240, 30), (240, 96), 6, (40, 40, 44))   # the anchor
+        c.ellipse(240, 28, 8, 8, (40, 40, 44), n=12)
+        c.rect(226, 42, 254, 48, (40, 40, 44))
+        c.ellipse(240, 92, 18, 12, (40, 40, 44), n=14, a0=0, a1=np.pi)
+    else:   # a tall pointed window on the night, and the lamplighter's pole by it
+        c.cut(_pointed(162, 26, 210, 104), (40, 30, 26))
+        c.cut(_pointed(168, 32, 204, 100), (40, 52, 90), shadow=False)
+        c.line((186, 40), (186, 100), 3, (40, 30, 26), shadow=False)
+        c.line((168, 70), (204, 70), 3, (40, 30, 26), shadow=False)
+        c.ellipse(196, 50, 5, 5, (230, 230, 210), n=10, shadow=False)   # the moon
+        c.line((226, 20), (232, 146), 3, (110, 84, 52))
+        c.cut([(226, 14), (238, 14), (236, 26), (228, 26)], A_LIT)
+    # Shelves of bottles.
+    for y in (100, 124):
+        c.rect(244 if docks else 246, y, 280, y + 5, (40, 30, 26))
+        for k in range(3):
+            c.rect(250 + k * 9, y - 15, 256 + k * 9, y, [(70, 100, 70), (120, 56, 46), (64, 74, 120)][k], off=(0.6, 0.8))
+    # The counter with barrels and tankards.
+    c.rect(150, 116, 236, 150, (64, 46, 36), off=(1.5, 2))
+    c.rect(146, 110, 240, 118, (84, 62, 46))
+    for x in (166, 210):
+        c.ellipse(x, 98, 12, 13, (110, 76, 46), n=14)
+        c.line((x - 12, 92), (x + 12, 92), 2, (50, 44, 40), shadow=False)
+        c.line((x - 12, 104), (x + 12, 104), 2, (50, 44, 40), shadow=False)
+    for x in (188, 226):
+        c.rect(x, 100, x + 9, 110, (200, 190, 170))
+    for x in (98, 214):
+        _round_table(c, x, 176, candle=(x == 98) or docks)
+    for x in (12, 150, 252):
+        c.rect(x, 190, x + 20, 195, (60, 44, 34))
+        c.rect(x + 2, 195, x + 6, 214, (50, 38, 30))
+        c.rect(x + 14, 195, x + 18, 214, (50, 38, 30))
+    for x in (60, 140, 230):
+        _lamp(c, x, 14, 30 + (x % 3) * 6)
+    img = c.finish(0.06)
+    a = np.array(img, float)   # the warm pools of lamplight in the dark room
+    yy, xx = np.mgrid[0:h, 0:w]
+    glow = np.zeros((h, w))
+    for gx, gy, r in ((65, 130, 70), (60, 50, 40), (140, 56, 40), (230, 56, 40), (98, 160, 40)):
+        glow += np.exp(-(((xx - gx) / r) ** 2 + ((yy - gy) / r) ** 2))
+    glow = np.clip(glow, 0, 1)
+    a[..., :3] = a[..., :3] * (0.72 + 0.4 * glow[..., None]) + np.array([40, 22, 0]) * glow[..., None] * 0.5
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA").convert("RGB")
+
+
+def _bust(c, cx, skin, cloth, apron=None, wide=44):
+    """Shoulders and neck for a shop portrait (the head is drawn by the caller)."""
+    c.ellipse(cx, 124, wide, 40, cloth, n=28, a0=np.pi, a1=2 * np.pi, off=(2, 3), dark=0.5)
+    c.rect(cx - 9, 60, cx + 9, 88, shade(skin, 0.85))
+    if apron:
+        c.cut([(cx - 24, 113), (cx - 20, 92), (cx + 20, 92), (cx + 24, 113)], apron, off=(1, 1.5))
+        c.line((cx - 20, 92), (cx - 10, 80), 3, shade(apron, 0.8), shadow=False)
+        c.line((cx + 20, 92), (cx + 10, 80), 3, shade(apron, 0.8), shadow=False)
+
+
+def shop_smith():
+    """Lehan's smith at his forge: a big man in a leather apron, bald and bearded, the forge
+    glowing behind him and his hammer on his shoulder."""
+    w, h = 140, 113
+    c = Card(w, h, 4600, bg=(70, 52, 40))
+    rng = c.rng
+    _stone_wall(c, 0, 0, 52, 80, (110, 100, 92), rng, rows=4, cols=2)
+    c.arch(10, 34, 44, 80, (30, 20, 16))
+    c.cut([(14, 80), (22, 50), (28, 64), (34, 44), (40, 80)], (240, 140, 60), shadow=False)
+    c.cut([(20, 80), (27, 60), (34, 80)], (252, 220, 130), shadow=False)
+    for i, x in enumerate((100, 112, 124)):   # tools hung on the wall
+        c.line((x, 10), (x + (i - 1) * 3, 52), 3, (60, 46, 36), shadow=False)
+        c.rect(x - 5 + (i - 1) * 3, 48, x + 5 + (i - 1) * 3, 56, (70, 72, 78), shadow=False)
+    c.rect(0, 92, 140, 113, (54, 40, 32))
+    skin, beard = (196, 146, 108), (110, 60, 36)
+    _bust(c, 74, skin, (150, 100, 70), apron=(96, 64, 40), wide=50)
+    c.line((112, 112), (124, 42), 6, (110, 80, 50))   # the hammer over his shoulder
+    c.rect(114, 30, 140, 46, (70, 72, 80), off=(1, 1.5))
+    c.ellipse(74, 44, 21, 25, skin, n=24, off=(2, 3), dark=0.5)
+    c.ellipse(53, 46, 4, 7, shade(skin, 0.9), n=10, shadow=False)
+    c.ellipse(95, 46, 4, 7, shade(skin, 0.9), n=10, shadow=False)
+    c.cut([(54, 50), (94, 50), (90, 70), (74, 84), (58, 70)], beard, off=(1, 1.5))
+    c.rect(64, 37, 70, 40, (40, 26, 20), shadow=False)
+    c.rect(78, 37, 84, 40, (40, 26, 20), shadow=False)
+    c.ellipse(67, 44, 2.5, 2.5, (30, 20, 16), n=8, shadow=False)
+    c.ellipse(81, 44, 2.5, 2.5, (30, 20, 16), n=8, shadow=False)
+    c.cut([(71, 46), (77, 46), (76, 54), (72, 54)], shade(skin, 0.85), shadow=False)
+    c.rect(68, 60, 80, 62, (60, 30, 22), shadow=False)
+    img = c.finish(0.06)
+    a = np.array(img, float)
+    yy, xx = np.mgrid[0:h, 0:w]
+    g = np.exp(-(((xx - 26) / 50) ** 2 + ((yy - 64) / 50) ** 2))
+    a[..., :3] = a[..., :3] * (0.8 + 0.3 * g[..., None]) + np.array([50, 20, 0]) * g[..., None] * 0.4
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA").convert("RGB")
+
+
+def shop_hett():
+    """Hett, the Thuug at the marsh stall: a broad green face under a brown shell-ridge, an apron,
+    and the stall behind: hanging fish, coils of rope, a reed awning."""
+    w, h = 140, 113
+    c = Card(w, h, 4601, bg=(120, 132, 116))
+    for i in range(9):   # the reed awning
+        x = i * 16
+        c.cut([(x - 2, 0), (x + 18, 0), (x + 14, 20), (x + 2, 20)], shade(STRAW, 0.9 + (i % 2) * 0.12), off=(1, 1.6))
+    c.line((0, 22), (140, 22), 3, BIND, shadow=False)
+    for i, x in enumerate((14, 26, 116, 128)):   # fish hung on strings
+        c.line((x, 22), (x, 36), 1, (60, 50, 40), shadow=False)
+        c.cut([(x, 36), (x + 5, 46), (x, 62), (x - 5, 46)], (150, 166, 170), off=(1, 1.5))
+        c.cut([(x, 60), (x + 5, 66), (x - 5, 66)], (150, 166, 170), shadow=False)
+    for y in (78, 86):   # coils of rope on the counter
+        c.ellipse(20, y, 14, 5, (176, 150, 100), n=16, off=(0.8, 1.2))
+    c.rect(0, 92, 140, 113, (106, 82, 54))
+    skin, shell = (118, 128, 78), (90, 70, 48)
+    _bust(c, 72, skin, (122, 90, 58), apron=(150, 130, 96), wide=48)
+    c.ellipse(72, 36, 34, 24, shell, n=26, a0=np.pi, a1=2 * np.pi, off=(2, 3), dark=0.5)   # the shell ridge
+    for k in range(5):
+        c.line((44 + k * 14, 18 + abs(k - 2) * 3), (46 + k * 14, 34), 2, shade(shell, 0.75), shadow=False)
+    c.ellipse(72, 52, 27, 22, skin, n=24, off=(2, 3), dark=0.5)
+    for x in (61, 83):
+        c.ellipse(x, 47, 6, 5, (236, 226, 170), n=12, shadow=False)
+        c.ellipse(x, 47, 2.5, 3, (30, 26, 20), n=8, shadow=False)
+    c.cut([(58, 62), (86, 62), (80, 66), (64, 66)], shade(skin, 0.6), shadow=False)
+    c.ellipse(69, 56, 1.5, 1.5, (40, 40, 30), n=6, shadow=False)
+    c.ellipse(75, 56, 1.5, 1.5, (40, 40, 30), n=6, shadow=False)
+    return c.finish(0.06).convert("RGB")
+
+
+def shop_corvin():
+    """Corvin of Corvin's Arms: grey-haired and grey-bearded in a dark coat and leather apron,
+    racks of city steel and a shield on the soot-dark wall behind."""
+    w, h = 140, 113
+    c = Card(w, h, 4602, bg=(54, 52, 58))
+    rng = c.rng
+    _stone_wall(c, 0, 0, 140, 92, (72, 72, 80), rng, rows=5, cols=4)
+    for x in (12, 24, 112, 124):   # swords on the rack
+        c.line((x, 8), (x, 70), 4, (176, 182, 192))
+        c.rect(x - 6, 58, x + 6, 62, (110, 90, 60), shadow=False)
+        c.rect(x - 1.5, 62, x + 1.5, 76, (70, 50, 36), shadow=False)
+    c.rect(4, 74, 36, 78, (60, 44, 32))
+    c.rect(104, 74, 136, 78, (60, 44, 32))
+    c.rect(0, 92, 140, 113, (44, 36, 32))
+    skin, hair = (208, 168, 136), (138, 138, 138)
+    _bust(c, 70, skin, (46, 42, 42), apron=(90, 64, 44), wide=46)
+    c.ellipse(70, 44, 20, 24, skin, n=24, off=(2, 3), dark=0.5)
+    c.ellipse(70, 30, 22, 14, hair, n=20, a0=np.pi, a1=2 * np.pi, shadow=False)
+    c.rect(48, 30, 54, 50, hair, shadow=False)
+    c.rect(86, 30, 92, 50, hair, shadow=False)
+    c.cut([(52, 50), (88, 50), (84, 66), (70, 78), (56, 66)], hair, off=(1, 1.5))
+    c.rect(60, 40, 67, 42, (70, 70, 70), shadow=False)
+    c.rect(73, 40, 80, 42, (70, 70, 70), shadow=False)
+    c.ellipse(64, 46, 2.3, 2.3, (30, 26, 24), n=8, shadow=False)
+    c.ellipse(76, 46, 2.3, 2.3, (30, 26, 24), n=8, shadow=False)
+    c.cut([(68, 48), (72, 48), (72, 55), (67, 55)], shade(skin, 0.85), shadow=False)
+    c.rect(64, 60, 76, 62, (90, 80, 76), shadow=False)
+    return c.finish(0.06).convert("RGB")
+
+
+def inns_and_shops():
+    inn_aubermont(0).save(OUT / "paper_inn_lamplighter.png")
+    inn_aubermont(1).save(OUT / "paper_inn_tavern.png")
+    shop_smith().save(OUT / "paper_shop_smith.png")
+    shop_hett().save(OUT / "paper_shop_hett.png")
+    shop_corvin().save(OUT / "paper_shop_corvin.png")
+
+
 if __name__ == "__main__":
     import sys
-    parts = sys.argv[1:] or ["lehan", "screens", "oggal", "aubermont", "world", "dungeons", "dungeon_props"]
+    parts = sys.argv[1:] or ["lehan", "screens", "oggal", "aubermont", "world", "dungeons", "dungeon_props", "inns_and_shops"]
     for part in parts:
         globals()[part]()
     print("wrote paper textures to", OUT)
