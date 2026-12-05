@@ -111,7 +111,7 @@ func build(root: Node3D, cam: Camera3D) -> void:
 				var wall_c := c + dv * h + Vector3(0, h, 0)
 				if nc == "U":
 					_quad(walls, wall_c, -dv, Vector3.UP, h, h)
-					_ladder(root, wall_c - dv * 0.08)
+					_ladder(root, wall_c - dv * 0.08, -dv)
 				elif ch == "L":
 					_quad(carved, wall_c, -dv, Vector3.UP, h, h)
 				else:
@@ -133,7 +133,7 @@ func build(root: Node3D, cam: Camera3D) -> void:
 						_rubble(root, at)
 				"o":
 					if not SkeeQuest.bag_taken():
-						_box(root, at + Vector3(0, 0.15, 0), Vector3(0.5, 0.3, 0.35), _plain(Color("#5a4630")), Vector3(0, 0.4, 0))
+						PaperDungeon.prop(root, at, "sack", 0.45)
 				"r":
 					if not SkeeQuest.rats_done():
 						_rats(root, at)
@@ -160,40 +160,17 @@ func build(root: Node3D, cam: Camera3D) -> void:
 	flicker.tween_property(torch, "light_energy", 1.9, 0.19)
 
 
-func _ladder(root: Node3D, at: Vector3) -> void:
-	var wood := _plain(Color("#6a4a2a"))
-	var side := Vector3(0, 0, 0.35)   # the ladder stands against the west wall: rails along z
-	for s in [-1, 1]:
-		_box(root, at + side * s, Vector3(0.08, CELL, 0.08), wood)
-	for i in 6:
-		_box(root, at + Vector3(0, -0.8 + i * 0.32, 0), Vector3(0.06, 0.05, 0.7), wood)
+func _ladder(root: Node3D, at: Vector3, facing: Vector3) -> void:
+	PaperDungeon.flat(root, at, "ladder_wood", CELL / 4.0, facing)
 
 
 func _rubble(root: Node3D, at: Vector3) -> void:
-	var stone := _plain(Color("#6a625a"))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	for i in 14:
-		var s := rng.randf_range(0.3, 0.8)
-		_box(root, at + Vector3(rng.randf_range(-0.8, 0.8), s / 2 + rng.randf_range(0, 0.9), rng.randf_range(-0.8, 0.8)),
-			Vector3(s, s * 0.8, s), stone, Vector3(rng.randf(), rng.randf(), rng.randf()))
+	PaperDungeon.prop(root, at + Vector3(0, 0, -0.3), "rubble_cave", 2.6)
+	PaperDungeon.prop(root, at + Vector3(0.2, 0, 0.35), "rubble_cave", 2.0)
 
 
 func _rats(root: Node3D, at: Vector3) -> void:
-	var fur := _plain(Color("#2a2420"))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 11
-	for i in 9:
-		var r := MeshInstance3D.new()
-		var m := SphereMesh.new()
-		m.radius = 0.09
-		m.height = 0.14
-		r.mesh = m
-		r.material_override = fur
-		r.scale = Vector3(1.0, 1.0, 1.8)
-		r.position = at + Vector3(rng.randf_range(-0.8, 0.8), 0.07, rng.randf_range(-0.8, 0.8))
-		r.rotation.y = rng.randf() * TAU
-		root.add_child(r)
+	MonsterArt.stand(root, "rat", at, 0.4, [Vector3(-0.5, 0, 0.2), Vector3(0.1, 0, -0.3), Vector3(0.55, 0, 0.35)])
 
 
 func _lights(root: Node3D, at: Vector3) -> void:
@@ -206,13 +183,6 @@ func _lights(root: Node3D, at: Vector3) -> void:
 	var pulse := glow.create_tween().set_loops()
 	pulse.tween_property(glow, "light_energy", 1.6, 1.4)
 	pulse.tween_property(glow, "light_energy", 2.8, 1.6)
-	# The broken figure: a stump on its base and a heap of pieces, a few of them glowing.
-	var dead := _mat("try2", Color(0.8, 0.78, 0.74))
-	var lit := StandardMaterial3D.new()
-	lit.albedo_texture = Ui.tex("try2")
-	lit.emission_enabled = true
-	lit.emission = Color(0.25, 0.4, 0.8)
-	lit.emission_energy_multiplier = 0.9
 	# What is left of the bricks that once walled the doorway (the open side, north).
 	var brick := _plain(Color("#5a4a3e"))
 	var h := CELL / 2.0
@@ -223,15 +193,7 @@ func _lights(root: Node3D, at: Vector3) -> void:
 	for i in 7:
 		_box(root, at + Vector3(brng.randf_range(-h + 0.2, h - 0.2), 0.05, -h + brng.randf_range(0.2, 0.7)),
 			Vector3(0.24, 0.1, 0.12), brick, Vector3(0, brng.randf() * TAU, 0))
-	var base := at + Vector3(0, 0, 0.45)
-	_box(root, base + Vector3(0, 0.1, 0), Vector3(0.8, 0.2, 0.6), dead)
-	_box(root, base + Vector3(0.05, 0.38, 0), Vector3(0.36, 0.36, 0.3), dead, Vector3(0, 0.2, 0.08))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 23
-	for i in 12:
-		var s := rng.randf_range(0.1, 0.32)
-		_box(root, base + Vector3(rng.randf_range(-0.8, 0.8), s * 0.4, rng.randf_range(-0.7, 0.4)),
-			Vector3(s, s * 0.7, s * 0.9), lit if i % 4 == 1 else dead, Vector3(rng.randf(), rng.randf() * TAU, rng.randf()))
+	PaperDungeon.prop(root, at + Vector3(0, 0, 0.45), "broken_figure", 1.4)
 
 
 func _st() -> SurfaceTool:

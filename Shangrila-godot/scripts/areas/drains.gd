@@ -335,12 +335,7 @@ func build(root: Node3D, cam: Camera3D) -> void:
 
 ## The ladder up to the warehouse: iron rungs set into the brick, and grey light from the grating.
 func _ladder(root: Node3D, at: Vector3, dv: Vector3) -> void:
-	var iron := _plain(Color(0.28, 0.24, 0.2))
-	var side := Vector3(dv.z, 0, -dv.x)
-	for s in [-0.35, 0.35]:
-		_box(root, at + side * s + Vector3(0, 1.3, 0), Vector3(0.06, 2.6, 0.06), iron)
-	for k in 8:
-		_box(root, at + Vector3(0, 0.25 + k * 0.32, 0), Vector3(absf(side.x) * 0.7 + 0.05, 0.05, absf(side.z) * 0.7 + 0.05), iron)
+	PaperDungeon.flat(root, at + Vector3(0, DRAIN_H / 2.0, 0), "ladder_iron", DRAIN_H / 4.0, -dv)
 	var gl := OmniLight3D.new()
 	gl.light_color = Color(0.75, 0.8, 0.85)
 	gl.light_energy = 0.8
@@ -374,68 +369,26 @@ func _body(root: Node3D, at: Vector3, taken: bool) -> void:
 
 ## A child's boat cut from a big shell, on the floor by a little heap of small bones.
 func _boat(root: Node3D, at: Vector3) -> void:
-	var shell := SphereMesh.new()
-	shell.radius = 0.25
-	shell.height = 0.18
-	var mi := MeshInstance3D.new()
-	mi.mesh = shell
-	mi.material_override = _plain(Color(0.82, 0.74, 0.62))
-	mi.position = at + Vector3(0.2, 0.06, 0.1)
-	mi.scale = Vector3(1.6, 1, 1)
-	root.add_child(mi)
-	_box(root, at + Vector3(0.2, 0.22, 0.1), Vector3(0.02, 0.3, 0.02), _plain(Color(0.5, 0.4, 0.3)))
-	var bone := _plain(Color(0.75, 0.72, 0.64))
-	for k in 5:
-		_box(root, at + Vector3(-0.4 + k * 0.06, 0.03, -0.3 + (k % 2) * 0.08), Vector3(0.16, 0.025, 0.025), bone, Vector3(0, k * 1.1, 0))
+	PaperDungeon.prop(root, at, "boat", 0.8)
 
 
 ## The Tidefolk's store (a niche of stacked stones), or, in the deep, a great clam shell.
 func _chest(root: Node3D, at: Vector3, open: bool, deep: bool) -> void:
 	if deep:
-		var m := _plain(Color(0.7, 0.68, 0.6))
-		for lid in [false, true]:
-			var sm := SphereMesh.new()
-			sm.radius = 0.5
-			sm.height = 0.3
-			var mi := MeshInstance3D.new()
-			mi.mesh = sm
-			mi.material_override = m
-			mi.position = at + Vector3(0, 0.15 + (0.12 if lid else 0.0), 0 if not (lid and open) else 0.35)
-			mi.rotation = Vector3(-0.9 if lid and open else 0.0, 0, 0)
-			mi.scale = Vector3(1, 1, 0.85)
-			root.add_child(mi)
-		if not open:
-			var pearl := StandardMaterial3D.new()
-			pearl.albedo_color = Color(0.95, 0.95, 0.98)
-			pearl.emission_enabled = true
-			pearl.emission = Color(0.7, 0.8, 0.9)
-			pearl.emission_energy_multiplier = 0.5
-			_box(root, at + Vector3(0, 0.3, -0.42), Vector3(0.08, 0.08, 0.08), pearl)
-		return
-	var stone := _mat("drain_brick", Color(0.85, 0.85, 0.85))
-	_box(root, at + Vector3(0, 0.3, 0), Vector3(0.8, 0.6, 0.55), stone)
-	if not open:
-		_box(root, at + Vector3(0, 0.64, 0), Vector3(0.85, 0.08, 0.6), stone)
+		PaperDungeon.prop(root, at, "clam_open" if open else "clam", 1.0)
+	else:
+		PaperDungeon.prop(root, at, "chest_brick_open" if open else "chest_brick", 0.85)
 
 
 ## The thing's trail: bones of salt fish and the staves of a barrel, dragged down here.
 func _trail(root: Node3D, at: Vector3) -> void:
-	var wood := _plain(Color(0.42, 0.3, 0.18))
-	for k in 4:
-		_box(root, at + Vector3(-0.4 + k * 0.25, 0.03, 0.2 - k * 0.1), Vector3(0.1, 0.03, 0.7), wood, Vector3(0, 0.3 * k, 0))
-	var bone := _plain(Color(0.78, 0.76, 0.68))
-	for k in 6:
-		_box(root, at + Vector3(0.3 - k * 0.12, 0.02, -0.4 + k * 0.05), Vector3(0.22, 0.02, 0.02), bone, Vector3(0, k * 0.9, 0))
+	PaperDungeon.prop(root, at, "trail", 1.2)
 
 
 ## The breach: a hole in the inner wall where the old bricks gave way, and the heap of them.
 func _rubble(root: Node3D, at: Vector3) -> void:
 	var m := _mat("drain_brick", Color(0.9, 0.85, 0.8))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 9091
-	for k in 16:
-		var p := at + Vector3(rng.randf_range(-0.8, 0.8), rng.randf_range(0.05, 0.35), rng.randf_range(-0.7, 0.7))
-		_box(root, p, Vector3(0.32, 0.14, 0.18), m, Vector3(rng.randf() * 0.6, rng.randf() * TAU, rng.randf() * 0.6))
+	PaperDungeon.prop(root, at + Vector3(0, 0, 0.2), "bricks", 1.7)
 	# What's left of the wall, jagged, at the sides and the top of the gap.
 	for s in [-1, 1]:
 		_box(root, at + Vector3(0.8 * s, 1.1, 0), Vector3(0.4, 2.2, 0.5), m)
@@ -477,46 +430,12 @@ func _shaft(root: Node3D, at: Vector3) -> void:
 ## The drowned elder: a great Tidefolk on a stone seat before the sea gate, one arm still raised
 ## to its wheel, holding it shut.
 func _elder(root: Node3D, at: Vector3) -> void:
-	var stone := _mat("deep_wall", Color(0.8, 0.85, 0.85))
-	_box(root, at + Vector3(0, 0.3, -0.4), Vector3(1.2, 0.6, 0.8), stone)
-	var m := _plain(Color(0.46, 0.56, 0.54))
-	_cyl(root, at + Vector3(0, 1.0, -0.45), 0.25, 0.9, m, Vector3(-0.15, 0, 0))
-	var head := SphereMesh.new()
-	head.radius = 0.2
-	head.height = 0.55
-	var mi := MeshInstance3D.new()
-	mi.mesh = head
-	mi.material_override = m
-	mi.position = at + Vector3(0, 1.6, -0.35)
-	mi.rotation = Vector3(1.3, 0, 0)
-	root.add_child(mi)
-	_cyl(root, at + Vector3(0.28, 1.65, -0.75), 0.07, 0.9, m, Vector3(-0.7, 0, -0.2))   # arm up to the wheel
-	_cyl(root, at + Vector3(-0.3, 0.75, -0.1), 0.07, 0.6, m, Vector3(1.2, 0, 0.2))
-	for sx in [-1, 1]:
-		var e := StandardMaterial3D.new()
-		e.albedo_color = Color(0.85, 1.0, 0.95)
-		e.emission_enabled = true
-		e.emission = Color(0.6, 1.0, 0.9)
-		e.emission_energy_multiplier = 0.9
-		_box(root, at + Vector3(0.1 * sx, 1.65, -0.08), Vector3(0.05, 0.05, 0.05), e)
+	PaperDungeon.prop(root, at + Vector3(0, 0, -0.3), "elder", 1.5)
 
 
 ## The last of them: small bones curled round a clutch of pale eggs that never hatched.
 func _remains(root: Node3D, at: Vector3) -> void:
-	var bone := _plain(Color(0.78, 0.78, 0.72))
-	for k in 9:
-		var a := k * 0.6
-		_box(root, at + Vector3(cos(a) * 0.4, 0.05, sin(a) * 0.35), Vector3(0.22, 0.03, 0.03), bone, Vector3(0, -a, 0))
-	var egg := SphereMesh.new()
-	egg.radius = 0.07
-	egg.height = 0.14
-	var em := _plain(Color(0.85, 0.88, 0.8))
-	for k in 6:
-		var mi := MeshInstance3D.new()
-		mi.mesh = egg
-		mi.material_override = em
-		mi.position = at + Vector3(-0.1 + (k % 3) * 0.1, 0.07, -0.05 + (k / 3) * 0.1)
-		root.add_child(mi)
+	PaperDungeon.prop(root, at, "remains", 0.9)
 
 
 ## The open sea gate: the pale light of the open sea, where the gate was.
@@ -534,7 +453,6 @@ func _sea_light(root: Node3D, at: Vector3, n: Vector3) -> void:
 func _kelp(root: Node3D, sz: Vector2i) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4411
-	var m := _plain(Color(0.2, 0.36, 0.22))
 	var cs := DungeonView.CELL
 	for y in sz.y:
 		for x in sz.x:
@@ -546,7 +464,7 @@ func _kelp(root: Node3D, sz: Vector2i) -> void:
 				if absf(p.x - x * cs) < 0.4 and absf(p.z - y * cs) < 0.4:
 					continue   # not where the party stands
 				var ht := rng.randf_range(0.6, 1.8)
-				_box(root, p + Vector3(0, ht / 2.0, 0), Vector3(0.08, ht, 0.02), m, Vector3(rng.randf_range(-0.15, 0.15), rng.randf() * TAU, rng.randf_range(-0.15, 0.15)))
+				PaperDungeon.prop(root, p, "kelp_%d" % (i % 3), ht / 3.0)
 
 
 ## Motes drifting slowly up through the water around the party.

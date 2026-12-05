@@ -493,10 +493,7 @@ func _build_temple(root: Node3D, cam: Camera3D) -> void:
 
 ## A ward slab like the ones under Lehan, broken in two and lying in the silt. Recently.
 func _broken_ward(root: Node3D, at: Vector3) -> void:
-	var m := _mat("ward_seal", Color(0.9, 0.9, 0.9))
-	_box(root, at + Vector3(-0.3, 0.45, 0.1), Vector3(0.9, 0.9, 0.18), m, Vector3(0.25, 0.3, 0.15))
-	_box(root, at + Vector3(0.35, 0.12, -0.15), Vector3(0.8, 0.85, 0.18), m, Vector3(-1.45, 0.6, 0))
-	_box(root, at + Vector3(0, 0.05, 0.5), Vector3(0.2, 0.1, 0.15), _plain(Color(0.5, 0.5, 0.52)), Vector3(0, 0.8, 0))
+	PaperDungeon.prop(root, at, "broken_ward", 1.0)
 
 
 ## The basin at the hall's far end: a round stone bowl on a step, full of black water, with a
@@ -539,28 +536,23 @@ func _drowned_shape(root: Node3D, at: Vector3) -> void:
 # ---------------------------------------------------------------- props
 
 func _reeds(root: Node3D, at: Vector3, seed_: int, base_y: float) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_ * 31 + 7
-	var m := _plain(Color(0.42, 0.46, 0.26))
-	var top := _plain(Color(0.36, 0.26, 0.16))
-	for i in 10:
-		var p := at + Vector3(rng.randf_range(-0.8, 0.8), base_y, rng.randf_range(-0.8, 0.8))
-		var ht := rng.randf_range(1.2, 2.3)
-		var tilt := Vector3(rng.randf_range(-0.15, 0.15), 0, rng.randf_range(-0.15, 0.15))
-		_cyl(root, p + Vector3(0, ht / 2.0, 0), 0.02, ht, m, tilt)
-		if i % 3 == 0:
-			_cyl(root, p + Vector3(tilt.z * ht * 0.5, ht - 0.1, -tilt.x * ht * 0.5), 0.05, 0.3, top, tilt)
+	var sp := Sprite3D.new()
+	sp.texture = Ui.tex("paper_reeds_%d" % (seed_ % 2))
+	sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	sp.shaded = false
+	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	sp.pixel_size = 1.5 / 256.0
+	sp.position = at + Vector3(0, base_y + 384 * sp.pixel_size / 2.0, 0)
+	root.add_child(sp)
 
 
 ## A fallen statue: a toppled body and a head lying apart, worn smooth. `whole`: on its own square;
 ## otherwise a smaller broken one at the side, with something on it.
 func _statue(root: Node3D, at: Vector3, whole: bool) -> void:
-	var stone := _mat("vine_wall", Color(0.8, 0.82, 0.76))
 	if whole:
-		_box(root, at + Vector3(0, 0.35, 0), Vector3(0.7, 0.7, 1.7), stone, Vector3(0, 0.4, 0.1))
-		_box(root, at + Vector3(0.5, 0.25, 0.9), Vector3(0.5, 0.5, 0.5), stone, Vector3(0.3, 0.5, 0))
+		PaperDungeon.prop(root, at, "statue", 1.8)
 	else:
-		_box(root, at + Vector3(0, 0.22, 0), Vector3(0.9, 0.44, 0.6), stone, Vector3(0, 0.3, 0))
+		PaperDungeon.prop(root, at, "statue_broken", 1.0)
 
 
 ## Something small catching the light (a sigil not yet taken).
@@ -575,27 +567,13 @@ func _glint(root: Node3D, at: Vector3) -> void:
 
 ## Old Moss's fish pens: a ring of wicker fencing standing in the water.
 func _pens(root: Node3D, at: Vector3) -> void:
-	var wood := _plain(Color("#6a5432"))
-	for i in 10:
-		var a := i * TAU / 10.0
-		_box(root, at + Vector3(cos(a) * 0.8, 0.35, sin(a) * 0.8), Vector3(0.06, 0.7, 0.06), wood)
-	for yy in [0.25, 0.5]:
-		for i in 10:
-			var a := (i + 0.5) * TAU / 10.0
-			_box(root, at + Vector3(cos(a) * 0.8, yy, sin(a) * 0.8), Vector3(0.5, 0.05, 0.04), wood, Vector3(0, -a, 0))
 	var wm := _mat("marsh_water", Color(0.4, 0.46, 0.4))
 	_cyl(root, at + Vector3(0, 0.05, 0), 0.78, 0.04, wm)
+	PaperDungeon.prop(root, at, "pens", 1.8)
 
 
 func _mound(root: Node3D, at: Vector3) -> void:
-	var sm := SphereMesh.new()
-	sm.radius = 0.8
-	sm.height = 0.6
-	var mi := MeshInstance3D.new()
-	mi.mesh = sm
-	mi.material_override = _plain(Color(0.28, 0.26, 0.18))
-	mi.position = at + Vector3(0, 0.05, 0)
-	root.add_child(mi)
+	PaperDungeon.prop(root, at, "mound", 1.6)
 
 
 ## The way back: the causeway's boardwalk running off south into the mist.
@@ -610,12 +588,7 @@ func _causeway(root: Node3D, cell: Vector2i) -> void:
 
 
 func _chest(root: Node3D, at: Vector3, open: bool) -> void:
-	var stone := _mat("vine_wall", Color(0.75, 0.76, 0.7))
-	_box(root, at + Vector3(0, 0.25, 0), Vector3(0.8, 0.5, 0.5), stone)
-	if open:
-		_box(root, at + Vector3(0.1, 0.05, 0.55), Vector3(0.8, 0.1, 0.5), stone, Vector3(0, 0.3, 0))
-	else:
-		_box(root, at + Vector3(0, 0.55, 0), Vector3(0.84, 0.1, 0.54), stone)
+	PaperDungeon.prop(root, at, "chest_stone_open" if open else "chest_stone", 0.85)
 
 
 # ---------------------------------------------------------------- mesh helpers

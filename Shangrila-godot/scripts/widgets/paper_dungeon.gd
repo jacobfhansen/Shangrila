@@ -53,6 +53,36 @@ static func cutout(tex: String, tint := Color.WHITE) -> StandardMaterial3D:
 	return m
 
 
+## A prop cut from card (assets/paper_dp_<name>.png) standing on the floor at `at`, turning to
+## face you: `width` metres wide, its foot `lift` above `at`.
+static func prop(root: Node3D, at: Vector3, name: String, width: float, lift := 0.0) -> Sprite3D:
+	var sp := _sprite(name, width)
+	sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	sp.position = at + Vector3(0, lift + sp.texture.get_height() * sp.pixel_size / 2.0, 0)
+	root.add_child(sp)
+	return sp
+
+
+## A cut-out fixed flat with its middle at `at`, its face turned toward `facing` (a lever on the
+## wall, a ladder against it).
+static func flat(root: Node3D, at: Vector3, name: String, width: float, facing: Vector3) -> Sprite3D:
+	var sp := _sprite(name, width)
+	sp.transform = Transform3D(Basis.looking_at(-facing, Vector3.UP), at)
+	root.add_child(sp)
+	return sp
+
+
+static func _sprite(name: String, width: float) -> Sprite3D:
+	var sp := Sprite3D.new()
+	sp.texture = Ui.tex("paper_dp_" + name)
+	sp.shaded = false
+	sp.double_sided = true
+	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	sp.pixel_size = width / float(sp.texture.get_width())
+	return sp
+
+
 static var _edge_tex: Texture2D = null
 
 

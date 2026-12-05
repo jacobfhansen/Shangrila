@@ -1622,9 +1622,19 @@ Agreed:
     closing to black (teal in the deep drains). The ward carvings are cut grooves that turn cold
     blue when touched; the temple's reign panels, the drains' drawing and the tally marks are
     lifted off the old painted walls and laid on the new paper stone. Doors, gates and the
-    shrine's carvings are the old pictures recut as layered paper. The props and the glowing
-    things (the Warden, the haze, the pearls) are still as they were.
-- **Next:** the remaining inn pictures and shop portraits; maybe the dungeon props as cut-outs.
+    shrine's carvings are the old pictures recut as layered paper.
+  - *The dungeon props* (`PaperDungeon.prop` / `flat`, `assets/paper_dp_*`): cut-outs standing
+    in the passages and turning to face you, as in the towns: the chests (wood, stone, brick, and
+    the great clam in the deep, its pearl until taken), the ore cart heaped with ore, the camp's
+    ring of stones and embers, the lift (whole, or smashed with its rope cut), the Warden in dark
+    plate with his sword point down and two cold eyes, the rubble and the wrapped dead at the
+    breach, bones and skulls, the broken ward, the fallen statues, Old Moss's wicker pens, the
+    mound, the shell boat, the trail of staves and fish bones, the drowned elder on his seat with
+    his arm up to the wheel, the last eggs, the kelp, the sack, the tunnel collapse and the
+    broken figure with its blue shards. Levers, the sluice wheel and the ladders are cut-outs
+    fixed flat on the wall. The rats in the tunnels are the papercut rats from the fights. The
+    glows (haze, the basin, the sump, the sea light) are as they were.
+- **Next:** the remaining inn pictures and shop portraits.
 
 ### The world map from town (built)
 

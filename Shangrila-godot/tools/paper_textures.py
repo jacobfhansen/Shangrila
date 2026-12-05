@@ -5,7 +5,7 @@ Every texture is built from flat pieces of coloured paper, cut by hand (edges a 
 each laid on the last with a soft card shadow, and finished with paper grain. House fronts are
 stage flats: transparent around their gables and chimneys, so the sky shows behind them.
 
-Run from the Shangrila-godot folder:  python3 tools/paper_textures.py [lehan] [screens] [oggal] [aubermont] [world] [dungeons]
+Run from the Shangrila-godot folder:  python3 tools/paper_textures.py [lehan] [screens] [oggal] [aubermont] [world] [dungeons] [dungeon_props]
 Requires numpy and Pillow. Output is deterministic (fixed seeds).
 """
 from pathlib import Path
@@ -2399,9 +2399,439 @@ def dungeons():
 
 
 
+# ---------------------------------------------------------------- the dungeons' props: cut-outs
+
+WOOD = (118, 80, 48)
+D_IRON = (58, 60, 66)
+D_BONE = (222, 212, 186)
+
+
+def _stones(c, x0, x1, base_y, top_y, pal, rng, n=26, rmin=12, rmax=30):
+    """A heap of broken stone: jagged pieces piled from the sides up to a crown."""
+    body = [(x0 + (x1 - x0) * t, base_y - (base_y - top_y) * 0.8 * (1 - (2 * t - 1) ** 2) + rng.uniform(-4, 4)) for t in np.linspace(0, 1, 16)]
+    c.cut(body, shade(pal[0], 0.62), off=(2, 3), dark=0.5, jitter=1.5)
+    for k in range(n):
+        t = rng.uniform(0, 1)
+        x = x0 + (x1 - x0) * t
+        hump = 1 - (2 * t - 1) ** 2
+        y = base_y - (base_y - top_y) * 0.85 * hump * rng.uniform(0.5, 1.0)
+        r = rng.uniform(rmin, rmax)
+        m = int(rng.integers(4, 7))
+        a0 = rng.uniform(0, 6)
+        pts = [(x + np.cos(a0 + 6.28 * j / m) * r * rng.uniform(0.7, 1.1), y + np.sin(a0 + 6.28 * j / m) * r * rng.uniform(0.5, 0.8)) for j in range(m)]
+        pts = [(px, min(py, base_y)) for px, py in pts]
+        c.cut(pts, shade(pal[k % len(pal)], rng.uniform(0.85, 1.15)), off=(1.5, 2.5), dark=0.45, jitter=0.8)
+
+
+def _bone(c, a, b, w=5, col=D_BONE):
+    c.line(a, b, w, col, off=(1, 1.5), dark=0.4)
+    for p in (a, b):
+        c.ellipse(p[0], p[1], w * 0.8, w * 0.8, col, n=8, shadow=False)
+
+
+def _skull(c, x, y, s=1.0):
+    c.ellipse(x, y, 14 * s, 12 * s, D_BONE, n=14, off=(1, 1.6), dark=0.4)
+    c.rect(x - 8 * s, y + 6 * s, x + 8 * s, y + 14 * s, D_BONE, shadow=False)
+    for ex in (-5, 5):
+        c.ellipse(x + ex * s, y + 1 * s, 3.5 * s, 3 * s, (40, 34, 30), n=8, shadow=False)
+
+
+def prop_chest(open_, style):
+    c = Card(256, 200, 6001 + open_ + len(style))
+    rng = c.rng
+    body = {"wood": WOOD, "stone": (128, 138, 122), "brick": (150, 74, 54)}[style]
+    band = D_IRON if style == "wood" else shade(body, 0.7)
+    if open_:   # the lid thrown back, the inside empty and dark
+        c.cut([(34, 92), (222, 92), (232, 26), (24, 26)], shade(body, 0.85), jitter=0.8)
+        c.rect(32, 84, 224, 102, (30, 22, 18), shadow=False)
+    c.rect(28, 96, 228, 194, body, off=(2, 3), dark=0.5)
+    if style == "wood":
+        for x in (60, 100, 140, 180):
+            c.line((x, 100), (x, 190), 2, shade(body, 0.75), shadow=False)
+        for x in (36, 206):
+            c.rect(x, 96, x + 14, 194, band, off=(1, 1.5))
+    elif style == "brick":
+        for r in range(4):
+            y = 100 + r * 24
+            for k in range(5):
+                x = 32 + k * 40 + (r % 2) * 20
+                c.rect(max(32, x), y, min(224, x + 36), y + 20, shade(body, rng.uniform(0.85, 1.1)), off=(1, 1.4), dark=0.4)
+    else:
+        c.rect(40, 110, 216, 180, shade(body, 0.9), off=(1, 1.6))
+        c.ellipse(128, 145, 18, 18, shade(body, 0.75), n=14, shadow=False)
+    if not open_:
+        c.cut([(24, 100), (24, 70), (60, 56), (196, 56), (232, 70), (232, 100)], shade(body, 1.08), off=(2, 3), dark=0.5)
+        if style == "wood":
+            c.rect(36, 58, 50, 100, band, off=(1, 1.5))
+            c.rect(206, 58, 220, 100, band, off=(1, 1.5))
+            c.rect(116, 88, 140, 116, (190, 160, 90), off=(1, 1.5))
+    return c
+
+
+def prop_cart():
+    c = Card(320, 240, 6010)
+    rng = c.rng
+    c.rect(-4, 220, 324, 228, D_IRON, shadow=False)
+    _stones(c, 50, 270, 92, 26, [(110, 104, 96), (90, 86, 80), (130, 122, 110)], rng, n=22, rmin=10, rmax=20)
+    for k in range(9):
+        x, y = rng.uniform(70, 250), rng.uniform(40, 86)
+        c.cut([(x - 4, y), (x, y - 4), (x + 4, y), (x, y + 3)], (232, 196, 92), off=(0.8, 1.2))
+    c.cut([(30, 80), (290, 80), (270, 190), (50, 190)], WOOD, off=(2, 3), dark=0.5)
+    for y in (108, 136, 164):
+        c.line((40, y), (280, y), 2, shade(WOOD, 0.72), shadow=False)
+    for x in (34, 270):
+        c.cut([(x, 80), (x + 16, 80), (x + 12, 190), (x + 4, 190)], D_IRON, off=(1, 1.5))
+    for x in (96, 224):
+        c.ellipse(x, 196, 28, 28, D_IRON, n=20, off=(2, 3), dark=0.5)
+        c.ellipse(x, 196, 10, 10, (96, 98, 104), n=12, shadow=False)
+    return c
+
+
+def prop_camp():
+    c = Card(256, 120, 6011)
+    rng = c.rng
+    c.ellipse(128, 86, 92, 26, (40, 34, 30), n=24, shadow=False)
+    for k in range(10):
+        x, y = 128 + rng.uniform(-60, 60), 86 + rng.uniform(-14, 10)
+        c.cut([(x - 6, y), (x, y - 4), (x + 7, y), (x, y + 3)], [(240, 140, 60), (200, 80, 40), (90, 80, 72)][k % 3], shadow=False)
+    c.line((110, 88), (150, 70), 7, (70, 50, 34), off=(1, 1.5))
+    c.line((150, 90), (106, 72), 7, (82, 58, 38), off=(1, 1.5))
+    c.cut([(116, 76), (124, 40), (130, 60), (136, 30), (144, 76)], (244, 168, 72), off=(1, 1.5), dark=0.3)
+    c.cut([(124, 76), (130, 54), (136, 76)], (252, 222, 140), shadow=False)
+    for i in range(9):   # the ring of stones, the front ones last
+        a = np.pi * 0.05 + np.pi * 0.9 * i / 8
+        for side in (-1, 1):
+            x, y = 128 + np.cos(a) * 100 * side, 84 + np.sin(a) * 26
+            r = rng.uniform(13, 18)
+            c.cut([(x - r, y + 8), (x - r * 0.7, y - r * 0.6), (x + r * 0.5, y - r * 0.7), (x + r, y + 8)],
+                  shade((110, 102, 94), rng.uniform(0.8, 1.15)), off=(1.5, 2), dark=0.45)
+    return c
+
+
+def prop_lift(working):
+    c = Card(300, 420, 6012 + working)
+    for x in (24, 256):
+        c.rect(x, 0, x + 20, 420, D_IRON, off=(2, 2), dark=0.5)
+    c.rect(10, 0, 290, 22, shade(D_IRON, 1.15), off=(2, 3), dark=0.5)
+    c.ellipse(150, 16, 18, 18, (96, 98, 104), n=14, off=(1, 1.5))
+    if working:
+        c.line((150, 22), (150, 372), 3, (176, 150, 100))
+        c.rect(20, 372, 280, 404, WOOD, off=(2, 3), dark=0.5)
+        for x in (70, 130, 190, 240):
+            c.line((x, 374), (x, 402), 2, shade(WOOD, 0.7), shadow=False)
+        c.line((150, 60), (40, 372), 2, (150, 128, 90), shadow=False)
+        c.line((150, 60), (260, 372), 2, (150, 128, 90), shadow=False)
+    else:   # the cage down and smashed, the rope cut
+        c.line((150, 22), (156, 170), 3, (176, 150, 100))
+        c.cut([(150, 168), (162, 168), (158, 182)], (176, 150, 100), shadow=False)
+        c.cut([(20, 404), (40, 380), (280, 396), (276, 418), (24, 418)], WOOD, off=(2, 3), dark=0.5)
+        c.line((60, 400), (110, 330), 10, shade(WOOD, 0.9))
+    return c
+
+
+def prop_ladder(kind):
+    c = Card(128, 512, 6014 + len(kind))
+    col = WOOD if kind == "wood" else (70, 62, 56)
+    for x in (18, 98):
+        c.rect(x, -4, x + 12, 516, col, off=(2, 2), dark=0.5, jitter=0.6)
+    for y in range(30, 512, 62):
+        c.rect(24, y, 104, y + 10, shade(col, 1.1), off=(1.5, 2.5), dark=0.5)
+    return c
+
+
+def prop_lever(down):
+    c = Card(160, 256, 6016 + down)
+    c.rect(48, 80, 112, 200, (92, 76, 58), off=(2, 3), dark=0.5)
+    for y in (92, 188):
+        c.ellipse(80, y, 4, 4, D_IRON, n=6, shadow=False)
+    if down:
+        c.line((80, 140), (124, 236), 10, D_IRON, off=(2, 3), dark=0.5)
+        c.ellipse(126, 238, 12, 12, (40, 40, 44), n=12)
+    else:
+        c.line((80, 140), (124, 30), 10, D_IRON, off=(2, 3), dark=0.5)
+        c.ellipse(126, 26, 12, 12, (40, 40, 44), n=12)
+    c.ellipse(80, 140, 10, 10, (96, 98, 104), n=10)
+    return c
+
+
+def prop_wheel():
+    c = Card(256, 256, 6018)
+    c.rect(118, -4, 138, 128, (70, 72, 78), off=(1, 1.5))
+    for i in range(8):
+        a = i * np.pi / 4
+        c.line((128, 128), (128 + np.cos(a) * 92, 128 + np.sin(a) * 92), 9, D_IRON, off=(1.5, 2.5), dark=0.45)
+    c.ellipse(128, 128, 104, 104, D_IRON, n=40, off=(2, 3), dark=0.5)
+    c.ellipse(128, 128, 88, 88, (0, 0, 0, 0), n=40, shadow=False)
+    for i in range(8):   # the spokes again, over the cleared middle
+        a = i * np.pi / 4
+        c.line((128, 128), (128 + np.cos(a) * 92, 128 + np.sin(a) * 92), 9, shade(D_IRON, 1.1), shadow=False)
+    c.ellipse(128, 128, 22, 22, (96, 98, 104), n=16, off=(1.5, 2))
+    return c
+
+
+def prop_warden():
+    c = Card(240, 420, 6020)
+    plate, edge = (48, 52, 64), (96, 102, 118)
+    for x0 in (66, 124):   # legs
+        c.cut([(x0, 250), (x0 + 50, 250), (x0 + 46, 404), (x0 + 4, 404)], plate, off=(2, 3), dark=0.5)
+        c.rect(x0 - 4, 330, x0 + 54, 350, edge, off=(1, 2))
+        c.cut([(x0 - 6, 404), (x0 + 56, 404), (x0 + 56, 418), (x0 - 10, 418)], shade(plate, 0.8))
+    c.cut([(52, 96), (188, 96), (176, 260), (64, 260)], plate, off=(2, 3), dark=0.5)   # the body
+    for y in (140, 180, 220):
+        c.line((62, y), (180, y), 4, edge, shadow=False)
+    c.cut([(78, 180), (162, 180), (150, 300), (90, 300)], (60, 40, 44), off=(1.5, 2))   # tabard
+    for x, s in ((40, -1), (200, 1)):   # pauldrons and arms
+        c.ellipse(x, 104, 34, 22, edge, n=16, off=(2, 3), dark=0.5)
+        c.cut([(x - 16, 110), (x + 16, 110), (x + 12 * 1, 240), (x - 12, 240)], plate, off=(1.5, 2.5))
+    c.rect(200, 196, 212, 246, (60, 46, 36), off=(1, 1.5))   # the great sword, point down by its side
+    c.rect(180, 240, 232, 252, (110, 100, 80), off=(1, 1.5))
+    c.cut([(200, 252), (212, 252), (210, 404), (206, 414), (202, 404)], (156, 162, 174), off=(2, 3), dark=0.5)
+    c.ellipse(206, 230, 16, 13, edge, n=12)
+    c.cut([(92, 30), (148, 30), (156, 94), (84, 94)], plate, off=(2, 3), dark=0.5)   # the helm
+    c.cut([(84, 30), (156, 30), (120, 4)], edge, off=(1, 2))
+    c.rect(94, 54, 146, 64, (12, 14, 20), shadow=False)
+    for x in (106, 134):
+        c.ellipse(x, 59, 6, 4, (170, 220, 255), n=10, shadow=False)
+    return c
+
+
+def prop_rubble(pal, seed, w=420, h=200, bodies=False):
+    c = Card(w, h, seed)
+    rng = c.rng
+    _stones(c, 20, w - 20, h - 6, 30, pal, rng, n=34, rmin=14, rmax=36)
+    if bodies:   # the dead, wrapped in their cloaks, at the foot of the heap
+        for x, col, ang in ((110, (86, 64, 44), 0.08), (290, (66, 66, 84), -0.06)):
+            pts = [(x - 90, h - 8), (x - 84, h - 34), (x + 70, h - 40 + ang * 100), (x + 90, h - 14)]
+            c.cut(pts, col, off=(2, 3), dark=0.5)
+            c.ellipse(x + 92, h - 26, 16, 14, shade(col, 0.8), n=12)
+    return c
+
+
+def prop_bricks(seed):
+    c = Card(400, 160, seed)
+    rng = c.rng
+    for k in range(30):
+        t = rng.uniform(0, 1)
+        x = 30 + 340 * t
+        y = 150 - 100 * (1 - (2 * t - 1) ** 2) * rng.uniform(0.3, 1.0)
+        a = rng.uniform(-0.6, 0.6)
+        w, h = 44, 20
+        pts = [(x + np.cos(a) * dx - np.sin(a) * dy, y + np.sin(a) * dx + np.cos(a) * dy) for dx, dy in ((-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2))]
+        c.cut(pts, shade((150, 74, 54), rng.uniform(0.8, 1.15)), off=(1.5, 2.5), dark=0.45)
+    return c
+
+
+def prop_bones(seed):
+    c = Card(256, 80, seed)
+    rng = c.rng
+    for k in range(7):
+        x, y = rng.uniform(30, 226), rng.uniform(46, 72)
+        a = rng.uniform(-0.5, 0.5)
+        L = rng.uniform(24, 44)
+        _bone(c, (x - np.cos(a) * L / 2, y - np.sin(a) * L / 4), (x + np.cos(a) * L / 2, y + np.sin(a) * L / 4))
+    _skull(c, rng.uniform(80, 180), 52)
+    return c
+
+
+def prop_broken_ward():
+    c = Card(256, 200, 6030)
+    slab = (92, 98, 116)
+    c.cut([(20, 196), (34, 70), (120, 40), (140, 120), (110, 196)], slab, off=(2, 3), dark=0.5)
+    c.cut([(130, 196), (150, 130), (236, 110), (244, 196)], shade(slab, 0.9), off=(2, 3), dark=0.5)
+    c.ellipse(96, 118, 40, 40, (34, 36, 44), n=20, a0=2.6, a1=5.2, shadow=False)
+    c.ellipse(96, 118, 32, 32, slab, n=20, a0=2.6, a1=5.2, shadow=False)
+    c.cut([(60, 196), (66, 186), (80, 190), (76, 196)], shade(slab, 0.8))
+    return c
+
+
+def prop_statue(whole):
+    c = Card(400 if whole else 256, 200 if whole else 170, 6031 + whole)
+    stone = (150, 156, 136)
+    if whole:   # a robed figure lying on its side, and its head rolled apart
+        c.cut([(30, 190), (40, 120), (90, 96), (250, 104), (280, 140), (270, 190)], stone, off=(2, 3), dark=0.5)
+        for x in (90, 140, 190, 240):
+            c.line((x, 108), (x + 8, 186), 3, shade(stone, 0.8), shadow=False)
+        c.ellipse(340, 160, 36, 32, shade(stone, 1.05), n=20, off=(2, 3), dark=0.5)
+        c.cut([(318, 150), (330, 146), (328, 156)], shade(stone, 0.7), shadow=False)
+        c.cut([(352, 150), (364, 146), (362, 156)], shade(stone, 0.7), shadow=False)
+    else:
+        c.cut([(40, 166), (52, 70), (110, 50), (150, 80), (200, 60), (214, 166)], stone, off=(2, 3), dark=0.5)
+        c.line((52, 110), (210, 120), 3, shade(stone, 0.75), shadow=False)
+    return d_vines(c, 6033 + whole, count=3) if False else c
+
+
+def prop_pens():
+    c = Card(380, 170, 6035)
+    wood = (106, 84, 50)
+    for i in range(13):   # stakes round the front of the ring
+        x = 20 + i * 28
+        top = 20 + np.sin(i) * 6
+        c.rect(x, top, x + 9, 168, shade(wood, 0.85), off=(1.5, 2), dark=0.4)
+    for y in (70, 112):
+        for k in range(12):
+            x = 22 + k * 28
+            c.cut([(x, y + (k % 2) * 6), (x + 30, y + ((k + 1) % 2) * 6), (x + 30, y + 14 + ((k + 1) % 2) * 6), (x, y + 14 + (k % 2) * 6)],
+                  shade(wood, 1.05 + (k % 2) * 0.1), off=(1, 1.5), dark=0.4)
+    return c
+
+
+def prop_mound():
+    c = Card(320, 120, 6036)
+    c.ellipse(160, 120, 150, 70, (80, 72, 48), n=30, a0=np.pi, a1=2 * np.pi, off=(2, 3), dark=0.5)
+    c.ellipse(140, 120, 110, 50, (96, 86, 56), n=24, a0=np.pi, a1=2 * np.pi, shadow=False)
+    rng = c.rng
+    for k in range(10):
+        x = rng.uniform(40, 280)
+        y = 120 - 60 * np.sqrt(max(0, 1 - ((x - 160) / 150) ** 2)) + 6
+        c.cut([(x - 8, y + 4), (x - 4, y - 12), (x, y), (x + 4, y - 14), (x + 8, y + 4)], (90, 112, 60), off=(1, 1.2), dark=0.3)
+    return c
+
+
+def prop_boat():
+    c = Card(256, 140, 6037)
+    shell = (214, 190, 156)
+    c.line((150, 20), (152, 92), 4, (110, 86, 60))
+    c.cut([(152, 26), (196, 70), (154, 74)], (220, 210, 186), off=(1, 1.5))
+    c.ellipse(140, 92, 76, 34, shell, n=26, a0=0, a1=np.pi, off=(2, 3), dark=0.5)
+    for k in range(6):
+        a = np.pi * (k + 0.5) / 6
+        c.line((140, 92), (140 + np.cos(a) * 70, 92 + np.sin(a) * 30), 2, shade(shell, 0.8), shadow=False)
+    for k in range(4):
+        _bone(c, (20 + k * 10, 130 - (k % 2) * 6), (50 + k * 8, 120 + (k % 2) * 4), w=4)
+    return c
+
+
+def prop_clam(open_):
+    c = Card(256, 170, 6038 + open_)
+    shell = (186, 178, 156)
+    if open_:
+        c.ellipse(128, 100, 100, 70, shade(shell, 0.92), n=28, a0=np.pi, a1=2 * np.pi, off=(2, 3), dark=0.5)
+        c.ellipse(128, 100, 84, 56, (70, 64, 58), n=24, a0=np.pi, a1=2 * np.pi, shadow=False)
+    c.ellipse(128, 120, 104, 46, shell, n=28, a0=0, a1=np.pi, off=(2, 3), dark=0.5)
+    c.rect(24, 112, 232, 124, shade(shell, 1.1), shadow=False)
+    for k in range(9):
+        a = np.pi * (k + 0.5) / 9
+        c.line((128, 120), (128 + np.cos(a) * 98, 120 + np.sin(a) * 42), 3, shade(shell, 0.8), shadow=False)
+    if not open_:
+        c.ellipse(128, 70, 100, 50, shade(shell, 1.05), n=28, a0=np.pi, a1=2 * np.pi, off=(2, 3), dark=0.5)
+        c.rect(26, 66, 230, 120, shade(shell, 1.05), shadow=False)
+        for k in range(9):
+            x = 40 + k * 22
+            c.line((x, 30 + abs(k - 4) * 6), (x, 118), 3, shade(shell, 0.85), shadow=False)
+        c.ellipse(128, 122, 10, 10, (246, 246, 252), n=12, off=(1, 1.5))
+    return c
+
+
+def prop_trail():
+    c = Card(320, 90, 6040)
+    for k in range(4):
+        x = 30 + k * 64
+        c.cut([(x, 80), (x + 10, 50), (x + 60, 44), (x + 70, 72)], shade((108, 78, 46), 0.9 + k * 0.05), off=(1.5, 2), dark=0.45)
+    for k in range(4):   # a fish's spine and ribs
+        x = 40 + k * 70
+        c.line((x, 66), (x + 40, 62), 3, (200, 196, 176), shadow=False)
+        for j in range(5):
+            c.line((x + 6 + j * 7, 58), (x + 8 + j * 7, 72), 1.5, (200, 196, 176), shadow=False)
+    return c
+
+
+def prop_elder():
+    c = Card(320, 400, 6041)
+    skin, dark = (96, 122, 116), (62, 82, 78)
+    c.rect(30, 270, 290, 398, (58, 108, 104), off=(2, 3), dark=0.5)   # the stone seat
+    c.rect(20, 256, 300, 278, (70, 120, 114), off=(1.5, 2.5))
+    c.cut([(110, 270), (210, 270), (230, 380), (190, 380), (160, 300), (130, 380), (90, 380)], dark, off=(2, 3), dark=0.5)
+    c.cut([(100, 130), (220, 130), (236, 270), (84, 270)], skin, off=(2, 3), dark=0.5)
+    for y in (160, 190, 220, 250):
+        c.line((108, y), (212, y + 4), 2, dark, shadow=False)
+    c.line((214, 140), (262, 20), 22, skin, off=(2, 3), dark=0.5)   # the arm raised to the wheel
+    c.cut([(250, 24), (258, 0), (266, 18), (276, 2), (278, 30)], skin, off=(1, 1.5))
+    c.line((106, 146), (72, 260), 20, skin, off=(2, 3), dark=0.5)
+    c.cut([(120, 136), (126, 60), (160, 34), (196, 60), (200, 136)], skin, off=(2, 3), dark=0.5)   # the long head
+    c.cut([(126, 70), (110, 50), (134, 60)], dark)
+    c.cut([(194, 70), (210, 50), (186, 60)], dark)
+    for x in (146, 174):
+        c.ellipse(x, 90, 6, 4, (190, 255, 236), n=10, shadow=False)
+    c.cut([(140, 116), (180, 116), (160, 124)], dark, shadow=False)
+    return c
+
+
+def prop_remains():
+    c = Card(256, 100, 6042)
+    for k in range(7):
+        a = np.pi * (0.15 + 0.7 * k / 6)
+        x, y = 128 + np.cos(a) * 92, 86 - np.sin(a) * 34
+        _bone(c, (x, y), (x + np.cos(a + 1.6) * 22, y - np.sin(a + 1.6) * 8), w=4)
+    for k in range(6):
+        c.ellipse(96 + (k % 3) * 32 + (k // 3) * 12, 80 - (k // 3) * 14, 13, 17, (226, 230, 214), n=14, off=(1, 1.5), dark=0.35)
+    return c
+
+
+def prop_kelp(i):
+    rng = np.random.default_rng(6050 + i)
+    c = Card(120, 360, 6050 + i)
+    for k in range(3):
+        x = 30 + k * 30 + rng.uniform(-6, 6)
+        pts_l, pts_r = [], []
+        for j in range(13):
+            y = 356 - j * (300 - k * 40) / 12
+            w = 9 - j * 0.5
+            sx = x + np.sin(j * 0.7 + k + i) * 12
+            pts_l.append((sx - w, y))
+            pts_r.append((sx + w, y))
+        c.cut(pts_l + list(reversed(pts_r)), shade((48, 92, 56), rng.uniform(0.8, 1.2)), off=(1.5, 2), dark=0.4, jitter=0.5)
+    return c
+
+
+def prop_sack():
+    c = Card(160, 150, 6055)
+    sack = (150, 122, 80)
+    c.cut([(20, 146), (14, 90), (40, 40), (70, 30), (64, 12), (96, 12), (90, 30), (120, 40), (146, 92), (140, 146)], sack, off=(2, 3), dark=0.5)
+    c.rect(60, 26, 100, 34, (90, 66, 40), shadow=False)
+    c.line((40, 80), (60, 130), 2, shade(sack, 0.8), shadow=False)
+    c.line((112, 76), (100, 136), 2, shade(sack, 0.8), shadow=False)
+    return c
+
+
+def prop_broken_figure():
+    c = Card(320, 220, 6056)
+    stone, lit = (112, 116, 120), (140, 190, 250)
+    rng = c.rng
+    c.rect(60, 170, 260, 216, shade(stone, 0.9), off=(2, 3), dark=0.5)
+    c.cut([(110, 172), (114, 90), (150, 66), (172, 100), (196, 84), (204, 172)], stone, off=(2, 3), dark=0.5)
+    for k in range(12):
+        x, y = rng.uniform(20, 300), rng.uniform(186, 214)
+        r = rng.uniform(7, 15)
+        col = lit if k % 4 == 1 else shade(stone, rng.uniform(0.85, 1.1))
+        c.cut([(x - r, y + 4), (x - r * 0.4, y - r * 0.7), (x + r * 0.7, y - r * 0.5), (x + r, y + 4)], col, off=(1, 1.5), dark=0.45)
+    c.line((150, 110), (162, 150), 3, lit, shadow=False)
+    return c
+
+
+def dungeon_props():
+    out = {
+        "chest_wood": prop_chest(0, "wood"), "chest_wood_open": prop_chest(1, "wood"),
+        "chest_stone": prop_chest(0, "stone"), "chest_stone_open": prop_chest(1, "stone"),
+        "chest_brick": prop_chest(0, "brick"), "chest_brick_open": prop_chest(1, "brick"),
+        "cart": prop_cart(), "camp": prop_camp(), "lift": prop_lift(1), "lift_broken": prop_lift(0),
+        "ladder_wood": prop_ladder("wood"), "ladder_iron": prop_ladder("iron"),
+        "lever_up": prop_lever(0), "lever_down": prop_lever(1), "wheel": prop_wheel(), "warden": prop_warden(),
+        "rubble_mine": prop_rubble([(118, 108, 96), (98, 90, 82), (134, 122, 108)], 6060, bodies=True),
+        "rubble_cave": prop_rubble([(112, 116, 120), (96, 100, 106), (126, 128, 130)], 6061),
+        "bricks": prop_bricks(6062), "bones_0": prop_bones(6063), "bones_1": prop_bones(6064),
+        "broken_ward": prop_broken_ward(), "statue": prop_statue(1), "statue_broken": prop_statue(0),
+        "pens": prop_pens(), "mound": prop_mound(), "boat": prop_boat(), "clam": prop_clam(0), "clam_open": prop_clam(1),
+        "trail": prop_trail(), "elder": prop_elder(), "remains": prop_remains(),
+        "kelp_0": prop_kelp(0), "kelp_1": prop_kelp(1), "kelp_2": prop_kelp(2),
+        "sack": prop_sack(), "broken_figure": prop_broken_figure(),
+    }
+    for k, c in out.items():
+        c.finish(0.05).save(OUT / f"paper_dp_{k}.png")
+
+
 if __name__ == "__main__":
     import sys
-    parts = sys.argv[1:] or ["lehan", "screens", "oggal", "aubermont", "world", "dungeons"]
+    parts = sys.argv[1:] or ["lehan", "screens", "oggal", "aubermont", "world", "dungeons", "dungeon_props"]
     for part in parts:
         globals()[part]()
     print("wrote paper textures to", OUT)

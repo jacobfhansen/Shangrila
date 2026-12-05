@@ -80,6 +80,7 @@ const MAPS := [
 	],
 ]
 
+
 ## What the letters on each level are. Kinds:
 ##   solid (used from the square in front, never walked into): exit, down, up, lift, chest, lever,
 ##     npc, warden; and set into the rock like walls: vein, tomb, pillar, words
@@ -228,6 +229,7 @@ func ahead() -> Vector2i:
 
 # ---------------------------------------------------------------- the 3D view
 
+
 ## Built like the walls: rock, a secret not yet found, and the things set into the rock.
 func _rocky(cell: Vector2i) -> bool:
 	var ch := _char(cell)
@@ -368,6 +370,7 @@ func build(root: Node3D, cam: Camera3D) -> void:
 
 # ---------------------------------------------------------------- props
 
+
 func _exit(root: Node3D, cell: Vector2i) -> void:
 	# Daylight at the mouth of the mines.
 	var h := DungeonView.CELL / 2.0
@@ -389,38 +392,20 @@ func _exit(root: Node3D, cell: Vector2i) -> void:
 
 ## A shaft with a ladder: down (a hole in the floor) or up (a hole in the roof).
 func _hole(root: Node3D, at: Vector3, down: bool) -> void:
-	var dark := _plain(Color(0.02, 0.02, 0.02))
-	var wood := _plain(Color("#6a4a2a"))
 	var y := 0.01 if down else DungeonView.CELL - 0.01
-	_box(root, at + Vector3(0, y, 0), Vector3(1.2, 0.02, 1.2), dark)
-	var top := 1.2 if down else DungeonView.CELL
-	var bottom := -0.2 if down else 0.0
-	for s in [-1, 1]:
-		_box(root, at + Vector3(s * 0.3, (top + bottom) / 2.0, 0), Vector3(0.07, top - bottom, 0.07), wood)
-	var n := 6
-	for i in n:
-		_box(root, at + Vector3(0, bottom + 0.15 + i * (top - bottom - 0.2) / n, 0), Vector3(0.6, 0.05, 0.06), wood)
+	_box(root, at + Vector3(0, y, 0), Vector3(1.2, 0.02, 1.2), _plain(Color(0.02, 0.02, 0.02)))
+	if down:
+		PaperDungeon.prop(root, at, "ladder_wood", 0.36, -0.2)
+	else:
+		PaperDungeon.prop(root, at, "ladder_wood", 0.5)
 
 
 func _lift(root: Node3D, at: Vector3, working: bool) -> void:
-	var iron := _plain(Color("#4a4a50"))
-	var wood := _plain(Color("#6a4a2a"))
-	for sx in [-1, 1]:
-		for sz in [-1, 1]:
-			_box(root, at + Vector3(sx * 0.55, 1.0, sz * 0.55), Vector3(0.08, 2.0, 0.08), iron)
-	_box(root, at + Vector3(0, 0.05, 0), Vector3(1.2, 0.1, 1.2), wood)
-	_box(root, at + Vector3(0, 1.95, 0), Vector3(1.2, 0.08, 1.2), iron)
-	_box(root, at + Vector3(0, 1.0, 0), Vector3(0.03, 2.0, 0.03), _plain(Color("#a08a60")))
-	if not working:
-		_box(root, at + Vector3(0.2, 0.4, 0.2), Vector3(0.5, 0.06, 0.08), wood, Vector3(0, 0.4, 0.5))
+	PaperDungeon.prop(root, at, "lift" if working else "lift_broken", 1.4)
 
 
 func _camp(root: Node3D, at: Vector3) -> void:
-	var stone := _plain(Color("#5a5450"))
-	for i in 8:
-		var a := TAU * i / 8.0
-		_box(root, at + Vector3(cos(a) * 0.35, 0.06, sin(a) * 0.35), Vector3(0.14, 0.12, 0.14), stone, Vector3(0, a, 0))
-	_box(root, at + Vector3(0, 0.03, 0), Vector3(0.45, 0.04, 0.45), _plain(Color("#2a2420")))
+	PaperDungeon.prop(root, at, "camp", 1.0)
 	var glow := OmniLight3D.new()
 	glow.light_color = Color(1.0, 0.5, 0.25)
 	glow.light_energy = 0.5
@@ -430,14 +415,7 @@ func _camp(root: Node3D, at: Vector3) -> void:
 
 
 func _chest(root: Node3D, at: Vector3, open: bool) -> void:
-	var wood := _plain(Color("#6a4424"))
-	var band := _plain(Color("#3a3a3e"))
-	_box(root, at + Vector3(0, 0.22, 0), Vector3(0.7, 0.44, 0.45), wood)
-	_box(root, at + Vector3(0, 0.22, 0), Vector3(0.72, 0.06, 0.47), band)
-	if open:
-		_box(root, at + Vector3(0, 0.6, -0.26), Vector3(0.7, 0.4, 0.06), wood, Vector3(-0.3, 0, 0))
-	else:
-		_box(root, at + Vector3(0, 0.5, 0), Vector3(0.7, 0.12, 0.45), wood)
+	PaperDungeon.prop(root, at, "chest_wood_open" if open else "chest_wood", 0.8)
 
 
 ## A lever (or, for the upper sluice gate, a wheel) set into the rock: mounted on the wall face
@@ -452,60 +430,17 @@ func _lever(root: Node3D, cell: Vector2i, ch: String) -> void:
 		return
 	var dv := Vector3(Game.DIR_VEC[face].x, 0, Game.DIR_VEC[face].y)   # out of the wall
 	var wall := Vector3(cell.x, 0, cell.y) * DungeonView.CELL + dv * (DungeonView.CELL / 2.0)
-	var iron := _plain(Color("#4a4a50"))
-	var wood := _plain(Color("#5a4a3a"))
-	var flat := _facing(Vector3.UP.cross(dv), dv)   # x along the wall, y up, z out
 	var down: bool = MinesQuest.lever_down(ch)
 	if level == 2 and ch == "u":
-		# The sluice wheel: a rim and spokes on an iron boss, and its chain running up the wall.
-		var hub := wall + dv * 0.18 + Vector3(0, 1.15, 0)
-		_boxb(root, wall + dv * 0.04 + Vector3(0, 1.15, 0), Vector3(0.32, 0.32, 0.08), wood, flat)
-		_boxb(root, wall + dv * 0.11 + Vector3(0, 1.15, 0), Vector3(0.1, 0.1, 0.16), iron, flat)
-		var along := Vector3.UP.cross(dv)
-		for i in 8:
-			var a := i * TAU / 8.0
-			var out := along * cos(a) + Vector3.UP * sin(a)
-			var tangent := along * -sin(a) + Vector3.UP * cos(a)
-			_boxb(root, hub + out * 0.38, Vector3(0.31, 0.06, 0.06), iron, _facing(tangent, dv))
-			_boxb(root, hub + out * 0.19, Vector3(0.38, 0.035, 0.035), iron, _facing(out, dv))
-		var chain := wall + dv * 0.06 + Vector3(0, 1.95, 0) + along * 0.3
-		_boxb(root, chain, Vector3(0.04, 1.2 if down else 1.0, 0.04), iron, flat)
+		# The sluice wheel, its chain running up the wall.
+		PaperDungeon.flat(root, wall + dv * 0.05 + Vector3(0, 1.15, 0), "wheel", 0.95, dv)
 		return
-	# A lever: a plate bolted to the rock, and an iron handle up (not pulled) or down (pulled).
-	_boxb(root, wall + dv * 0.03 + Vector3(0, 1.05, 0), Vector3(0.22, 0.5, 0.06), wood, flat)
-	var dir := (Vector3.DOWN if down else Vector3.UP) * 0.9 + dv * 0.45   # handle leans out of the wall
-	dir = dir.normalized()
-	var pivot := wall + dv * 0.08 + Vector3(0, 1.05, 0)
-	_boxb(root, pivot + dir * 0.3, Vector3(0.6, 0.06, 0.06), iron, _facing(dir, Vector3.UP.cross(dv).cross(dir)))
-	_boxb(root, pivot + dir * 0.62, Vector3(0.11, 0.11, 0.11), _plain(Color("#2a2a2e")), flat)
-
-
-## A basis whose x axis runs along `x`, and whose z axis is as close to `z` as it can be.
-func _facing(x: Vector3, z: Vector3) -> Basis:
-	var xn := x.normalized()
-	var y := z.cross(xn).normalized()
-	return Basis(xn, y, xn.cross(y))
-
-
-func _boxb(root: Node3D, at: Vector3, sz: Vector3, m: Material, b: Basis) -> void:
-	var bm := BoxMesh.new()
-	bm.size = sz
-	var mi := MeshInstance3D.new()
-	mi.mesh = bm
-	mi.material_override = m
-	mi.transform = Transform3D(b, at)
-	root.add_child(mi)
+	# A lever: a plate on the rock, the handle up (not pulled) or down (pulled).
+	PaperDungeon.flat(root, wall + dv * 0.04 + Vector3(0, 1.05, 0), "lever_down" if down else "lever_up", 0.45, dv)
 
 
 func _cart(root: Node3D, at: Vector3) -> void:
-	var iron := _plain(Color("#4a4440"))
-	_box(root, at + Vector3(0, 0.55, 0), Vector3(1.0, 0.6, 0.8), _plain(Color("#5a4632")))
-	_box(root, at + Vector3(0, 0.88, 0), Vector3(0.9, 0.1, 0.7), _plain(Color("#3a3634")))
-	for sx in [-1, 1]:
-		for sz in [-1, 1]:
-			_box(root, at + Vector3(sx * 0.35, 0.18, sz * 0.42), Vector3(0.3, 0.3, 0.06), iron)
-	for sz in [-0.42, 0.42]:
-		_box(root, at + Vector3(0, 0.02, sz), Vector3(2.0, 0.04, 0.06), iron)
+	PaperDungeon.prop(root, at, "cart", 1.3)
 
 
 ## A closed door across a passage, facing the way the passage runs.
@@ -559,13 +494,7 @@ func _figure(root: Node3D, at: Vector3, who: Dictionary) -> void:
 
 ## The Warden: a tall armoured shape before the tomb gate, with two cold points of light.
 func _warden(root: Node3D, at: Vector3) -> void:
-	var plate := _plain(Color("#30343e"))
-	plate.metallic = 0.6
-	plate.roughness = 0.4
-	_box(root, at + Vector3(0, 0.55, 0), Vector3(0.7, 1.1, 0.45), plate)
-	_box(root, at + Vector3(0, 1.45, 0), Vector3(0.95, 0.75, 0.5), plate)
-	_box(root, at + Vector3(0, 2.0, 0), Vector3(0.42, 0.42, 0.42), plate)
-	_box(root, at + Vector3(0.62, 1.0, 0.1), Vector3(0.1, 2.0, 0.1), _plain(Color("#8a8e98")))
+	PaperDungeon.prop(root, at, "warden", 1.2)
 	var gate := OmniLight3D.new()   # a cold glow on the tomb gate behind it
 	gate.light_color = Color(0.45, 0.55, 0.8)
 	gate.light_energy = 1.0
@@ -578,34 +507,18 @@ func _warden(root: Node3D, at: Vector3) -> void:
 	eyes.omni_range = 3.5
 	eyes.position = at + Vector3(0, 2.0, 0.4)
 	root.add_child(eyes)
-	var glow := StandardMaterial3D.new()
-	glow.albedo_color = Color(0.6, 0.85, 1.0)
-	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	for sx in [-0.1, 0.1]:
-		_box(root, at + Vector3(sx, 2.03, 0.22), Vector3(0.06, 0.04, 0.02), glow)
 
 
 ## The breach: the broken wall, rubble, and the dead.
 func _breach(root: Node3D, at: Vector3) -> void:
-	var stone := _plain(Color("#6a625a"))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 41
-	for i in 10:
-		var s := rng.randf_range(0.2, 0.5)
-		_box(root, at + Vector3(rng.randf_range(-0.8, 0.8), s * 0.35, rng.randf_range(-0.8, 0.8)),
-			Vector3(s, s * 0.7, s), stone, Vector3(rng.randf(), rng.randf() * TAU, rng.randf()))
-	var cloth := _plain(Color("#4a3a2a"))
-	_box(root, at + Vector3(-0.3, 0.12, 0.3), Vector3(0.45, 0.2, 1.2), cloth, Vector3(0, 0.5, 0))
-	_box(root, at + Vector3(0.5, 0.12, -0.2), Vector3(0.45, 0.2, 1.1), _plain(Color("#3a3a4a")), Vector3(0, -0.9, 0))
+	PaperDungeon.prop(root, at, "rubble_mine", 1.9)
 
 
 func _bones(root: Node3D, at: Vector3, n: int) -> void:
-	var bone := _plain(Color("#c8c0a8"))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = int(at.x * 13 + at.z * 7)
-	for i in n * 3:
-		_box(root, at + Vector3(rng.randf_range(-0.7, 0.7), 0.03, rng.randf_range(-0.7, 0.7)),
-			Vector3(0.35, 0.05, 0.06), bone, Vector3(0, rng.randf() * TAU, 0))
+	var k := int(absf(at.x * 13 + at.z * 7)) % 2
+	PaperDungeon.prop(root, at + Vector3(0.15, 0, 0.1), "bones_%d" % k, 0.9)
+	if n > 1:
+		PaperDungeon.prop(root, at + Vector3(-0.35, 0, -0.4), "bones_%d" % (1 - k), 0.8)
 
 
 ## Mineral threads (helictites) hanging from the ceiling here and there: thin, twisting crystal
@@ -698,6 +611,7 @@ func _strand(segs: Array, rng: RandomNumberGenerator, at: Vector3, dir: Vector3,
 
 
 # ---------------------------------------------------------------- building blocks
+
 
 func _st() -> SurfaceTool:
 	var st := SurfaceTool.new()
