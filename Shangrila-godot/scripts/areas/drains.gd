@@ -199,12 +199,14 @@ func build(root: Node3D, cam: Camera3D) -> void:
 		env.ambient_light_energy = 0.9
 		env.fog_light_color = Color(0.04, 0.16, 0.18)
 		env.fog_density = 0.13
+		PaperDungeon.dark(env, 11.0)
 	else:
 		env.background_color = Color.BLACK
 		env.ambient_light_color = Color(0.34, 0.33, 0.29)
 		env.ambient_light_energy = 1.0
 		env.fog_light_color = Color(0.01, 0.012, 0.01)
 		env.fog_density = 0.07
+		PaperDungeon.dark(env, 12.0)
 	var we := WorldEnvironment.new()
 	we.environment = env
 	root.add_child(we)
@@ -264,7 +266,10 @@ func build(root: Node3D, cam: Camera3D) -> void:
 					_tool(by_tex, wall_tex)
 					_quad(by_tex[wall_tex], c + dv * h + Vector3(0, low / 2.0, 0), dv, Vector3.UP, h, -low / 2.0)
 	_add(root, floors, _mat(floor_tex, Color.WHITE))
-	_add(root, ceils, _mat(wall_tex, Color(0.55, 0.55, 0.52)))
+	_add(root, ceils, _mat(wall_tex, Color(0.7, 0.7, 0.68)))
+	PaperDungeon.wings(root, sz, _rocky, func(c: Vector2i) -> bool: return not _rocky(c),
+		"deep" if deep else "brick", top,
+		func(c: Vector2i) -> bool: return kind_of(level, _char(c)) in ["boat", "sump", "breach", "up", "down"])
 	for t in by_tex:
 		var tint := Color.WHITE
 		if t == "drain_sealed":
@@ -596,21 +601,14 @@ func _quad(st: SurfaceTool, c: Vector3, n: Vector3, u: Vector3, hw: float, hh: f
 
 
 func _mat(tex: String, tint: Color, uv_scale := 1.0) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = Ui.tex(tex)
-	m.albedo_color = tint
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	m.roughness = 0.95
+	var m := PaperDungeon.mat(tex, tint)
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.uv1_scale = Vector3(uv_scale, uv_scale, 1)
 	return m
 
 
 func _plain(col: Color) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = col
-	m.roughness = 0.9
-	return m
+	return PaperDungeon.plain(col)
 
 
 func _add(root: Node3D, st: SurfaceTool, m: Material) -> void:

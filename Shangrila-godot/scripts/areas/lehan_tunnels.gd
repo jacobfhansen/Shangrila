@@ -82,6 +82,7 @@ func build(root: Node3D, cam: Camera3D) -> void:
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.015, 0.012, 0.01)
 	env.fog_density = 0.14
+	PaperDungeon.dark(env, 10.0)
 	var we := WorldEnvironment.new()
 	we.environment = env
 	root.add_child(we)
@@ -117,8 +118,11 @@ func build(root: Node3D, cam: Camera3D) -> void:
 					_quad(walls, wall_c, -dv, Vector3.UP, h, h)
 	_add(root, walls, _mat("try2", Color(0.85, 0.8, 0.75)))
 	_add(root, carved, _mat("try2", Color(0.68, 0.7, 0.78)))   # older, colder stone in the chamber
-	_add(root, floors, _mat("floor_tiles", Color(0.7, 0.65, 0.6)))
-	_add(root, ceils, _mat("rock", Color(0.5, 0.46, 0.42)))
+	_add(root, floors, _mat("floor_tiles", Color(0.85, 0.8, 0.75)))
+	_add(root, ceils, _mat("rock", Color(0.8, 0.76, 0.72)))
+	var rock := func(c: Vector2i) -> bool: return _char(c) in ["#", "U"]
+	PaperDungeon.wings(root, Vector2i(MAP[0].length(), MAP.size()), rock, func(c: Vector2i) -> bool: return not rock.call(c),
+		"cave", CELL, func(c: Vector2i) -> bool: return _char(c) in ["c", "L"])
 
 	for y in MAP.size():
 		for x in MAP[y].length():
@@ -249,19 +253,11 @@ func _quad(st: SurfaceTool, c: Vector3, n: Vector3, u: Vector3, hw: float, hh: f
 
 
 func _mat(tex: String, tint: Color) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = Ui.tex(tex)
-	m.albedo_color = tint
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	m.roughness = 0.95
-	return m
+	return PaperDungeon.mat(tex, tint)
 
 
 func _plain(col: Color) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = col
-	m.roughness = 0.9
-	return m
+	return PaperDungeon.plain(col)
 
 
 func _add(root: Node3D, st: SurfaceTool, m: Material) -> void:

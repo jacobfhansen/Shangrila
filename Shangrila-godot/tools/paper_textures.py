@@ -5,7 +5,7 @@ Every texture is built from flat pieces of coloured paper, cut by hand (edges a 
 each laid on the last with a soft card shadow, and finished with paper grain. House fronts are
 stage flats: transparent around their gables and chimneys, so the sky shows behind them.
 
-Run from the Shangrila-godot folder:  python3 tools/paper_textures.py [lehan] [screens] [oggal] [aubermont] [world]
+Run from the Shangrila-godot folder:  python3 tools/paper_textures.py [lehan] [screens] [oggal] [aubermont] [world] [dungeons]
 Requires numpy and Pillow. Output is deterministic (fixed seeds).
 """
 from pathlib import Path
@@ -2007,9 +2007,401 @@ def world():
     paper_sheet().save(OUT / "paper_sheet.png")
 
 
+# ---------------------------------------------------------------- the dungeons: a tunnel book
+
+def _wrap_profile(rng, n, amp, freqs=(1, 2, 3, 5, 8)):
+    """A jagged edge across the tile that meets itself at the sides: n heights, periodic."""
+    t = np.arange(n) / n
+    y = np.zeros(n)
+    for f in freqs:
+        y += np.sin(2 * np.pi * (f * t + rng.uniform(0, 1))) * amp * rng.uniform(0.3, 1.0) / f ** 0.6
+    return y + rng.normal(0, amp * 0.08, n)
+
+
+def d_rock(seed, pal, dark, bands=7, chips=(0, 0, 0), crack=True):
+    """Rock as torn strata: bands of paper with ragged edges laid one over the next, a few chips of
+    lighter stone and dark cracks; tiling both ways."""
+    w = 256
+    rng = np.random.default_rng(seed)
+    c = Card(w, w, seed, bg=dark)
+    n = 33
+    xs = np.linspace(0, w, n, endpoint=False)
+    step = w / bands
+    layers = []
+    for k in range(bands):
+        top = k * step + rng.uniform(-6, 6)
+        prof = _wrap_profile(rng, n, step * 0.32)
+        col = shade(pal[k % len(pal)], rng.uniform(0.9, 1.08))
+        layers.append((top, prof, col))
+    for oy in (-w, 0, w):
+        for top, prof, col in layers:
+            for ox in (-w, 0, w):
+                upper = [(ox + xs[i], oy + top + prof[i]) for i in range(n)] + [(ox + w, oy + top + prof[0])]
+                lower = [(ox + w + 2, oy + top + step * 1.9), (ox - 2, oy + top + step * 1.9)]
+                c.cut(upper + lower, col, off=(1.2, 2.6), dark=0.5, jitter=0.6)
+    for k in range(18 if chips != (0, 0, 0) else 0):
+        x, y = rng.uniform(0, w), rng.uniform(0, w)
+        r = rng.uniform(4, 10)
+        m = int(rng.integers(4, 7))
+        a0 = rng.uniform(0, 6)
+        pts = [(x + np.cos(a0 + 6.28 * j / m) * r * rng.uniform(0.6, 1.1), y + np.sin(a0 + 6.28 * j / m) * r * rng.uniform(0.5, 0.9)) for j in range(m)]
+        col = shade(chips, rng.uniform(0.85, 1.15))
+        for ox in (-w, 0, w):
+            for oy in (-w, 0, w):
+                c.cut([(px + ox, py + oy) for px, py in pts], col, off=(0.8, 1.4), dark=0.45)
+    if crack:
+        for k in range(3):
+            x, y = rng.uniform(0, w), rng.uniform(0, w)
+            pts = [(x, y)]
+            for j in range(5):
+                x += rng.uniform(-10, 10)
+                y += rng.uniform(8, 18)
+                pts.append((x, y))
+            back = [(px + rng.uniform(1.5, 3), py) for px, py in reversed(pts)]
+            for ox in (-w, 0, w):
+                for oy in (-w, 0, w):
+                    c.cut([(px + ox, py + oy) for px, py in pts + back], shade(dark, 0.7), shadow=False, jitter=0.3)
+    return c
+
+
+def d_blocks(seed, pal, mortar, rows=6, cols=3, chip=0.25, gap=4):
+    """Dressed stone or brick: cut card blocks in courses, each a little askew, some with a corner
+    torn off; tiling."""
+    w = 256
+    rng = np.random.default_rng(seed)
+    c = Card(w, w, seed, bg=mortar)
+    bh = w / rows
+    bw = w / cols
+    for r in range(rows):
+        off = (r % 2) * bw / 2
+        for k in range(-1, cols + 1):
+            x0, y0 = k * bw + off + gap / 2, r * bh + gap / 2
+            x1, y1 = x0 + bw - gap, y0 + bh - gap
+            col = shade(pal[int(rng.integers(0, len(pal)))], rng.uniform(0.86, 1.1))
+            j = 1.5
+            pts = [(x0 + rng.uniform(-j, j), y0 + rng.uniform(-j, j)), (x1 + rng.uniform(-j, j), y0 + rng.uniform(-j, j)),
+                   (x1 + rng.uniform(-j, j), y1 + rng.uniform(-j, j)), (x0 + rng.uniform(-j, j), y1 + rng.uniform(-j, j))]
+            if rng.random() < chip:   # a torn corner
+                i = int(rng.integers(0, 4))
+                a, b = np.array(pts[i]), np.array(pts[(i + 1) % 4])
+                p = a + (b - a) * rng.uniform(0.15, 0.3)
+                q = np.array(pts[i]) + (np.array(pts[i - 1]) - np.array(pts[i])) * rng.uniform(0.2, 0.4)
+                pts = pts[:i] + [tuple(q), tuple(p)] + pts[i + 1:]
+            for ox in (-w, 0, w):
+                c.cut([(px + ox, py) for px, py in pts], col, off=(1.4, 2.2), dark=0.5)
+                if rng.random() < 0.3:   # a lighter scrap pasted on: wear
+                    cx, cy = (x0 + x1) / 2 + ox + rng.uniform(-bw / 5, bw / 5), (y0 + y1) / 2 + rng.uniform(-bh / 6, bh / 6)
+                    rr = min(bw, bh) * rng.uniform(0.12, 0.22)
+                    c.ellipse(cx, cy, rr * 1.4, rr * 0.7, shade(col, 1.1), n=7, shadow=False, jitter=0.8)
+    return c
+
+
+def d_flags(seed, pal, mortar, n=2, size=128):
+    """Flagstones: a few big irregular slabs of card per tile."""
+    rng = np.random.default_rng(seed)
+    c = Card(size, size, seed, bg=mortar)
+    s = size / n
+    for r in range(n):
+        for k in range(n):
+            x0, y0 = k * s + 2.5, r * s + 2.5
+            x1, y1 = x0 + s - 5, y0 + s - 5
+            j = s * 0.05
+            col = shade(pal[int(rng.integers(0, len(pal)))], rng.uniform(0.88, 1.1))
+            pts = [(x0 + rng.uniform(-j, j), y0 + rng.uniform(-j, j)), (x1 + rng.uniform(-j, j), y0 + rng.uniform(-j, j)),
+                   (x1 + rng.uniform(-j, j), y1 + rng.uniform(-j, j)), (x0 + rng.uniform(-j, j), y1 + rng.uniform(-j, j))]
+            c.cut(pts, col, off=(1, 1.6), dark=0.5)
+            if rng.random() < 0.5:   # a crack: a sliver of the dark beneath
+                a = (x0 + rng.uniform(0, s * 0.6), y0)
+                b = (a[0] + rng.uniform(-8, 14), y0 + s * rng.uniform(0.4, 0.9))
+                c.cut([a, b, (b[0] + 2, b[1]), (a[0] + 2.5, a[1])], mortar, shadow=False, jitter=0.4)
+    return c
+
+
+def d_earth(seed, base, stones, size=128, n=26):
+    """A trodden earth floor: one sheet with gravel and flat stones cut and laid on it; tiling."""
+    rng = np.random.default_rng(seed)
+    c = Card(size, size, seed, bg=base)
+    for k in range(n):
+        x, y = rng.uniform(0, size), rng.uniform(0, size)
+        r = rng.uniform(2, 9) if k % 4 else rng.uniform(9, 15)
+        m = int(rng.integers(4, 7))
+        a0 = rng.uniform(0, 6)
+        pts = [(np.cos(a0 + 6.28 * j / m) * r * rng.uniform(0.7, 1.1), np.sin(a0 + 6.28 * j / m) * r * rng.uniform(0.6, 1.0)) for j in range(m)]
+        col = shade(stones[k % len(stones)], rng.uniform(0.85, 1.15))
+        for ox in (-size, 0, size):
+            for oy in (-size, 0, size):
+                c.cut([(x + ox + px, y + oy + py) for px, py in pts], col, off=(0.8, 1.2), dark=0.45, jitter=0.4)
+    return c
+
+
+def d_timber(rock):
+    """The mine's rock with a pit prop and a cap beam of cut timber, pegged."""
+    c = rock
+    rng = np.random.default_rng(5011)
+    wood = (120, 84, 52)
+    c.cut([(-4, 10), (262, 4), (262, 34), (-4, 38)], wood, off=(2, 4), dark=0.6, jitter=0.8)
+    for x0 in (8, 214):
+        c.cut([(x0, 30), (x0 + 34, 30), (x0 + 32, 262), (x0 + 2, 262)], shade(wood, rng.uniform(0.85, 1.0)), off=(3, 2), dark=0.6, jitter=0.8)
+        for y in range(60, 256, 46):   # the grain: thin slivers of darker card
+            c.line((x0 + 8, y), (x0 + 10, y + 30), 2, shade(wood, 0.72), shadow=False)
+        c.ellipse(x0 + 17, 22, 3, 3, (60, 44, 30), n=6, shadow=False)
+    return c
+
+
+def d_vines(c, seed, count=6):
+    """Hanging vines of cut leaves over a wall."""
+    rng = np.random.default_rng(seed)
+    for k in range(count):
+        x = rng.uniform(0, 256)
+        y = -10
+        end = rng.uniform(110, 250)
+        while y < end:
+            for ox in (-256, 0, 256):
+                xx = x + ox
+                a = rng.uniform(-0.9, 0.9) + (np.pi / 2)
+                L = rng.uniform(9, 14)
+                tip = (xx + np.cos(a) * L * rng.choice([-1, 1]), y + np.sin(a) * L * 0.6)
+                mid = ((xx + tip[0]) / 2, (y + tip[1]) / 2)
+                nrm = np.array([-(tip[1] - y), tip[0] - xx]) / (L + 1e-9) * 3.5
+                col = shade((74, 112, 58), rng.uniform(0.8, 1.2))
+                c.cut([(xx, y), tuple(np.array(mid) + nrm), tip, tuple(np.array(mid) - nrm)], col, off=(1, 1.6), dark=0.4, jitter=0.3)
+            x += rng.uniform(-3, 3)
+            y += rng.uniform(6, 10)
+    return c
+
+
+def d_wing(seed, back, front, kind="rock", w=256):
+    """A tunnel-book frame for the passages: two side wings and a top border cut from card, the
+    middle open (transparent), hung across the passage at every step so the way ahead reads as layer
+    behind layer going off into the dark. kind: rock (ragged), block (stepped stones) or brick."""
+    rng = np.random.default_rng(seed)
+    c = Card(w, w, seed)
+    def side(x_out, sign, depth, col, n=14):
+        pts = [(x_out, w + 4), (x_out, -4)]
+        for i in range(n + 1):
+            y = -4 + (w + 8) * i / n
+            if kind == "rock":
+                dx = depth * (0.55 + 0.45 * np.sin(i * 1.7 + seed) * rng.uniform(0.4, 1.0)) + rng.uniform(-6, 6)
+            else:
+                dx = depth * (1.0 if (i // 2) % 2 == 0 else 0.6)
+            pts.append((x_out + sign * dx, y))
+        pts.append((x_out + sign * depth * 0.5, w + 4))
+        return pts
+    def top(depth, col, n=12):
+        pts = [(-4, -4), (w + 4, -4)]
+        for i in range(n + 1):
+            x = w + 4 - (w + 8) * i / n
+            if kind == "rock":
+                dy = depth * (0.5 + 0.5 * np.abs(np.sin(i * 0.9 + seed))) * rng.uniform(0.6, 1.1)
+                dy += depth * 0.8 * np.exp(-((x - w / 2) / (w * 0.35)) ** 2) * -0.6
+            else:
+                dy = depth * (1.0 if (i // 2) % 2 == 0 else 0.7)
+            pts.append((x, -4 + dy))
+        return pts
+    if kind == "rock":
+        c.cut(top(60, back), back, jitter=1.2)
+        c.cut(side(-4, 1, 48, back), back, jitter=1.2)
+        c.cut(side(w + 4, -1, 48, back), back, jitter=1.2)
+        c.cut(top(40, front), front, off=(2, 4), dark=0.55, jitter=1.0)
+        c.cut(side(-4, 1, 30, front), front, off=(3, 2), dark=0.55, jitter=1.0)
+        c.cut(side(w + 4, -1, 30, front), front, off=(-3, 2), dark=0.55, jitter=1.0)
+    else:
+        # a dressed arch: stones round a pointed or round head, cut as separate blocks
+        c.cut([(-4, -4), (w + 4, -4), (w + 4, w + 4), (w - 26, w + 4), (w - 26, 70), (w / 2, 24), (26, 70), (26, w + 4), (-4, w + 4)],
+              back, jitter=0.8)
+        for i in range(9):   # voussoirs round the head
+            a0, a1 = np.pi + np.pi * i / 9, np.pi + np.pi * (i + 1) / 9
+            r0, r1 = w * 0.40, w * 0.50
+            cx, cy = w / 2, 104
+            pts = [(cx + np.cos(a0) * r0, cy + np.sin(a0) * r0 * 0.9), (cx + np.cos(a0) * r1, cy + np.sin(a0) * r1 * 0.9),
+                   (cx + np.cos(a1) * r1, cy + np.sin(a1) * r1 * 0.9), (cx + np.cos(a1) * r0, cy + np.sin(a1) * r0 * 0.9)]
+            pts = [(x + (0.5 if x > cx else -0.5), y) for x, y in pts]
+            c.cut(pts, shade(front, rng.uniform(0.9, 1.1)), off=(1.5, 3), dark=0.55)
+        for x0, x1 in ((-4, 26), (w - 26, w + 4)):   # the jambs, block on block
+            y = 104
+            while y < w:
+                hgt = rng.uniform(26, 40)
+                c.rect(x0 + (2 if x0 > 0 else 0), y + 2, x1 - (2 if x0 < 0 else 0), y + hgt, shade(front, rng.uniform(0.88, 1.1)), off=(1.5, 2.5), dark=0.55)
+                y += hgt + 2
+        # clear the opening to the round head
+        m = Image.new("L", c.img.size, 0)
+        r = w * 0.40 * SS
+        cx, cy = w / 2 * SS, 104 * SS
+        pts = [(cx + np.cos(np.pi + np.pi * i / 24) * r, cy + np.sin(np.pi + np.pi * i / 24) * r * 0.9) for i in range(25)]
+        pts += [(cx + r, (w + 4) * SS), (cx - r, (w + 4) * SS)]
+        ImageDraw.Draw(m).polygon(pts, fill=255)
+        a = np.array(c.img)
+        a[..., 3] = np.where(np.array(m) > 0, 0, a[..., 3])
+        c.img = Image.fromarray(a, "RGBA")
+    return c
+
+
+def _kmeans(px, k, seed, iters=12):
+    rng = np.random.default_rng(seed)
+    lum = px @ np.array([0.3, 0.59, 0.11])
+    order = np.argsort(lum)
+    cent = np.array([px[order[int(len(order) * (i + 0.5) / k)]] for i in range(k)], float)
+    for _ in range(iters):
+        d = ((px[:, None, :] - cent[None, :, :]) ** 2).sum(-1)
+        lab = d.argmin(1)
+        for i in range(k):
+            if (lab == i).any():
+                cent[i] = px[lab == i].mean(0)
+    return cent, lab
+
+
+def paperize(name, k=5, blur=2.0, lit=None, size=256):
+    """An existing painted texture recut as paper: smoothed, reduced to k flat colours, and laid as
+    layers of card, lightest on top, each throwing a soft shadow on the darker layer below.
+    `lit`: a colour for the darkest layer instead (the carvings that glow)."""
+    src = Image.open(OUT / f"{name}.png").convert("RGB").resize((size * SS, size * SS), Image.BICUBIC)
+    src = src.filter(ImageFilter.GaussianBlur(blur * SS))
+    a = np.array(src, float)
+    h, w = a.shape[:2]
+    small = a[::4, ::4].reshape(-1, 3)
+    cent, _ = _kmeans(small, k, 77)
+    d = ((a.reshape(-1, 3)[:, None, :] - cent[None]) ** 2).sum(-1)
+    lab = d.argmin(1).reshape(h, w)
+    lum = cent @ np.array([0.3, 0.59, 0.11])
+    rank = np.argsort(np.argsort(lum))   # cluster -> rank, 0 darkest
+    rk = rank[lab].astype(np.uint8)
+    rk = np.array(Image.fromarray(rk * 40).filter(ImageFilter.ModeFilter(7)), int) // 40
+    cols = cent[np.argsort(lum)]
+    if lit is not None:
+        cols[0] = lit
+    out = np.zeros((h, w, 3))
+    out[:] = cols[0]
+    for i in range(1, k):
+        m = (rk >= i).astype(float)
+        sh = Image.fromarray((m * 255).astype(np.uint8)).transform((w, h), Image.AFFINE, (1, 0, -1.5 * SS, 0, 1, -2.5 * SS))
+        sh = np.array(sh.filter(ImageFilter.GaussianBlur(1.8 * SS)), float) / 255
+        out *= (1 - 0.45 * sh * (1 - m))[..., None]
+        out = np.where(m[..., None] > 0, cols[i], out)
+    img = Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGB").convert("RGBA")
+    c = Card(size, size, hash(name) % 9999)
+    c.img = img
+    return c.finish(0.06).convert("RGB")
+
+
+def overlay_lines(base, name, mode="dark", col=(30, 30, 34), thr=0.07, light_edge=True, ref=None):
+    """Lift the drawn lines (carvings, scratched pictures, chalk tallies) off a painted texture and
+    lay them on a paper card: dark grooves cut into it, or (`light`) pale chalk marks pasted on."""
+    src = np.array(Image.open(OUT / f"{name}.png").convert("L").resize((256 * SS, 256 * SS), Image.BICUBIC), float) / 255
+    if ref:   # the plain wall the picture was drawn on: the lines are what differs
+        mean = np.array(Image.open(OUT / f"{ref}.png").convert("L").resize((256 * SS, 256 * SS), Image.BICUBIC), float) / 255
+    else:
+        mean = np.array(Image.fromarray((src * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(7 * SS)), float) / 255
+    diff = (mean - src) if mode == "dark" else (src - mean)
+    m = Image.fromarray(((diff > thr) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(0.8 * SS))
+    m = np.array(m, float) / 255 > 0.5
+    a = np.array(base.img, float)
+    if light_edge:   # the lit lip of a groove, or the shadow under a pasted mark
+        sh = np.roll(np.roll(m, int(1.2 * SS), 0), int(0.8 * SS), 1) & ~m
+        k = 1.35 if mode == "dark" else 0.55
+        a[sh, :3] = np.clip(a[sh, :3] * k, 0, 255)
+    a[m, :3] = col
+    base.img = Image.fromarray(a.astype(np.uint8), "RGBA")
+    return base
+
+
+def ward_slab(seed, kind, lit=False):
+    """A ward carving on a slab of the gaol's blue stone: chain rings, the eye, or the seal; cut
+    as grooves, or glowing blue when touched in the right order."""
+    c = d_flags(seed, [(92, 98, 116)], (26, 28, 34), n=1, size=256)
+    groove = (140, 200, 255) if lit else (34, 36, 44)
+    def ring(cx, cy, rx, ry, wdt):
+        c.ellipse(cx, cy, rx + wdt, ry + wdt, groove, n=36, shadow=False, jitter=0.3)
+        c.ellipse(cx, cy, rx - wdt, ry - wdt, shade((92, 98, 116), 1.02), n=36, off=(1, 1.6), dark=0.5, jitter=0.3)
+    if kind == "chain":
+        for i in range(4):
+            ring(128, 66 + i * 42, 22, 20, 3.5)
+    elif kind == "eye":
+        c.cut([(40, 128), (128, 88), (216, 128), (128, 168)], groove, shadow=False, jitter=0.3)
+        c.cut([(52, 128), (128, 96), (204, 128), (128, 160)], (92, 98, 116), off=(1, 1.6), dark=0.5, jitter=0.3)
+        c.ellipse(128, 128, 18, 18, groove, n=24, shadow=False)
+        c.ellipse(128, 128, 8, 8, (92, 98, 116), n=16, off=(1, 1.6), dark=0.5)
+        c.rect(36, 125, 220, 131, groove, shadow=False)
+    else:
+        ring(128, 128, 56, 56, 4)
+        ring(128, 128, 24, 24, 4)
+        c.rect(125, 40, 131, 216, groove, shadow=False)
+    if lit:   # a cold halo pasted round the cut lines
+        a = np.array(c.img, float)
+        m = (np.abs(a[..., :3] - np.array(groove)).sum(-1) < 30).astype(np.uint8) * 255
+        halo = np.array(Image.fromarray(m).filter(ImageFilter.GaussianBlur(5 * SS)), float) / 255
+        a[..., :3] = a[..., :3] * (1 - halo[..., None] * 0.6) + np.array([110, 170, 240]) * halo[..., None] * 0.6
+        a[m > 0, :3] = groove
+        c.img = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA")
+    return c
+
+
+def dungeons():
+    S = lambda c: c.finish(0.06).convert("RGB")
+    mine_pal = [(122, 92, 66), (138, 104, 72), (108, 80, 58), (146, 116, 82)]
+    S(d_rock(5001, mine_pal, (46, 32, 24), chips=(170, 140, 100))).save(OUT / "paper_mine_rock.png")
+    S(d_timber(d_rock(5001, mine_pal, (46, 32, 24), chips=(170, 140, 100)))).save(OUT / "paper_mine_timber.png")
+    dig_pal = [(132, 122, 104), (118, 110, 96), (146, 134, 112), (124, 114, 100)]
+    S(d_rock(5002, dig_pal, (44, 40, 34), chips=(176, 168, 150))).save(OUT / "paper_dig_rock.png")
+    vein = d_rock(5002, dig_pal, (44, 40, 34), chips=(176, 168, 150))
+    rng = np.random.default_rng(5003)
+    for x in range(-10, 270, 9):   # a seam of ore: a band of dark card set with chips of gold and silver
+        y = 130 + 26 * np.sin(x / 40)
+        vein.cut([(x, y - 10), (x + 11, y - 12 + 26 * np.sin((x + 11) / 40) - 26 * np.sin(x / 40)), (x + 11, y + 12), (x, y + 10)], (54, 46, 40), shadow=False, jitter=0.6)
+    for k in range(46):
+        x = rng.uniform(0, 256)
+        y = 130 + 26 * np.sin(x / 40) + rng.uniform(-9, 9)
+        col = [(232, 196, 92), (214, 214, 220), (200, 168, 80)][k % 3]
+        r = rng.uniform(2.5, 5)
+        vein.cut([(x - r, y), (x, y - r), (x + r, y), (x, y + r * 0.8)], col, off=(0.8, 1.2), dark=0.5)
+    S(vein).save(OUT / "paper_ore_vein.png")
+    S(d_rock(5004, [(70, 66, 62), (60, 56, 54), (78, 72, 66)], (24, 22, 20), bands=6, crack=False)).save(OUT / "paper_rock.png")
+    S(d_rock(5005, [(112, 116, 120), (98, 104, 110), (124, 126, 128), (104, 108, 112)], (34, 36, 40), chips=(150, 154, 160))).save(OUT / "paper_try2.png")
+    S(d_blocks(5006, [(96, 102, 118), (86, 92, 108), (104, 108, 122)], (26, 28, 34), rows=5, cols=3)).save(OUT / "paper_jail_stone.png")
+    temple = d_blocks(5007, [(132, 146, 136), (120, 134, 126), (142, 152, 140)], (36, 44, 40), rows=4, cols=2)
+    S(temple).save(OUT / "paper_temple_wall.png")
+    S(d_vines(d_blocks(5007, [(132, 146, 136), (120, 134, 126), (142, 152, 140)], (36, 44, 40), rows=4, cols=2), 5008)).save(OUT / "paper_vine_wall.png")
+    S(d_blocks(5009, [(150, 72, 52), (132, 62, 46), (160, 84, 60), (120, 58, 44)], (40, 26, 22), rows=10, cols=4, chip=0.15, gap=3)).save(OUT / "paper_drain_brick.png")
+    S(d_blocks(5010, [(56, 110, 106), (48, 96, 94), (66, 120, 112)], (16, 34, 34), rows=6, cols=3)).save(OUT / "paper_deep_wall.png")
+    S(d_flags(5012, [(98, 104, 118), (88, 94, 108)], (26, 28, 34))).save(OUT / "paper_jail_floor.png")
+    S(d_flags(5013, [(118, 132, 122), (108, 122, 114)], (34, 42, 38))).save(OUT / "paper_temple_floor.png")
+    S(d_vines(d_flags(5014, [(132, 136, 112), (120, 126, 104)], (52, 56, 40), n=3, size=256), 5015, 0)).save(OUT / "paper_shrine_floor.png")
+    S(d_flags(5016, [(96, 84, 74), (86, 76, 68)], (30, 24, 22))).save(OUT / "paper_drain_floor.png")
+    S(d_flags(5017, [(150, 136, 118), (138, 126, 110)], (52, 46, 40))).save(OUT / "paper_floor_tiles.png")
+    S(d_earth(5018, (110, 84, 62), [(142, 112, 82), (90, 68, 50), (156, 128, 96)])).save(OUT / "paper_mine_floor.png")
+    S(d_earth(5019, (118, 110, 96), [(150, 140, 122), (96, 88, 76), (164, 154, 134)])).save(OUT / "paper_dig_floor.png")
+    deep = d_earth(5020, (54, 70, 58), [(70, 92, 76), (44, 58, 50)], n=14)
+    rng = np.random.default_rng(5021)
+    for k in range(12):   # pale cave mushrooms
+        x, y = rng.uniform(8, 120), rng.uniform(8, 120)
+        deep.ellipse(x, y, 5, 3.2, (214, 204, 176), n=10, a0=np.pi, a1=2 * np.pi, off=(0.8, 1.2))
+        deep.rect(x - 1.2, y, x + 1.2, y + 4, (196, 186, 160), shadow=False)
+    S(deep).save(OUT / "paper_deep_floor.png")
+    for name, k in (("mine_door", 5), ("tomb_gate", 5), ("shrine_carving", 6), ("shrine_door", 6), ("shrine_door_open", 6),
+                    ("temple_steps", 6), ("drain_bricked", 5), ("sea_gate", 6), ("shell_record", 6)):
+        paperize(name, k).save(OUT / f"paper_{name}.png")
+    temple_pal = ([(132, 146, 136), (120, 134, 126), (142, 152, 140)], (36, 44, 40))
+    for name in ("reign_east", "reign_west"):
+        S(overlay_lines(d_blocks(5030, *temple_pal, rows=4, cols=2), name, col=(36, 44, 40))).save(OUT / f"paper_{name}.png")
+    brick = ([(150, 72, 52), (132, 62, 46), (160, 84, 60), (120, 58, 44)], (40, 26, 22))
+    S(overlay_lines(d_blocks(5031, *brick, rows=10, cols=4, chip=0.15, gap=3), "drain_drawing", col=(28, 18, 16), thr=0.08, ref="drain_brick")).save(OUT / "paper_drain_drawing.png")
+    S(overlay_lines(d_blocks(5032, *brick, rows=10, cols=4, chip=0.15, gap=3), "drain_tally", mode="light", col=(222, 210, 180), thr=0.12)).save(OUT / "paper_drain_tally.png")
+    S(overlay_lines(d_flags(5033, [(92, 98, 116)], (26, 28, 34), n=1, size=256), "ward_words", col=(34, 36, 44), thr=0.06)).save(OUT / "paper_ward_words.png")
+    for i, name in enumerate(("chain", "eye", "seal")):
+        S(ward_slab(5040 + i, name)).save(OUT / f"paper_ward_{name}.png")
+        S(ward_slab(5040 + i, name, lit=True)).save(OUT / f"paper_ward_{name}_lit.png")
+    wings = {"mine": ((70, 50, 36), (112, 84, 60), "rock"), "dig": ((66, 60, 52), (116, 108, 94), "rock"),
+             "cave": ((58, 60, 64), (100, 104, 110), "rock"), "jail": ((40, 42, 50), (92, 98, 114), "block"),
+             "temple": ((50, 60, 56), (124, 138, 128), "block"), "brick": ((56, 34, 28), (140, 68, 50), "block"),
+             "deep": ((24, 46, 46), (58, 108, 104), "block")}
+    for key, (back, front, kind) in wings.items():
+        for v in range(3 if kind == "rock" else 1):
+            d_wing(5100 + v * 7 + len(key), back, front, kind).finish(0.06).save(OUT / f"paper_wing_{key}_{v}.png")
+
+
+
 if __name__ == "__main__":
     import sys
-    parts = sys.argv[1:] or ["lehan", "screens", "oggal", "aubermont", "world"]
+    parts = sys.argv[1:] or ["lehan", "screens", "oggal", "aubermont", "world", "dungeons"]
     for part in parts:
         globals()[part]()
     print("wrote paper textures to", OUT)

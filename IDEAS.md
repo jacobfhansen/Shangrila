@@ -1546,7 +1546,7 @@ door (built); 4. the temple, the test and Insight (built).
 - Is Orrun or Ubba recruitable after the shrine (CHARACTERS.md has them as Tier 2 followers)?
 - Where does the next remnant point? (Proposed: north, see "The story onward".)
 
-### Papercut everywhere (agreed; the towns, the world map and the screens built)
+### Papercut everywhere (agreed; the towns, the world map, the screens and the dungeons built)
 
 Jacob likes the papercut look of the cutscenes and the monsters, and wants it everywhere.
 Agreed:
@@ -1611,8 +1611,20 @@ Agreed:
     names on slips, and the party is a red paper arrow. On the dungeon map the passages walked
     are tan card laid on the sheet, so the walls are their cut edges. The message and confirm
     boxes (`Ui.parchment`) are a cream sheet on card instead of parchment.
-- **Next:** the dungeons (paper rock, bricks and water); the remaining inn pictures and shop
-  portraits.
+  - *The dungeons* (`PaperDungeon`): a tunnel book. The mines' rock is torn strata of brown
+    and grey paper with chips of stone and dark cracks (pit props and cap beams of cut timber on
+    level 1, a seam of gold and silver chips for the ore), the gaol, the temple and the drains
+    are dressed blocks and bricks of cut card, a corner torn off here and there, the floors
+    trodden earth with gravel or big cut flagstones, the water a sheet of paper water. Across
+    every step of a passage hangs a frame cut from card: ragged rock wings and a top border in
+    the mines and Lehan's tunnels, a dressed stone arch in the gaol, the temple and the drains,
+    so the way ahead is layer behind layer. Everything is unshaded and the dark is depth fog
+    closing to black (teal in the deep drains). The ward carvings are cut grooves that turn cold
+    blue when touched; the temple's reign panels, the drains' drawing and the tally marks are
+    lifted off the old painted walls and laid on the new paper stone. Doors, gates and the
+    shrine's carvings are the old pictures recut as layered paper. The props and the glowing
+    things (the Warden, the haze, the pearls) are still as they were.
+- **Next:** the remaining inn pictures and shop portraits; maybe the dungeon props as cut-outs.
 
 ### The world map from town (built)
 

@@ -373,6 +373,7 @@ func _build_temple(root: Node3D, cam: Camera3D) -> void:
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.01, 0.02, 0.02)
 	env.fog_density = 0.065
+	PaperDungeon.dark(env, 13.0)
 	var we := WorldEnvironment.new()
 	we.environment = env
 	root.add_child(we)
@@ -440,8 +441,10 @@ func _build_temple(root: Node3D, cam: Camera3D) -> void:
 					_tool(by_tex, "temple_wall")
 					_quad(by_tex["temple_wall"], c + dv * h + Vector3(0, low / 2.0, 0), dv, Vector3.UP, h, -low / 2.0)
 	_add(root, floors, _mat("temple_floor", Color.WHITE))
-	_add(root, ceils, _mat("temple_wall", Color(0.6, 0.62, 0.6)))
+	_add(root, ceils, _mat("temple_wall", Color(0.7, 0.72, 0.7)))
 	_add(root, stone_sides, _mat("temple_wall", Color(0.75, 0.78, 0.76)))
+	PaperDungeon.wings(root, sz, _rocky, func(c: Vector2i) -> bool: return not _rocky(c), "temple", TEMPLE_H,
+		func(c: Vector2i) -> bool: return (c.y <= 10 and c.x >= 4 and c.x <= 10) or _char(c) in ["~", "X", "o"])
 	for t in by_tex:
 		_add(root, by_tex[t], _mat(t, Color.WHITE))
 	# The water: dark and murky until the remnant is taken; then it runs clear.
@@ -641,21 +644,14 @@ func _quad(st: SurfaceTool, c: Vector3, n: Vector3, u: Vector3, hw: float, hh: f
 
 
 func _mat(tex: String, tint: Color, uv_scale := 1.0) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = Ui.tex(tex)
-	m.albedo_color = tint
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	m.roughness = 0.95
+	var m := PaperDungeon.mat(tex, tint)
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.uv1_scale = Vector3(uv_scale, uv_scale, 1)
 	return m
 
 
 func _plain(col: Color) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = col
-	m.roughness = 0.9
-	return m
+	return PaperDungeon.plain(col)
 
 
 func _add(root: Node3D, st: SurfaceTool, m: Material) -> void:

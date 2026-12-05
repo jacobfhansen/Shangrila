@@ -247,6 +247,7 @@ func build(root: Node3D, cam: Camera3D) -> void:
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.02, 0.015, 0.01)
 	env.fog_density = 0.12
+	PaperDungeon.dark(env, 11.0)
 	var we := WorldEnvironment.new()
 	we.environment = env
 	root.add_child(we)
@@ -263,14 +264,7 @@ func build(root: Node3D, cam: Camera3D) -> void:
 	# Carvings touched in the right order glow a cold blue until the ward door opens (MinesQuest).
 	var lit: String = "" if LehanQuests.get_q("m_ward") == "open" else LehanQuests.get_q("m_wards")
 	for k in ["1", "2", "3"]:
-		var tex: String = ["ward_chain", "ward_eye", "ward_seal"][int(k) - 1]
-		var glow := _mat(tex, Color.WHITE)
-		glow.emission_enabled = true
-		glow.emission = Color(0.35, 0.65, 1.0)
-		glow.emission_energy_multiplier = 2.0
-		glow.emission_texture = _carving_glow(tex)
-		glow.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY   # only where the mask is lit
-		mats[k + "_lit"] = glow
+		mats[k + "_lit"] = _mat(["ward_chain", "ward_eye", "ward_seal"][int(k) - 1] + "_lit", Color.WHITE)
 	var glows := []   # [face centre, out of the wall] for a light at each glowing carving
 	var surf := {}
 	for k in mats:
@@ -310,7 +304,10 @@ func build(root: Node3D, cam: Camera3D) -> void:
 	for k in mats:
 		_add(root, surf[k], mats[k])
 	_add(root, floors, _mat(["mine_floor", "dig_floor", "jail_floor"][level - 1], Color(0.9, 0.86, 0.82)))
-	_add(root, ceils, _mat(["rock", "rock", "jail_stone"][level - 1], Color(0.55, 0.5, 0.48)))
+	_add(root, ceils, _mat(["rock", "rock", "jail_stone"][level - 1], Color(0.8, 0.76, 0.72)))
+	PaperDungeon.wings(root, sz, _rocky, func(c: Vector2i) -> bool: return not _rocky(c),
+		["mine", "dig", "jail"][level - 1], DungeonView.CELL,
+		func(c: Vector2i) -> bool: return kind_of(level, _char(c)) in ["exit", "door", "ward", "lift", "water", "warden", "breach", "up", "down", "camp"])
 
 	for y in sz.y:
 		for x in sz.x:
@@ -542,13 +539,7 @@ func _haze(root: Node3D, at: Vector3, col: Color) -> void:
 func _water(root: Node3D, at: Vector3, drained: bool) -> void:
 	if drained:
 		return
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.16, 0.34, 0.46, 0.92)
-	m.emission_enabled = true
-	m.emission = Color(0.03, 0.08, 0.12)   # a faint sheen, so it reads as water in the dark
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.metallic = 0.3
-	m.roughness = 0.15
+	var m := _mat("marsh_water", Color(0.62, 0.86, 1.0))   # a sheet of cold blue paper water
 	_box(root, at + Vector3(0, 0.06, 0), Vector3(2.0, 0.04, 2.0), m)
 
 
@@ -727,40 +718,11 @@ func _quad(st: SurfaceTool, c: Vector3, n: Vector3, u: Vector3, hw: float, hh: f
 
 
 func _mat(tex: String, tint: Color) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = Ui.tex(tex)
-	m.albedo_color = tint
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	m.roughness = 0.95
-	return m
-
-
-## A glow mask for a carving: the cut lines (darker than the stone around them) white, the rest
-## black, so only the carving itself lights up.
-static func _carving_glow(tex: String) -> Texture2D:
-	var img: Image = Ui.tex(tex).get_image()
-	if img.is_compressed():
-		img.decompress()
-	img.convert(Image.FORMAT_RGB8)
-	var mean := 0.0
-	for y in range(0, img.get_height(), 4):
-		for x in range(0, img.get_width(), 4):
-			mean += img.get_pixel(x, y).get_luminance()
-	mean /= ceilf(img.get_height() / 4.0) * ceilf(img.get_width() / 4.0)
-	var out := Image.create(img.get_width(), img.get_height(), false, Image.FORMAT_RGB8)
-	for y in img.get_height():
-		for x in img.get_width():
-			var v := clampf((mean - img.get_pixel(x, y).get_luminance() - 0.025) * 25.0, 0.0, 1.0)
-			out.set_pixel(x, y, Color(v, v, v))
-	out.generate_mipmaps()
-	return ImageTexture.create_from_image(out)
+	return PaperDungeon.mat(tex, tint)
 
 
 func _plain(col: Color) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = col
-	m.roughness = 0.9
-	return m
+	return PaperDungeon.plain(col)
 
 
 func _add(root: Node3D, st: SurfaceTool, m: Material) -> void:
