@@ -5,7 +5,7 @@ Every texture is built from flat pieces of coloured paper, cut by hand (edges a 
 each laid on the last with a soft card shadow, and finished with paper grain. House fronts are
 stage flats: transparent around their gables and chimneys, so the sky shows behind them.
 
-Run from the Shangrila-godot folder:  python3 tools/paper_textures.py [lehan] [screens] [oggal] [aubermont] [world] [dungeons] [dungeon_props] [inns_and_shops]
+Run from the Shangrila-godot folder:  python3 tools/paper_textures.py [lehan] [screens] [oggal] [aubermont] [world] [dungeons] [dungeon_props] [inns_and_shops] [title_and_faces]
 Requires numpy and Pillow. Output is deterministic (fixed seeds).
 """
 from pathlib import Path
@@ -3048,9 +3048,162 @@ def inns_and_shops():
     shop_corvin().save(OUT / "paper_shop_corvin.png")
 
 
+# ---------------------------------------------------------------- the title scene and the last portraits
+
+def _sitter(c, x, y, kind, col, s=1.0, face=1):
+    """One of the five travellers sitting by the fire, as a dark cut silhouette lit at the edge
+    turned to the fire (`face`: +1 the fire is to the right)."""
+    rim = shade(col, 1.6)
+    if kind == "nisk":   # small, round ears, a tail
+        c.ellipse(x, y - 16 * s, 12 * s, 16 * s, col, n=16)
+        c.ellipse(x, y - 38 * s, 9 * s, 9 * s, col, n=14)
+        for ex in (-7, 7):
+            c.ellipse(x + ex * s, y - 47 * s, 5 * s, 5 * s, col, n=10)
+        c.line((x - 10 * s * face, y - 4 * s), (x - 26 * s * face, y - 14 * s), 2.5 * s, col)
+    elif kind == "thuug":   # broad, a shell on the back
+        c.ellipse(x - 6 * s * face, y - 26 * s, 24 * s, 26 * s, shade(col, 0.8), n=20)
+        c.cut([(x - 18 * s, y), (x - 14 * s, y - 34 * s), (x + 14 * s, y - 34 * s), (x + 20 * s, y)], col)
+        c.ellipse(x + 2 * s * face, y - 44 * s, 12 * s, 11 * s, col, n=14)
+    elif kind == "aeldroe":   # tall and thin, long hair, a pointed ear
+        c.cut([(x - 12 * s, y), (x - 8 * s, y - 52 * s), (x + 8 * s, y - 52 * s), (x + 12 * s, y)], col)
+        c.ellipse(x, y - 62 * s, 9 * s, 12 * s, col, n=14)
+        c.cut([(x - 9 * s * face, y - 66 * s), (x - 10 * s * face, y - 34 * s), (x - 3 * s * face, y - 52 * s)], col)
+        c.cut([(x + 6 * s * face, y - 64 * s), (x + 16 * s * face, y - 74 * s), (x + 8 * s * face, y - 58 * s)], col)
+    else:   # a human: the warrior with a sword across the knees, or the ranger with her bow
+        c.cut([(x - 16 * s, y), (x - 12 * s, y - 40 * s), (x + 12 * s, y - 40 * s), (x + 16 * s, y)], col)
+        c.ellipse(x, y - 50 * s, 10 * s, 11 * s, col, n=14)
+        if kind == "warrior":
+            c.line((x - 26 * s, y - 10 * s), (x + 28 * s, y - 16 * s), 3 * s, (150, 150, 160))
+        else:
+            c.ellipse(x - 14 * s * face, y - 30 * s, 6 * s, 30 * s, (0, 0, 0, 0), n=16, a0=-np.pi / 2, a1=np.pi / 2, shadow=False)
+            c.line((x - 14 * s * face, y - 60 * s), (x - 14 * s * face, y), 1.5 * s, (120, 90, 60))
+    c.line((x + 10 * s * face, y - 2 * s), (x + 10 * s * face, y - 36 * s), 2 * s, rim, shadow=False)   # firelight on the near edge
+
+
+def title_scene():
+    """The title: a paper theatre at night. Stars and a moon cut from foil, hills laid one before
+    the other, the roadside shrine on the left with a green glow seeping from under it, and on
+    the right the five travellers sitting round their fire. The middle is left dark and open
+    for the menu."""
+    w, h = 640, 480
+    c = Card(w, h, 4700, bg=(18, 22, 40))
+    rng = c.rng
+    for k, col in enumerate([(24, 30, 56), (30, 38, 68), (38, 48, 80)]):   # the sky, in bands
+        y = 130 + k * 50
+        pts = [(-4, h)] + [(x, y + 14 * np.sin(x / 70 + k)) for x in range(-4, w + 20, 20)] + [(w + 4, h)]
+        c.cut(pts, col, shadow=False, jitter=1.0)
+    for k in range(60):
+        x, y = rng.uniform(0, w), rng.uniform(0, 230)
+        r = rng.uniform(1.2, 2.6)
+        c.cut([(x - r, y), (x, y - r * 1.6), (x + r, y), (x, y + r * 1.6)], (236, 226, 180), shadow=False, jitter=0.1)
+    c.ellipse(520, 70, 26, 26, (238, 230, 196), n=28, off=(2, 3), dark=0.4)
+    c.ellipse(530, 64, 22, 22, (18, 22, 40), n=28, shadow=False)   # a thin moon
+    for k, (base, amp, col) in enumerate(((250, 40, (34, 40, 58)), (280, 30, (28, 34, 46)), (318, 22, (24, 28, 34)))):
+        pts = [(-4, h)]
+        for x in range(-4, w + 40, 32):
+            pts.append((x, base - amp * (0.5 + 0.5 * np.sin(x / (90 + k * 30) + k * 2)) + rng.uniform(-4, 4)))
+        pts.append((w + 4, h))
+        c.cut(pts, col, off=(2, 4), dark=0.5, jitter=1.2)
+    # The roadside shrine, an old stone hut with a pointed roof, on the left.
+    stone = (78, 84, 90)
+    c.cut([(40, 330), (52, 250), (150, 250), (162, 330)], stone, off=(3, 4), dark=0.55)
+    c.cut([(30, 256), (101, 196), (172, 256)], shade(stone, 0.8), off=(3, 4), dark=0.55)
+    c.arch(82, 270, 120, 330, (14, 18, 18))
+    for r in range(3):
+        c.line((52, 270 + r * 20), (78, 270 + r * 20), 2, shade(stone, 0.75), shadow=False)
+        c.line((124, 270 + r * 20), (150, 270 + r * 20), 2, shade(stone, 0.75), shadow=False)
+    c.cut([(96, 214), (106, 214), (106, 236), (96, 236)], (120, 200, 160), shadow=False)   # a carved sign, faintly lit
+    c.rect(-4, 330, w + 4, h + 4, (22, 24, 26), off=(0, -2), dark=0.4)   # the near ground
+    for k in range(40):
+        x = rng.uniform(0, w)
+        c.cut([(x - 6, 334), (x - 2, 318 - rng.uniform(0, 10)), (x, 332), (x + 3, 316 - rng.uniform(0, 10)), (x + 6, 334)], (30, 36, 30), shadow=False)
+    # The road, a pale strip winding off between them.
+    c.cut([(170, h + 4), (260, 372), (330, 336), (352, 336), (300, 374), (300, h + 4)], (64, 58, 50), shadow=False, jitter=1.5)
+    # The camp on the right: the fire, and the five round it.
+    fx = 530
+    body = (58, 40, 34)
+    for kind, x, y, face, sc in (("ranger", 420, 356, 1, 1.35), ("warrior", 462, 362, 1, 1.5), ("thuug", 494, 352, 1, 1.4),
+                                 ("nisk", 572, 360, -1, 1.4), ("aeldroe", 610, 360, -1, 1.35)):
+        _sitter(c, x, y, kind, body, sc, face)
+    c.line((fx - 22, 360), (fx + 22, 348), 7, (70, 50, 34))
+    c.line((fx + 22, 360), (fx - 22, 348), 7, (82, 58, 38))
+    c.cut([(fx - 18, 354), (fx - 8, 306), (fx, 326), (fx + 8, 296), (fx + 18, 354)], (244, 150, 64), shadow=False)
+    c.cut([(fx - 9, 354), (fx, 320), (fx + 9, 354)], (252, 222, 140), shadow=False)
+    img = c.finish(0.05)
+    a = np.array(img, float)
+    yy, xx = np.mgrid[0:h, 0:w]
+    fire = np.exp(-(((xx - fx) / 140) ** 2 + ((yy - 330) / 80) ** 2))
+    shrine = np.exp(-(((xx - 101) / 70) ** 2 + ((yy - 336) / 26) ** 2))   # the green under the shrine
+    a[..., :3] += fire[..., None] * np.array([90, 46, 10]) + shrine[..., None] * np.array([20, 90, 60])
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA").convert("RGB")
+
+
+def face_man():
+    """The dark-haired swordsman of the old painting, as paper: lean face lit gold from one side,
+    hair swept back, black plate at the shoulders, a red cloak behind."""
+    w = 128
+    c = Card(w, w, 4710, bg=(30, 22, 20))
+    c.cut([(0, 128), (6, 70), (40, 50), (88, 50), (122, 70), (128, 128)], (110, 34, 28), off=(2, 3))   # the cloak
+    for k, x in enumerate((14, 40, 66, 92)):   # the shoulder plates
+        c.cut([(x - 4, 128), (x, 98 - (k % 2) * 4), (x + 30, 96), (x + 34, 128)], shade((44, 46, 54), 1 + k * 0.06), off=(2, 3), dark=0.5)
+    c.rect(54, 72, 74, 100, (150, 100, 60))
+    c.cut([(42, 40), (64, 18), (86, 40), (82, 72), (64, 88), (46, 72)], (196, 140, 80), off=(2, 3), dark=0.5)   # the face
+    c.cut([(64, 18), (86, 40), (82, 72), (64, 88)], (120, 74, 44), shadow=False)   # the shadowed half
+    c.cut([(38, 44), (50, 14), (70, 8), (90, 20), (92, 52), (84, 34), (64, 22), (46, 34), (42, 60)], (24, 20, 22), off=(1.5, 2.5), dark=0.5)
+    c.rect(50, 46, 60, 49, (40, 26, 18), shadow=False)
+    c.rect(68, 46, 78, 49, (30, 20, 14), shadow=False)
+    c.cut([(62, 50), (66, 50), (64, 64), (58, 64)], (150, 100, 60), shadow=False)
+    c.rect(56, 72, 70, 74, (90, 50, 36), shadow=False)
+    return c.finish(0.06).convert("RGB")
+
+
+def face_elder():
+    """The old bald mage of the old painting, as paper: a hooked nose and a long face, a black
+    robe, a staff with a golden head, on cold grey-blue."""
+    w = 128
+    c = Card(w, w, 4711, bg=(118, 132, 146))
+    for k in range(14):
+        x, y = c.rng.uniform(0, 128), c.rng.uniform(0, 128)
+        c.ellipse(x, y, 10, 7, (106, 120, 136), n=8, shadow=False)
+    c.line((26, 128), (34, 30), 6, (150, 110, 60))   # the staff
+    c.cut([(24, 36), (28, 10), (34, 26), (40, 8), (44, 36), (34, 44)], (214, 168, 70), off=(1.5, 2.5))
+    c.cut([(30, 128), (40, 70), (70, 56), (110, 70), (128, 128)], (30, 30, 38), off=(2, 3), dark=0.5)   # the robe
+    c.ellipse(36, 74, 9, 8, (206, 182, 160), n=12)   # the hand on the staff
+    c.cut([(64, 64), (60, 30), (74, 12), (94, 16), (102, 40), (96, 70), (80, 80)], (210, 186, 164), off=(2, 3), dark=0.5)
+    c.cut([(94, 16), (102, 40), (96, 70), (84, 50)], (168, 146, 128), shadow=False)
+    c.cut([(66, 40), (56, 52), (66, 54)], (190, 166, 146), off=(1, 1.5))   # the hooked nose
+    c.rect(70, 34, 78, 37, (50, 40, 36), shadow=False)
+    c.cut([(68, 62), (80, 60), (78, 64)], (110, 80, 70), shadow=False)
+    return c.finish(0.06).convert("RGB")
+
+
+def face_renegade():
+    """A renegade: a deep red hood, a scarred and stubbled face half in its shadow, a blade."""
+    w = 128
+    c = Card(w, w, 4712, bg=(40, 24, 22))
+    c.line((96, 128), (118, 40), 5, (176, 180, 190))
+    c.rect(88, 100, 112, 106, (90, 70, 50))
+    c.cut([(6, 128), (20, 60), (64, 16), (108, 60), (122, 128)], (110, 30, 30), off=(2, 3), dark=0.5)
+    c.cut([(40, 70), (64, 40), (88, 70), (82, 98), (64, 108), (46, 98)], (30, 18, 18), shadow=False)
+    c.cut([(46, 76), (64, 56), (82, 76), (78, 98), (64, 106), (50, 98)], (176, 130, 100), off=(1, 1.5))
+    c.cut([(46, 76), (64, 56), (82, 76), (82, 82), (46, 82)], (70, 40, 34), shadow=False)   # the hood's shadow
+    for x in (56, 72):
+        c.ellipse(x, 80, 3, 2, (230, 200, 120), n=8, shadow=False)
+    c.line((70, 86), (78, 100), 2, (120, 60, 50), shadow=False)   # the scar
+    c.rect(58, 96, 70, 98, (80, 40, 34), shadow=False)
+    return c.finish(0.06).convert("RGB")
+
+
+def title_and_faces():
+    title_scene().save(OUT / "paper_title.png")
+    face_man().save(OUT / "paper_face_0.png")
+    face_elder().save(OUT / "paper_face_1.png")
+    face_renegade().save(OUT / "paper_face_renegade.png")
+
+
 if __name__ == "__main__":
     import sys
-    parts = sys.argv[1:] or ["lehan", "screens", "oggal", "aubermont", "world", "dungeons", "dungeon_props", "inns_and_shops"]
+    parts = sys.argv[1:] or ["lehan", "screens", "oggal", "aubermont", "world", "dungeons", "dungeon_props", "inns_and_shops", "title_and_faces"]
     for part in parts:
         globals()[part]()
     print("wrote paper textures to", OUT)

@@ -73,10 +73,8 @@ func _draw() -> void:
 		_race_pic.highlight = highlight
 		return
 	if index <= 1:
-		var t := Ui.tex("The_Man" if index == 0 else "The_Enemy")
-		# Crop the 140x113 paintings to a square around the face.
-		var src := Rect2(22, 0, 100, 100) if index == 0 else Rect2(52, 2, 92, 92)
-		draw_texture_rect_region(t, r, src)
+		# The two faces of the old paintings, recut in paper (the swordsman, the old mage).
+		draw_texture_rect(Ui.tex("paper_face_%d" % index), r, false)
 	else:
 		_draw_face()
 	var edge := Color("#ff6040") if highlight else Color("#8a6a3a")

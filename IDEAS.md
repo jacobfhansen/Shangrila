@@ -1546,7 +1546,7 @@ door (built); 4. the temple, the test and Insight (built).
 - Is Orrun or Ubba recruitable after the shrine (CHARACTERS.md has them as Tier 2 followers)?
 - Where does the next remnant point? (Proposed: north, see "The story onward".)
 
-### Papercut everywhere (agreed; the towns, the world map, the screens and the dungeons built)
+### Papercut everywhere (agreed; built)
 
 Jacob likes the papercut look of the cutscenes and the monsters, and wants it everywhere.
 Agreed:
@@ -1641,8 +1641,12 @@ Agreed:
     the smith bald and red-bearded at his forge with his hammer on his shoulder (instead of the old
     painted stranger), Hett under the stall's reed awning with fish hung up and rope coiled, Corvin
     grey-bearded before his racks of city steel.
-- **Left:** the old painted pictures on the title screen, two of the party portraits and the
-  encounter window's fallback (`The_Man`, `The_Enemy`).
+  - *The title and the last portraits*: the title screen is a paper theatre at night (stars
+    and a thin moon, hills laid one before the other, the roadside shrine with green light
+    seeping from under it, the five travellers round their fire, the road winding off), in place
+    of the stone and the two old paintings. Those two faces (the dark-haired swordsman and the
+    old bald mage, portraits 0 and 1) and the Renegade in the encounter window are recut in paper.
+- **Left on purpose:** the about screen's original 1997 painting of the sword.
 
 ### The world map from town (built)
 

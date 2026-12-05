@@ -1334,7 +1334,7 @@ func load_game(slot: Variant = 1) -> String:
 	town_known = data.get("town_known", {})
 	LehanQuests.sync_items()   # quest items for games saved before they were items
 	var screen: String = data.get("screen", "inn")
-	return {"city": "town", "create": "inn", "market": "streets"}.get(screen, screen)   # screens that were retired
+	return {"city": "streets", "town": "streets", "create": "inn", "market": "streets"}.get(screen, screen)   # screens that were retired
 
 
 # ---------------------------------------------------------------- world map / travel

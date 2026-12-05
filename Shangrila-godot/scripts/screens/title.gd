@@ -3,14 +3,10 @@ extends Control
 
 
 func _ready() -> void:
-	Ui.stone_background(self, 0.4)
+	# A paper theatre at night: the roadside shrine with something stirring under it, and the five
+	# travellers round their fire (tools/paper_textures.py, title_scene).
+	Ui.image(self, "paper_title", Rect2(0, 0, 640, 480))
 	Ui.title(self, "SHANGRILA", Vector2(0, 40), 46, 640, HORIZONTAL_ALIGNMENT_CENTER)
-	Ui.chain(self, Vector2(120, 108), 400)
-	# The two painted portraits flank the menu.
-	for i in 2:
-		var x := 40 if i == 0 else 460
-		Ui.frame(self, Rect2(x - 4, 156, 148, 121), Color(0, 0, 0, 0.6), Color("#a07a40"), 2)
-		Ui.image(self, "The_Man" if i == 0 else "The_Enemy", Rect2(x, 160, 140, 113))
 	Ui.btn(self, "New", Rect2(260, 172, 120, 34), _on_new)
 	var res := Ui.btn(self, "Load", Rect2(260, 224, 120, 34), _on_resume, "Load a saved game")
 	res.disabled = not Game.has_save()

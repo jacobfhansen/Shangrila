@@ -162,7 +162,7 @@ static func start(key: String, host: String) -> void:
 				Game.facing = at[1]
 			Game.main.goto("dungeon")
 		_:
-			Game.main.goto("town")
+			Game.main.goto("streets")
 
 
 ## The mines levels before `lv` played: their quest values, their gear and silver, and the company

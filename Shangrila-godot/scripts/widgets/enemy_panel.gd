@@ -253,7 +253,7 @@ static func draw_monster(ci: CanvasItem, def: Dictionary, r: Rect2, dead: bool) 
 				_:
 					ci.draw_line(o + Vector2(14, 4) * k, o + Vector2(22, -14) * k, Color(0.6, 0.55, 0.5), 2.5 * k)
 		"enemy":
-			ci.draw_texture_rect_region(Ui.tex("The_Enemy"), r, Rect2(52, 2, 92, 92),
+			ci.draw_texture_rect(Ui.tex("paper_face_renegade"), r, false,
 				Color(0.4, 0.4, 0.4) if dead else Color.WHITE)
 		"brigand":
 			# A hooded figure with a shadowed face and a knife.

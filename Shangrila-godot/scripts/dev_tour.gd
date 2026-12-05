@@ -271,12 +271,15 @@ func _mechanics() -> void:
 ## The walkable market square: walk up to the crier by the well and hear the notice.
 func _market_walk(shots: bool) -> void:
 	var m: Node = Game.main
-	m.current._on_place("market")
+	m.goto("streets", {"at": "market", "into": true})
 	await get_tree().create_timer(0.8).timeout
 	var mk: Node = m.current
 	if shots:
 		await _shot("24a_market")
-	for i in 3:
+	# Up the square until the crier stands just ahead (where the walk starts depends on the story).
+	for i in 6:
+		if mk.area.thing_at(mk.area.ahead()).get("kind", "") == "person":
+			break
 		mk._walk(0)
 		await get_tree().create_timer(0.3).timeout
 	if shots:
@@ -387,8 +390,6 @@ func _run() -> void:
 	print("after cheese health ", c0.health, " log: ", vw.log_label.text)
 	src.free()
 	Game.location = "lehan"
-	m.goto("town")
-	await _shot("06_town")
 	m.goto("world")
 	await _shot("06b_world")
 	var hp0: Array = Game.party.map(func(c): return c.health)
@@ -542,12 +543,7 @@ func _new_game_route() -> void:
 	await _shot("22_road_after")
 	print("story after road: ", Game.story, " at ", Game.location)
 	await _lehan_arrival()
-	m.goto("town")
-	await _shot("23_town")
 	await _market_walk(true)
-	m.goto("town")
-	await get_tree().create_timer(0.3).timeout
-	await _shot("25_town_smith")
 	print("known after market: ", Game.known, " town: ", Game.town_known)
 	# Checkpoints (title screen "Start at..." / --start=): each lands where it should.
 	for cp in Checkpoints.keys():
@@ -1010,8 +1006,6 @@ func _lehan_arrival() -> void:
 	print("before the job: party ", Game.party.map(func(c): return c.name))
 	# Hear the crier in the market (after a Lehan quest, here just marked done), then try again.
 	LehanQuests.state()["lisbet"] = "done"
-	m.goto("town")
-	await get_tree().process_frame
 	await _market_walk(false)
 	m.goto("inn")
 	await get_tree().process_frame
