@@ -72,6 +72,17 @@ func _battle_part() -> void:
 		battle.done.connect(func(_r, _u): battle.queue_free())
 		battle.start(fd[2])
 		await _shot(fd[1] + "_0")
+		if fd[0] == "road":
+			# The speed slip: two clicks switch it and back (leaving the player's choice as it was).
+			var was := BattleStage.fast_speed
+			var tap := InputEventMouseButton.new()
+			tap.button_index = MOUSE_BUTTON_LEFT
+			tap.pressed = true
+			tap.position = battle.stage._speed_rect().get_center()
+			battle.stage._gui_input(tap)
+			var now := BattleStage.fast_speed
+			battle.stage._gui_input(tap)
+			print("speed slip: ", was, " -> ", now, " -> ", BattleStage.fast_speed)
 		var rounds := 0
 		var shot := 0
 		while is_instance_valid(battle) and battle.is_inside_tree() and rounds < 40:

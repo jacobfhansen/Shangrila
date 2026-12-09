@@ -105,7 +105,9 @@ small paper stage (`BattleStage`): the party on the left and the foes on the rig
 cut-out on a paper ring (blue for the party, gold for the host, red for the foes), with bars
 over their heads and an icon of what each companion means to do. Each action is acted out:
 the fighter steps in and strikes (or looses an arrow or a spell), the damage floats up, and
-the fallen tip over (hover a fighter for the details). The rules report each action as data
+the fallen tip over (hover a fighter for the details). The *Speed* slip in the stage's corner
+switches between ×1 (slow enough to follow every blow, the default) and ×2; the choice is kept
+in `user://settings.cfg`. The rules report each action as data
 for this (`Combat.events`), next to the log lines. The tunnels' wandering monsters use the
 same window, on a rock floor. Everyone fights on their
 own, by their tactics and traits (a Cowardly character hides, a Cautious one may parry). Before

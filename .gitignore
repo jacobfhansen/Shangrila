@@ -11,3 +11,9 @@ Shangrila-godot/.tour/tour.log
 
 # Exported builds (Godot export, e.g. the Windows .exe)
 build/
+
+# Python's bytecode cache (from running tools/paper_textures.py)
+__pycache__/
+
+# Reference screenshots kept locally only
+Udklip.PNG

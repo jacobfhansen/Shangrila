@@ -18,7 +18,13 @@ signal clicked             # anywhere, when not choosing a target (hurry the rou
 const PARTY_RING := Color("#3a78c8")
 const FOE_RING := Color("#c04428")
 const HOST_RING := Color("#e0b040")
-const STEP := 0.62   # seconds one action takes to play
+const STEP := 0.62   # seconds one action takes to play (before slowing, see _slow)
+const SETTINGS := "user://settings.cfg"
+
+## The fight speed the player picked with the slip on the stage: ×1 (slow enough to follow who
+## does what) or ×2. Kept between games in SETTINGS.
+static var fast_speed := false
+static var _speed_loaded := false
 
 ## How a fighter stands on the stage, mirrored from MonsterArt.STANCE but less extreme: a rat is
 ## small, but must still be seen.
@@ -294,15 +300,49 @@ func play(events: Array) -> void:
 					if w != "":
 						_float(by, w, Color("#f0e2bc"), 11)
 		sync()   # whoever fell to it goes down at once
-	await _wait(STEP * 0.55)
+	await _wait(STEP * 0.9)   # a moment to see what it did before the next one moves
 	sync()
 	if by:
 		by.acting = false
 
 
+## How much slower than cut everything is acted out: ×1 twice as slow as ×2.
+static func _slow() -> float:
+	_load_speed()
+	return 1.7 if fast_speed else 3.4
+
+
+static func _load_speed() -> void:
+	if _speed_loaded:
+		return
+	_speed_loaded = true
+	var cf := ConfigFile.new()
+	if cf.load(SETTINGS) == OK:
+		fast_speed = cf.get_value("combat", "fast", false)
+
+
+static func set_fast(on: bool) -> void:
+	_load_speed()
+	fast_speed = on
+	var cf := ConfigFile.new()
+	cf.load(SETTINGS)   # keep whatever else is in it
+	cf.set_value("combat", "fast", on)
+	cf.save(SETTINGS)
+
+
+## The speed slip in the stage's top left corner.
+func _speed_rect() -> Rect2:
+	return Rect2(6, 4, 74, 18)
+
+
+func _speed_text() -> String:
+	_load_speed()
+	return "Speed ×2" if fast_speed else "Speed ×1"
+
+
 func _wait(t: float) -> void:
 	if pace * t >= 0.02:
-		await get_tree().create_timer(t * pace).timeout
+		await get_tree().create_timer(t * pace * _slow()).timeout
 	else:
 		await get_tree().process_frame
 
@@ -320,14 +360,14 @@ func _impact(on: Fighter, e: Dictionary) -> void:
 		var w := {"parry": "parried", "ward": "turned aside", "nothing": "no effect"}.get(e.get("why", ""), "miss") as String
 		_float(on, w, Color("#e8e0c8") if e.get("why", "") != "ward" else Color("#b8e8ff"), 12)
 		var dodge := Vector2(-8 if on.side == "p" else 8, 0)
-		var tw := create_tween()
+		var tw := _tw()
 		tw.tween_property(on, "off", dodge, 0.08)
 		tw.tween_property(on, "off", Vector2.ZERO, 0.16)
 		return
 	on.flash = 1.0
 	on.flash_col = Color("#ff4020")
 	var shove := Vector2(-6 if on.side == "p" else 6, 0)
-	var tw := create_tween()
+	var tw := _tw()
 	tw.tween_property(on, "off", shove, 0.05)
 	tw.tween_property(on, "off", -shove * 0.5, 0.06)
 	tw.tween_property(on, "off", Vector2.ZERO, 0.08)
@@ -338,26 +378,31 @@ func _impact(on: Fighter, e: Dictionary) -> void:
 	_float(on, "-%d" % dmg if dmg > 0 else "no effect", col, 16 if dmg > 0 else 12)
 
 
+## A tween for the fighters' movements, at the stage's pace.
+func _tw() -> Tween:
+	var tw := create_tween()
+	tw.set_speed_scale(3.0 if pace < 0.5 else 1.0 / _slow())
+	return tw
+
+
 func _lunge(by: Fighter, on: Fighter) -> void:
 	var to := (on.home - by.home)
 	var reach := to - to.normalized() * 26.0
-	var tw := create_tween()
+	var tw := _tw()
 	tw.tween_property(by, "off", reach * 0.75, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_interval(0.12)
 	tw.tween_property(by, "off", Vector2.ZERO, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	if pace < 0.5:
-		tw.set_speed_scale(3.0)
 	await _wait(0.16)
 
 
 func _hop(f: Fighter) -> void:
-	var tw := create_tween()
+	var tw := _tw()
 	tw.tween_property(f, "off", Vector2(0, -7), 0.09).set_ease(Tween.EASE_OUT)
 	tw.tween_property(f, "off", Vector2.ZERO, 0.12).set_ease(Tween.EASE_IN)
 
 
 func _shoot(by: Fighter, on: Fighter, col: Color, kind: String) -> void:
-	shots.append({"from": _chest(by), "to": _chest(on), "t": 0.0, "len": 0.22, "col": col, "kind": kind})
+	shots.append({"from": _chest(by), "to": _chest(on), "t": 0.0, "len": maxf(0.05, 0.22 * _slow() * pace), "col": col, "kind": kind})
 
 
 func _float(f: Fighter, text: String, col: Color, fsize := 13) -> void:
@@ -393,7 +438,7 @@ func _process(delta: float) -> void:
 		f.flash = maxf(0.0, f.flash - delta * 3.0)
 	for fl in floaters:
 		fl.t += delta
-	floaters = floaters.filter(func(fl): return fl.t < 1.1)
+	floaters = floaters.filter(func(fl): return fl.t < 1.1 * _slow())
 	for s in shots:
 		s.t += delta
 	shots = shots.filter(func(s): return s.t < s.len)
@@ -423,14 +468,16 @@ func _draw() -> void:
 			draw_circle(p, 3.2, s.col)
 	var font := get_theme_default_font()
 	for fl in floaters:
-		var a := clampf(1.6 - fl.t * 1.6, 0.0, 1.0)
-		var p: Vector2 = fl.at - Vector2(0, 26.0 * fl.t)
+		var u: float = fl.t / _slow()
+		var a := clampf(1.6 - u * 1.6, 0.0, 1.0)
+		var p: Vector2 = fl.at - Vector2(0, 26.0 * u)
 		var w := font.get_string_size(fl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fl.size).x
 		draw_string_outline(font, p - Vector2(w / 2, 0), fl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fl.size, 4,
 			Color(0.1, 0.05, 0.02, a))
 		draw_string(font, p - Vector2(w / 2, 0), fl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fl.size, Color(fl.col, a))
 	if combat.round_no > 0:
 		PaperDraw.slip(self, font, "Round %d" % combat.round_no, Vector2(size.x - PaperDraw.slip_w(font, "Round %d" % combat.round_no) - 6, 18), 12)
+	PaperDraw.slip(self, font, _speed_text(), _speed_rect().position + Vector2(4, 14), 12)
 	if _by_party.has(current):
 		# Whose orders are being given: a gold paper arrow bobbing over their head.
 		var f: Fighter = _by_party[current]
@@ -678,6 +725,9 @@ func _gui_input(e: InputEvent) -> void:
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if _hover else Control.CURSOR_ARROW
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		accept_event()
+		if _speed_rect().has_point(e.position):
+			set_fast(not fast_speed)
+			return
 		var f := _at(e.position)
 		if _pickable(f):
 			_hover = null
@@ -691,6 +741,8 @@ func _gui_input(e: InputEvent) -> void:
 
 
 func _get_tooltip(at: Vector2) -> String:
+	if _speed_rect().has_point(at):
+		return "Fight speed: ×1 to follow every blow, ×2 twice as fast (click to switch)"
 	var best := _at(at)
 	if best == null:
 		return ""
