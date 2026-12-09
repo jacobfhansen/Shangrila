@@ -110,8 +110,19 @@ static func frame(parent: Node, r: Rect2, bg := PANEL, edge := EDGE, width := 2)
 	# A card laid on a card (IDEAS.md, "Papercut everywhere"): the edge colour is a sheet cut a
 	# little bigger, the panel itself a sheet on top, both with uneven edges and a soft shadow.
 	var p := Panel.new()
-	p.add_theme_stylebox_override("panel", card(edge))
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if bg.a == 0.0:
+		# Only a border round something drawn underneath it (the prologue's dawn scene, the fight
+		# stage): a card would cover it, so just the edge.
+		var sb := StyleBoxFlat.new()
+		sb.draw_center = false
+		sb.border_color = edge
+		sb.set_border_width_all(width)
+		p.add_theme_stylebox_override("panel", sb)
+		parent.add_child(p)
+		place(p, r)
+		return p
+	p.add_theme_stylebox_override("panel", card(edge))
 	parent.add_child(p)
 	place(p, r)
 	var face := Panel.new()

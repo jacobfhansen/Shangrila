@@ -118,6 +118,17 @@ var returning := {}      # party index -> true: rallied back, fights again from 
 var rallied := {}        # party index -> true: steadied by a friend, +2 Nerve for the fight
 var lured := {}          # party index -> true: followed a marsh light away (comes back after the fight)
 var came_back := {}      # party index -> true: fled and was rallied back (gets experience)
+## What the last act() did, as data for a view that shows the fight instead of telling it
+## (BattleStage). Each event is a Dictionary with `type` and `by` (who acted) and, where there is
+## one, `on` (whom it was aimed at). A party member is {side: "p", i}, a monster {side: "m", g, k}
+## (k: its place in the group's members), a whole group {side: "m", g, k: -1}. Types:
+##   "hit"   on, dmg, kill, ranged, how ("sneak" / "bless" / "")
+##   "miss"  on, ranged, why ("" / "parry" / "ward" / "nothing": the blow did no harm)
+##   "spell" spell (its name), on, dmg or heal, kill, n (how many fell asleep), fail
+##   "turn"  on (the group), n (how many crumbled)
+##   "self"  what: "parry", "hide", "use", "equip", "flee", "rally", "wait", "wake", "fail"
+##   "lure"  on (the one who followed the light away)
+var events: Array = []
 
 
 ## `fixed` sets the monsters instead of rolling them: [{"key": "brigand", "n": 3}, ...].
@@ -581,6 +592,7 @@ func nerve_checks() -> Array:
 ## back one who has fled.
 func _rally(i: int, t: int) -> Array:
 	var c: Dictionary = Game.party[i]
+	_ev("self", {"what": "rally", "on": _pref(t) if t >= 0 and t < Game.party.size() else {}})
 	if t < 0 or t >= Game.party.size() or t == i:
 		return ["%s shouts encouragement to no one in particular." % c.name]
 	var tc: Dictionary = Game.party[t]
@@ -602,17 +614,22 @@ func _rally(i: int, t: int) -> Array:
 
 ## Performs one actor's turn and returns the log lines.
 func act(a: Dictionary, orders: Dictionary) -> Array:
+	events.clear()
 	if outcome() != "":
 		return []
 	if a.side == "m":
+		_by = {"side": "m", "g": a.g, "k": _k(a.g, a.m)}
 		return _monster(a.g, a.m)
 	var c: Dictionary = Game.party[a.i]
 	if not can_act(a.i):
 		return []
+	_by = {"side": "p", "i": a.i}
 	var o: Dictionary = orders[a.i]
 	match o.act:
 		"attack": return _attack(a.i, o.get("target", -1))
-		"parry": return ["%s stands guard." % c.name]
+		"parry":
+			_ev("self", {"what": "parry"})
+			return ["%s stands guard." % c.name]
 		"spells": return _cast(a.i, o)
 		"use": return _use(a.i, o)
 		"equip": return _equip(a.i, o)
@@ -620,7 +637,35 @@ func act(a: Dictionary, orders: Dictionary) -> Array:
 		"flee": return _flee(a.i)
 		"hide": return _hide(a.i)
 		"rally": return _rally(a.i, o.get("target", -1))
+	_ev("self", {"what": "wait"})
 	return ["%s waits." % c.name]
+
+
+var _by := {}   # who is acting, for _ev
+
+
+## Notes an event of the current act() (see `events`).
+func _ev(type: String, d := {}) -> void:
+	d["type"] = type
+	d["by"] = _by
+	events.append(d)
+
+
+## A monster's place among its group's members.
+func _k(gi: int, m: Dictionary) -> int:
+	var ms: Array = groups[gi].members
+	for k in ms.size():
+		if is_same(ms[k], m):
+			return k
+	return -1
+
+
+func _mref(gi: int, m: Dictionary) -> Dictionary:
+	return {"side": "m", "g": gi, "k": _k(gi, m) if not m.is_empty() else -1}
+
+
+func _pref(i: int) -> Dictionary:
+	return {"side": "p", "i": i}
 
 
 func _valid_group(gi: int) -> int:
@@ -658,6 +703,7 @@ func _attack(i: int, gi: int) -> Array:
 		bonus += 3
 	var verb: String = w.verb
 	if not roll(bonus, def.def):
+		_ev("miss", {"on": _mref(gi, m), "ranged": w.ranged, "why": ""})
 		if w.ranged:
 			return ["%s shoots at the %s and misses." % [c.name, def.name]]
 		return ["%s %s at the %s, but misses." % [c.name, verb, def.name]]
@@ -674,13 +720,20 @@ func _attack(i: int, gi: int) -> Array:
 	var line := "%s %s%s and hits the %s for %d." % [c.name, verb, how, def.name, dmg]
 	if w.ranged:
 		line = "%s shoots%s and hits the %s for %d." % [c.name, how, def.name, dmg]
-	return [line + _hurt(gi, m, dmg)]
+	var tail := _hurt(gi, m, dmg)
+	if def.get("invulnerable", false):
+		_ev("miss", {"on": _mref(gi, m), "ranged": w.ranged, "why": "nothing"})
+	else:
+		_ev("hit", {"on": _mref(gi, m), "dmg": dmg, "kill": m.hp == 0, "ranged": w.ranged,
+			"how": "sneak" if sneak else "bless" if guided else ""})
+	return [line + tail]
 
 
 func _cast(i: int, o: Dictionary) -> Array:
 	var c: Dictionary = Game.party[i]
 	var sp := Game.spell_for(c)
 	if sp.is_empty() or c.magic < sp.cost:
+		_ev("self", {"what": "fail"})
 		return ["%s tries to cast, but has no mana left." % c.name]
 	c.magic -= sp.cost
 	match sp.name:
@@ -690,19 +743,25 @@ func _cast(i: int, o: Dictionary) -> Array:
 				return []
 			var m: Dictionary = living(gi)[0]
 			var dmg := Game.my_random(2, 7) + Game.ability(c, "magic") / 2
-			return ["%s hurls a Fire Dart at the %s for %d!%s" % [c.name, groups[gi].def.name, dmg, _hurt(gi, m, dmg)]]
+			var ref := _mref(gi, m)
+			var tail := _hurt(gi, m, dmg)
+			_ev("spell", {"spell": sp.name, "on": ref, "dmg": 0 if groups[gi].def.get("invulnerable", false) else dmg,
+				"kill": m.hp == 0})
+			return ["%s hurls a Fire Dart at the %s for %d!%s" % [c.name, groups[gi].def.name, dmg, tail]]
 		"Slumber":
 			var gi := _valid_group(o.get("target", -1))
 			if gi < 0:
 				return []
 			var def: Dictionary = groups[gi].def
 			if def.get("undead", false):
+				_ev("spell", {"spell": sp.name, "on": _mref(gi, {}), "n": 0, "fail": true})
 				return ["%s casts Slumber, but the %s never sleep." % [c.name, def.plural]]
 			var n := 0
 			for m in living(gi):
 				if roll(Game.ability(c, "magic"), 5 + def.lvl / 2):
 					m.sleep = Game.my_random(2, 3)
 					n += 1
+			_ev("spell", {"spell": sp.name, "on": _mref(gi, {}), "n": n, "fail": n == 0})
 			if n == 0:
 				return ["%s casts Slumber, but the %s shrug it off." % [c.name, def.plural]]
 			return ["%s casts Slumber - %s fall%s asleep." % [c.name, count_name(def, n), "s" if n == 1 else ""]]
@@ -715,6 +774,7 @@ func _cast(i: int, o: Dictionary) -> Array:
 			var heal := Game.my_random(2, 6) + Game.ability(c, "magic") / 2
 			heal = mini(heal, tc.max_hits - tc.hits)
 			tc.hits += heal
+			_ev("spell", {"spell": sp.name, "on": _pref(t), "heal": heal})
 			var line := "%s casts Mend, healing %d." % [c.name, heal] if t == i \
 				else "%s casts Mend on %s, healing %d." % [c.name, tc.name, heal]
 			if was_down and tc.hits > 0:
@@ -729,6 +789,7 @@ func _use(i: int, o: Dictionary) -> Array:
 	if slot == 0 or c.items[slot] != o.get("item", -1):
 		return ["%s fumbles in the backpack and finds nothing." % c.name]
 	Game.take_from(c, slot)
+	_ev("self", {"what": "use"})
 	return [Game.eat(c, o.item)]
 
 
@@ -742,6 +803,7 @@ func _equip(i: int, o: Dictionary) -> Array:
 		return ["%s has no room in the backpack for the %s." % [c.name, Game.item(old).name]]
 	Game.take_from(c, slot)   # one from the stack: a hand holds one
 	Game.set_slot(c, Game.SLOT_RHAND, o.item)
+	_ev("self", {"what": "equip"})
 	if old != 0:
 		Game.pack_add(c, old)
 	return ["%s readies the %s." % [c.name, Game.item(o.item).name]]
@@ -755,20 +817,25 @@ func _turn(i: int, gi: int) -> Array:
 			return ["%s raises the holy symbol, but nothing here is undead." % c.name]
 		gi = u[0]
 	var def: Dictionary = groups[gi].def
+	var before := living(gi).size()
 	if def.get("invulnerable", false):
+		_ev("turn", {"on": _mref(gi, {}), "n": 0})
 		return ["%s raises the holy symbol. The %s looks at it, and comes on." % [c.name, def.name]]
 	var bonus := Game.ability(c, "magic") + (2 if c.cls == Game.CLERIC else 0)
 	if not roll(bonus, 6 + def.lvl / 2):
+		_ev("turn", {"on": _mref(gi, {}), "n": 0})
 		return ["%s calls on the gods, but the %s keep coming." % [c.name, def.plural]]
 	var n := 0
 	for m in living(gi).slice(0, Game.my_random(1, 3)):
 		m.hp = 0
 		n += 1
+	_ev("turn", {"on": _mref(gi, {}), "n": before - living(gi).size()})
 	return ["%s turns the undead! %s crumble%s to dust." % [c.name, count_name(def, n).capitalize(), "s" if n == 1 else ""]]
 
 
 func _flee(i: int) -> Array:
 	var c: Dictionary = Game.party[i]
+	_ev("self", {"what": "flee"})
 	for gi in alive_groups():
 		if groups[gi].def.get("no_chase", false):
 			fled = true
@@ -785,6 +852,7 @@ func _flee(i: int) -> Array:
 func _hide(i: int) -> Array:
 	var c: Dictionary = Game.party[i]
 	var bonus := Game.ability(c, "stealth") + (2 if dark and c.race == Game.AELDROE else 0)
+	_ev("self", {"what": "hide"})
 	if roll(bonus, Game.EASY):
 		hidden[i] = 3
 		return ["%s slips into the shadows." % c.name]
@@ -797,6 +865,8 @@ func _monster(gi: int, m: Dictionary) -> Array:
 	var def: Dictionary = groups[gi].def
 	if m.sleep > 0:
 		m.sleep -= 1
+		if m.sleep == 0:
+			_ev("self", {"what": "wake"})
 		return ["A %s wakes up." % def.name] if m.sleep == 0 else []
 	# The first three in the fight form the front rank and take most of the blows. Someone lying
 	# down in the front rank can still be struck (a third as often), and die of it.
@@ -817,23 +887,29 @@ func _monster(gi: int, m: Dictionary) -> Array:
 		gone[t] = true
 		lured[t] = true
 		waver.erase(t)
+		_ev("lure", {"on": _pref(t)})
 		return ["The %s dances just out of reach... and %s follows it, step by step, out into the reeds!" % [def.name, c.name]]
 	if c.hits <= 0:
 		var hit := Game.my_random(def.dmg[0], def.dmg[1])
 		c.hits -= hit
+		_ev("hit", {"on": _pref(t), "dmg": hit, "kill": dead.has(t) or (lethal and c.hits < -death_limit(c)), "ranged": false, "how": ""})
 		var art0 := "An" if "AEIOU".contains(def.name[0]) else "A"
 		var l0 := "%s %s %s %s, lying on the ground, for %d." % [art0, def.name, def.verb, c.name, hit]
 		return [l0 + _check_dead(t)]
 	var art := "An" if "AEIOU".contains(def.name[0]) else "A"
+	var shoots: bool = def.verb == "shoots"
 	if not roll(def.atk, defence(t)):
+		_ev("miss", {"on": _pref(t), "ranged": shoots, "why": "parry" if parry.has(t) else ""})
 		if parry.has(t):
 			return ["%s %s %s at %s, who parries." % [art, def.name, def.verb, c.name]]
 		return ["%s %s %s at %s, but misses." % [art, def.name, def.verb, c.name]]
 	if warded.has(t):
 		warded.erase(t)
+		_ev("miss", {"on": _pref(t), "ranged": shoots, "why": "ward"})
 		return ["%s %s %s %s, but the blow turns aside as if caught by an unseen hand." % [art, def.name, def.verb, c.name]]
 	var dmg := Game.my_random(def.dmg[0], def.dmg[1])
 	c.hits = c.hits - dmg if lethal else maxi(0, c.hits - dmg)
+	_ev("hit", {"on": _pref(t), "dmg": dmg, "kill": c.hits <= 0, "ranged": shoots, "how": ""})
 	var line := "%s %s %s %s for %d." % [art, def.name, def.verb, c.name, dmg]
 	if c.hits <= 0:
 		fell[t] = true

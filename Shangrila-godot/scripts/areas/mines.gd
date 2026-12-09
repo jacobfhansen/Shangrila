@@ -372,11 +372,13 @@ func build(root: Node3D, cam: Camera3D) -> void:
 
 
 func _exit(root: Node3D, cell: Vector2i) -> void:
-	# Daylight at the mouth of the mines.
+	# Daylight at the mouth of the mines: the timbered opening and the world outside, in cut
+	# paper (tools/paper_textures.py, mine_mouth). Unlit, so it stays bright against the dark.
 	var h := DungeonView.CELL / 2.0
 	var c := Vector3(cell.x * DungeonView.CELL, 0, cell.y * DungeonView.CELL)
 	var sky := StandardMaterial3D.new()
-	sky.albedo_texture = Ui.tex("SKY")
+	sky.albedo_texture = Ui.tex("paper_mine_mouth")
+	sky.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	sky.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	sky.disable_fog = true
 	var st := _st()

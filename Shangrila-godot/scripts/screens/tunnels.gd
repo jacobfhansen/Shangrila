@@ -174,6 +174,7 @@ func _fight(c: Combat) -> void:
 		b.disabled = true
 	var battle := BattleWindow.new()
 	battle.title = "They are on you!"
+	battle.ground = "tunnel"
 	var host := LehanQuests.host_char() if Game.story.get("host", "") != "" else {}
 	for i in Game.party.size():
 		if not host.is_empty() and Game.party[i] == host:

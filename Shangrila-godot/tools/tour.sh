@@ -6,6 +6,7 @@
 #   tools/tour.sh lehan      Lehan as a paper theatre (and the world map from town)
 #   tools/tour.sh oggal      Oggal as a paper theatre
 #   tools/tour.sh aubermont  Aubermont in cut paper, its four districts
+#   tools/tour.sh battle     the fight window's paper stage, on the road and in the tunnels
 # Vsync is off, so the game draws as fast as it can (a hidden window is no longer throttled to
 # about one frame a second), and time runs 5x faster, so the tour's waits, walks and typing
 # go by quicker. The tour writes its own save files (tour_save_*.json), never the player's.

@@ -3,6 +3,7 @@ extends Control
 ## A fight away from the mines, shown in a window (used on the road). Everyone acts on their
 ## own, by their tactics and traits. Before each round the spirit may help its host: guide
 ## their blow (Combat.blessed) or turn aside the next blow aimed at them (Combat.warded).
+## The fight itself is played out on a paper stage (BattleStage), with the log underneath.
 ## Emits `done(result, used)` with result "won" / "lost" and used = {"bless": n, "ward": n}.
 
 signal done(result: String, used: Dictionary)
@@ -13,10 +14,8 @@ var host_index := 0
 var used := {"bless": 0, "ward": 0}
 var box: DialogueBox      # optional: the combat log also goes into its history
 
-var enemy_panel: EnemyPanel
-var ports: Array = []
-var bars: Array = []
-var order_labels: Array = []
+var stage: BattleStage
+var ground := "road"     # what the stage is cut from: "road" or "tunnel"
 var log_view: LogView
 var log_lines: Array = []
 var spirit_btns: Array = []
@@ -43,32 +42,16 @@ func _build() -> void:
 	Ui.frame(self, Rect2(0, 0, w, size.y), Color(0.07, 0.05, 0.03, 0.97), Color("#a07a40"), 2)
 	Ui.label(self, title, Vector2(12, 6), 17, Ui.GOLD)
 
-	enemy_panel = EnemyPanel.new()
-	enemy_panel.combat = combat
-	add_child(enemy_panel)
-	Ui.place(enemy_panel, Rect2(8, 32, 290, 236))
+	var log_y := size.y - 96
+	stage = BattleStage.new()
+	stage.ground = ground
+	add_child(stage)
+	Ui.place(stage, Rect2(8, 30, w - 16, log_y - 34))
+	stage.setup(combat, host_index)
 
-	var px := 306.0
-	for i in Game.party.size():
-		var c: Dictionary = Game.party[i]
-		var y := 32.0 + i * 47
-		var p := Portrait.new()
-		add_child(p)
-		Ui.place(p, Rect2(px, y, 40, 40))
-		p.index = c.icon
-		ports.append(p)
-		var nm: String = c.name + ("  (host)" if i == host_index else "")
-		Ui.label(self, nm, Vector2(px + 46, y - 2), 12, Ui.GOLD if i == host_index else Ui.TEXT, 150)
-		var b := StatusBars.new()
-		add_child(b)
-		Ui.place(b, Rect2(px + 46, y + 14, 54, 26))
-		bars.append(b)
-		var ol := Ui.label(self, "", Vector2(px + 106, y + 14), 11, Ui.DIM, w - px - 112)
-		order_labels.append(ol)
-
-	Ui.frame(self, Rect2(8, 274, w - 16, 54), Color(0, 0, 0, 0.35), Color("#5a4428"), 1)
+	Ui.frame(self, Rect2(8, log_y, w - 16, 56), Color(0, 0, 0, 0.35), Color("#5a4428"), 1)
 	log_view = LogView.new()
-	Ui.place(log_view, Rect2(14, 276, w - 24, 50))   # sized before _ready builds it
+	Ui.place(log_view, Rect2(14, log_y + 2, w - 24, 52))   # sized before _ready builds it
 	add_child(log_view)
 	log_view.tooltip_text = "Mouse wheel: scroll back through the fight"
 
@@ -104,18 +87,8 @@ func _own_order(i: int) -> Dictionary:
 
 
 func _refresh(orders := {}) -> void:
-	for i in Game.party.size():
-		var c: Dictionary = Game.party[i]
-		bars[i].who = c
-		ports[i].modulate = Color(0.45, 0.3, 0.3) if c.hits <= 0 else Color.WHITE
-		var t := ""
-		if c.hits <= 0:
-			t = "Down"
-		elif orders.has(i):
-			t = Combat.order_text(orders[i], combat).replace("\n", ": ")
-		if combat.hidden.has(i):
-			t = "Hidden" + ((", " + t) if t != "" else "")
-		order_labels[i].text = t
+	stage.show_orders(orders)
+	stage.sync()
 
 
 func _on_spirit(kind: String) -> void:
@@ -163,17 +136,9 @@ func _run() -> void:
 			var lines := combat.act(a, orders)
 			if lines.is_empty():
 				continue
-			if a.side == "p":
-				ports[a.i].highlight = true
-				var o: Dictionary = orders[a.i]
-				if o.has("target") and not o.has("ally"):
-					enemy_panel.hit(o.target)
 			for l in lines:
 				_say(l)
-			_refresh(orders)
-			await get_tree().create_timer(0.7).timeout
-			if a.side == "p":
-				ports[a.i].highlight = false
+			await stage.play(combat.events.duplicate())
 		if not is_inside_tree():
 			return
 		for l in combat.end_round():

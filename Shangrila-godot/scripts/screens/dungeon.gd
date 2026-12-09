@@ -39,7 +39,7 @@ var order_labels: Array = []
 
 # combat
 var combat: Combat = null
-var enemy_panel: EnemyPanel
+var stage: BattleStage   # the fight, played out on a paper stage over the view and the party
 var act_buttons := {}
 var status_label: Label
 var defaults_btn: Button
@@ -94,11 +94,6 @@ func _ready() -> void:
 	automap.visible = false
 	add_child(automap)
 	Ui.place(automap, Rect2(20, 20, 260, 260))
-	enemy_panel = EnemyPanel.new()
-	enemy_panel.visible = false
-	enemy_panel.picked.connect(_on_group_picked)
-	add_child(enemy_panel)
-	Ui.place(enemy_panel, Rect2(20, 20, 260, 260))
 
 	# Party (DungeonWin 27-32, 50-55).
 	for i in Game.party.size():
@@ -124,6 +119,17 @@ func _ready() -> void:
 		ol.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		order_labels.append(ol)
 
+	# In a fight the stage covers the view and the party: everyone stands on it, the monsters
+	# are clicked there to target them, and the companions to heal or rally them.
+	stage = BattleStage.new()
+	stage.visible = false
+	stage.ground = {"shrine": "temple", "drains": "drains"}.get(Game.site, "tunnel")
+	stage.picked_group.connect(_on_group_picked)
+	stage.picked_ally.connect(_on_ally_picked)
+	stage.clicked.connect(_hurry)
+	add_child(stage)
+	Ui.place(stage, Rect2(10, 10, 620, 274))
+
 	# Encounters / messages (DungeonWin 9).
 	Ui.frame(self, Rect2(10, 292, 266, 128))
 	log_view = LogView.new()
@@ -131,7 +137,7 @@ func _ready() -> void:
 	Ui.place(log_view, Rect2(16, 296, 256, 120))   # sized before _ready builds it
 	add_child(log_view)
 	log_view.tooltip_text = "Mouse wheel: scroll back  ·  Click: hurry the round along"
-	log_view.clicked.connect(func(): fast = true)
+	log_view.clicked.connect(_hurry)
 
 	compass = Compass.new()
 	compass.area = area
@@ -251,6 +257,9 @@ func _refresh_party() -> void:
 			if combat.hidden.has(i):
 				t = ("Hidden\n" + t).strip_edges()
 		order_labels[i].text = t
+	if combat and stage.visible:
+		stage.show_orders(orders)
+		stage.sync()
 
 
 # ---------------------------------------------------------------- exploring
@@ -744,8 +753,9 @@ func start_combat(c: Combat) -> void:
 		b.disabled = true
 	map_btn.disabled = true
 	auto_btn.disabled = false
-	enemy_panel.combat = c
-	enemy_panel.visible = true
+	stage.setup(c, c.host_index() if Game.story.get("host", "") != "" else -1)
+	stage.pace = 1.0
+	stage.visible = true
 	status_label.add_theme_color_override("font_color", Ui.TEXT)
 	say(("You face %s." if combat_tag != "" else "They are on you! You face %s.") % c.describe())
 	var host := LehanQuests.host_char() if Game.story.get("host", "") != "" else {}
@@ -780,7 +790,8 @@ func _next_character(after: int) -> void:
 func _show_command() -> void:
 	phase = "command"
 	pending = ""
-	enemy_panel.targeting = false
+	stage.targeting = ""
+	stage.current = cur
 	for i in ports.size():
 		ports[i].highlight = i == cur
 	var av := combat.available(cur)
@@ -832,7 +843,7 @@ func _on_action(act: String) -> void:
 					orders[cur] = {"act": act, "target": choices[0]}
 					_commit()
 					return
-				enemy_panel.filter = combat.is_undead if act == "turn" else Callable()
+				stage.filter = combat.is_undead if act == "turn" else Callable()
 			_ask_target(act, kind)
 		_:
 			orders[cur] = {"act": act}
@@ -844,20 +855,41 @@ func _ask_target(act: String, kind: String) -> void:
 	pending = act
 	_lock_buttons()
 	if kind == "enemy":
-		enemy_panel.targeting = true
+		stage.targeting = "enemy"
 		status_label.text = "%s: click the monsters to %s. (Esc to go back)" % [Game.party[cur].name, "attack" if act == "attack" else "target"]
-	elif act == "rally":
-		status_label.text = "%s: click the portrait of the one to rally. (Esc to go back)" % Game.party[cur].name
+		return
+	stage.targeting = "ally"
+	if act == "rally":
+		var may := combat.rally_targets(cur)
+		stage.filter = func(i: int) -> bool: return i in may
+		status_label.text = "%s: click the one to rally. (Esc to go back)" % Game.party[cur].name
 	else:
-		status_label.text = "%s: click the portrait of the one to heal. (Esc to go back)" % Game.party[cur].name
+		stage.filter = func(i: int) -> bool: return not combat.dead.has(i) and not combat.gone.has(i)
+		status_label.text = "%s: click the one to heal. (Esc to go back)" % Game.party[cur].name
 
 
 func _on_group_picked(gi: int) -> void:
 	if phase != "target":
 		return
 	orders[cur] = {"act": pending, "target": gi}
-	enemy_panel.targeting = false
+	stage.targeting = ""
 	_commit()
+
+
+## A companion clicked on the stage, as the one to heal or rally.
+func _on_ally_picked(i: int) -> void:
+	if phase != "target" or stage.targeting != "ally":
+		return
+	orders[cur] = {"act": pending, "target": i, "ally": true}
+	stage.targeting = ""
+	_commit()
+
+
+## Hurry the round along (a click on the log or the stage, Space).
+func _hurry() -> void:
+	if phase == "resolve":
+		fast = true
+		stage.pace = 0.0
 
 
 ## A click on a portrait: in a fight, while choosing whom to heal, it picks the target; while
@@ -869,7 +901,7 @@ func _on_portrait_input(e: InputEvent, i: int) -> void:
 		if not talking and not view.busy and not Game.main.modal_open:
 			Game.main.goto("view", {"party": true, "index": i, "back": "dungeon", "back_args": {"resume": true}})
 		return
-	if phase != "target" or enemy_panel.targeting:
+	if phase != "target" or stage.targeting == "enemy":
 		return
 	if pending == "rally" and not i in combat.rally_targets(cur):
 		return
@@ -903,7 +935,7 @@ func _combat_key(e: InputEvent) -> void:
 	var k: int = e.keycode
 	if phase == "resolve":
 		if k in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
-			fast = true
+			_hurry()
 			get_viewport().set_input_as_handled()
 		return
 	if k == KEY_ESCAPE:
@@ -926,7 +958,7 @@ func _fill_defaults(from: int) -> void:
 func _on_defaults() -> void:
 	if phase != "command" and phase != "target":
 		return
-	enemy_panel.targeting = false
+	stage.targeting = ""
 	_fill_defaults(cur)
 	_resolve()
 
@@ -943,6 +975,7 @@ func _on_auto() -> void:
 		_on_defaults()
 	elif auto:
 		fast = true
+		stage.pace = 0.12
 
 
 # ---------------------------------------------------------------- combat round
@@ -962,8 +995,10 @@ func _pause(t: float) -> void:
 func _resolve() -> void:
 	phase = "resolve"
 	fast = false
+	stage.pace = 0.12 if auto else 1.0
 	_lock_buttons()
-	enemy_panel.targeting = false
+	stage.targeting = ""
+	stage.current = -1
 	for p in ports:
 		p.highlight = false
 	_refresh_party()
@@ -976,17 +1011,10 @@ func _resolve() -> void:
 		var lines := combat.act(a, orders)
 		if lines.is_empty():
 			continue
-		if a.side == "p":
-			ports[a.i].highlight = true
-			var o: Dictionary = orders[a.i]
-			if o.has("target") and not o.has("ally"):
-				enemy_panel.hit(o.target)
 		for l in lines:
 			say(l)
 		_refresh_party()
-		await _pause(0.75)
-		if a.side == "p":
-			ports[a.i].highlight = false
+		await stage.play(combat.events.duplicate())
 	if not is_inside_tree():
 		return
 	var after := combat.end_round()
@@ -1063,8 +1091,7 @@ func _end_combat(result: String) -> void:
 			Game.main.goto(screen, {"resume": true} if screen == "dungeon" else {})
 			return
 	steps_quiet = 0
-	enemy_panel.visible = false
-	enemy_panel.combat = null
+	stage.visible = false
 	auto = false
 	auto_btn.set_pressed_no_signal(false)
 	for p in ports:

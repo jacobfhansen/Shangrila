@@ -326,8 +326,9 @@ def gate_front():
     c.arch(40, 230, 216, H + 2, shade(stone, 0.7))
     c.arch(54, 244, 202, H + 2, SKY, shadow=False)
     c.rect(54, 470, 202, H + 2, (130, 160, 96), shadow=False)
-    c.ellipse(90, 470, 60, 18, (112, 146, 84), shadow=False, n=16, a0=np.pi, a1=2 * np.pi)
-    c.ellipse(176, 474, 50, 14, (150, 176, 110), shadow=False, n=16, a0=np.pi, a1=2 * np.pi)
+    # Two hills, kept inside the opening (the arch's stone stands in front of the land beyond).
+    c.ellipse(100, 470, 46, 18, (112, 146, 84), shadow=False, n=16, a0=np.pi, a1=2 * np.pi)
+    c.ellipse(170, 474, 32, 14, (150, 176, 110), shadow=False, n=16, a0=np.pi, a1=2 * np.pi)
     c.cut([(116, 470), (140, 470), (196, H + 2), (60, H + 2)], (196, 176, 136), shadow=False)
     for x in range(64, 200, 18):                                              # the portcullis, raised
         c.line((x, 246), (x, 300), 5, (50, 44, 40))
@@ -2148,6 +2149,52 @@ def d_timber(rock):
     return c
 
 
+def mine_mouth():
+    """The mouth of the mines, seen from inside: daylight through a timbered opening in the rock,
+    the cart track running out and down the slope, green hills and Lehan's roofs far off."""
+    rng = np.random.default_rng(5060)
+    c = Card(256, 256, 5060, bg=SKY)
+    for cx, cy, rx in ((70, 58, 26), (92, 50, 20), (112, 60, 22), (196, 84, 18), (212, 78, 14)):   # paper clouds
+        c.ellipse(cx, cy, rx, rx * 0.55, (246, 244, 236), n=14, off=(0.8, 1.2), dark=0.18)
+    c.cut([(-4, 150), (40, 128), (96, 138), (150, 118), (210, 132), (262, 122), (262, 180), (-4, 180)], (132, 158, 150), off=(0.8, 1.0), dark=0.2)
+    for k in range(6):   # Lehan, far off on its hill: a huddle of red roofs and a tower
+        x = 160 + k * 7
+        y = 130 - (k % 3) * 2
+        c.rect(x, y, x + 6, y + 6, (224, 210, 186), shadow=False)
+        c.cut([(x - 1, y), (x + 3, y - 5), (x + 7, y)], (178, 84, 58), shadow=False)
+    c.rect(180, 116, 185, 130, (200, 192, 176), shadow=False)
+    c.cut([(-4, 170), (60, 150), (128, 160), (200, 146), (262, 156), (262, 262), (-4, 262)], (112, 146, 84), off=(1, 1.4), dark=0.22)
+    c.cut([(-4, 196), (80, 178), (170, 190), (262, 176), (262, 262), (-4, 262)], (136, 168, 98), off=(1, 1.4), dark=0.22)
+    # The track: beaten earth going away down the slope, with the rails of the cart road on it.
+    c.cut([(116, 158), (132, 158), (190, 262), (60, 262)], (184, 160, 120), off=(1, 1.4), dark=0.2)
+    for a, b in (((121, 160), (94, 262)), ((127, 160), (156, 262))):
+        c.line(a, b, 2.4, (86, 70, 58), shadow=False)
+    for y in range(176, 262, 14):   # sleepers
+        t = (y - 158) / 104
+        c.line((121 - 27 * t - 4, y), (127 + 29 * t + 4, y), 2 + t * 2, (110, 80, 54), shadow=False)
+    # The rock round the opening, cut ragged, and the timber frame that holds it up.
+    rock = [(122, 92, 66), (138, 104, 72), (108, 80, 58)]
+    edge = []
+    for k in range(9):   # the opening's outline, going round, a little uneven
+        a = np.pi + np.pi * k / 8
+        edge.append((128 + np.cos(a) * (96 + rng.uniform(-6, 6)), 120 + np.sin(a) * (96 + rng.uniform(-6, 6))))
+    c.cut([(-4, -4), (262, -4), (262, 262), (236, 262)] + [(224 + rng.uniform(-4, 4), 120 + (262 - 120) * (1 - k / 4)) for k in range(4)]
+          + edge[::-1][:-1] + [(32 + rng.uniform(-4, 4), 120 + (262 - 120) * k / 4) for k in range(4)] + [(20, 262), (-4, 262)],
+          rock[0], off=(2.4, 3.0), dark=0.5, jitter=1.2, clip=False)
+    for k in range(10):   # chips in the rock either side of the frame
+        x, y = rng.choice([rng.uniform(-6, 12), rng.uniform(226, 244)]), rng.uniform(56, 250)
+        c.cut([(x, y), (x + rng.uniform(10, 22), y + rng.uniform(-3, 3)), (x + rng.uniform(4, 12), y + rng.uniform(5, 10))], rock[k % 3], off=(1, 1.4), dark=0.3)
+    wood = (120, 84, 52)
+    for x0 in (30, 196):
+        c.cut([(x0, 34), (x0 + 30, 34), (x0 + 28, 262), (x0 + 2, 262)], shade(wood, rng.uniform(0.85, 1.0)), off=(3, 2), dark=0.6, jitter=0.8)
+        for y in range(64, 256, 46):
+            c.line((x0 + 8, y), (x0 + 10, y + 30), 2, shade(wood, 0.72), shadow=False)
+    c.cut([(14, 22), (242, 18), (242, 46), (14, 50)], wood, off=(2, 4), dark=0.6, jitter=0.8)
+    for x in (45, 211):
+        c.ellipse(x, 34, 3, 3, (60, 44, 30), n=6, shadow=False)
+    return c
+
+
 def d_vines(c, seed, count=6):
     """Hanging vines of cut leaves over a wall."""
     rng = np.random.default_rng(seed)
@@ -2376,6 +2423,7 @@ def dungeons():
         deep.ellipse(x, y, 5, 3.2, (214, 204, 176), n=10, a0=np.pi, a1=2 * np.pi, off=(0.8, 1.2))
         deep.rect(x - 1.2, y, x + 1.2, y + 4, (196, 186, 160), shadow=False)
     S(deep).save(OUT / "paper_deep_floor.png")
+    mine_mouth().finish(0.06).convert("RGB").save(OUT / "paper_mine_mouth.png")
     for name, k in (("mine_door", 5), ("tomb_gate", 5), ("shrine_carving", 6), ("shrine_door", 6), ("shrine_door_open", 6),
                     ("temple_steps", 6), ("drain_bricked", 5), ("sea_gate", 6), ("shell_record", 6)):
         paperize(name, k).save(OUT / f"paper_{name}.png")

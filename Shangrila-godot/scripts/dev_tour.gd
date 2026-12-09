@@ -27,6 +27,8 @@ func _ready() -> void:
 		_aubermont_part.call_deferred()
 	elif part == "cutscenes":
 		_cutscenes_part.call_deferred()
+	elif part == "battle":
+		_battle_part.call_deferred()
 	else:
 		_run.call_deferred()
 
@@ -50,6 +52,40 @@ func _cutscenes_part() -> void:
 		name_l.queue_free()
 		await get_tree().create_timer(0.8).timeout
 	print("cutscenes part done")
+	get_tree().quit()
+
+
+## The fight window's paper stage: a road fight and a tunnel fight, shot as they play out.
+func _battle_part() -> void:
+	Checkpoints.start("mines", "tikkat")   # the whole company, Tikkat the host
+	await get_tree().create_timer(1.0).timeout
+	var fights := [["road", "76a_stage_road", [{"key": "brigand", "n": 3}, {"key": "renegade", "n": 1}]],
+		["tunnel", "76b_stage_tunnel", [{"key": "bat", "n": 1}, {"key": "lurker", "n": 2}, {"key": "gloomweaver", "n": 4}]]]
+	for fd in fights:
+		for c in Game.party:
+			c.hits = Game.full_hits(c)
+		var battle := BattleWindow.new()
+		battle.ground = fd[0]
+		battle.host_index = Game.party.find(LehanQuests.host_char())
+		Ui.place(battle, Rect2(20, 52, 600, 370))
+		Game.main.current.add_child(battle)
+		battle.done.connect(func(_r, _u): battle.queue_free())
+		battle.start(fd[2])
+		await _shot(fd[1] + "_0")
+		var rounds := 0
+		var shot := 0
+		while is_instance_valid(battle) and battle.is_inside_tree() and rounds < 40:
+			if not battle.spirit_btns[2].disabled:
+				battle._on_spirit("ward" if not battle.spirit_btns[1].disabled else "none")
+				rounds += 1
+			elif shot < 4 and rounds >= 1:
+				await get_tree().create_timer(0.25 + 0.1 * shot).timeout
+				shot += 1
+				await _shot("%s_%d" % [fd[1], shot])
+				continue
+			await get_tree().create_timer(0.1).timeout
+		print("battle ", fd[0], ": over after ", rounds, " rounds")
+	print("battle part done")
 	get_tree().quit()
 
 
@@ -447,7 +483,16 @@ func _run() -> void:
 	await _shot("12_combat_command")
 	dg._on_action("attack")
 	await _shot("13_combat_target")
+	# Click a monster on the stage: the order is given, then taken back (Esc).
+	var foe = dg.stage.fighters.filter(func(f): return f.side == "m")[0]
+	var pick := InputEventMouseButton.new()
+	pick.button_index = MOUSE_BUTTON_LEFT
+	pick.pressed = true
+	pick.position = foe.home - Vector2(0, 16)
+	dg.stage._gui_input(pick)
+	print("stage pick: ", dg.orders, " now ", dg.cur, " ", dg.phase)
 	dg._back()
+	print("stage pick taken back: ", dg.orders, " now ", dg.cur, " ", dg.phase)
 	dg._on_tactics()
 	await _shot("14_tactics")
 	m._modal_done.emit(true)
@@ -1098,6 +1143,13 @@ func _mines_part() -> void:
 	await _drive(m.current, [], "40a_mines_arrival")
 	await _shot("40b_mines_entrance")
 	var dg: Node = m.current
+	# Looking back out of the mouth of the mines, at the daylight.
+	var facing0: int = dg.area.facing
+	dg.area.facing = 2
+	dg.view.snap()
+	await _shot("40b2_mine_mouth")
+	dg.area.facing = facing0
+	dg.view.snap()
 	dg.map_btn.button_pressed = true
 	dg._on_map()
 	await _shot("40c_mines_map")

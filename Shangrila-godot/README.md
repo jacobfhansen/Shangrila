@@ -100,7 +100,14 @@ market square points them to.
 After the prologue the world map opens and the company sets out at once. The red marker moves
 along the road while a dialogue window over the map plays the chatter (the companions begin to
 notice something odd about the host, and the player chooses the host's reply). Then brigands
-ambush the company: the first fight, in a battle window over the map. Everyone fights on their
+ambush the company: the first fight, in a battle window over the map. The fight plays out on a
+small paper stage (`BattleStage`): the party on the left and the foes on the right, each a
+cut-out on a paper ring (blue for the party, gold for the host, red for the foes), with bars
+over their heads and an icon of what each companion means to do. Each action is acted out:
+the fighter steps in and strikes (or looses an arrow or a spell), the damage floats up, and
+the fallen tip over (hover a fighter for the details). The rules report each action as data
+for this (`Combat.events`), next to the log lines. The tunnels' wandering monsters use the
+same window, on a rock floor. Everyone fights on their
 own, by their tactics and traits (a Cowardly character hides, a Cautious one may parry). Before
 each round the spirit can only help its host: *Guide the blow* (better aim and a little more
 damage) or *Ward* (the next blow aimed at the host turns aside). Afterwards the companions
@@ -303,10 +310,14 @@ has its own: rats, bats and kobolds in the old workings, Gloomweavers, Cave Lurk
 in the new diggings, and the jailers' oath-bound dead in the sealed galleries. Placed groups
 (dens and guards) stand where they are until beaten.
 
-- **Turn based:** each round you give every living character an order (Attack, Parry, Spells,
-  Use, Equip, Turn, Flee, Hide, Pass), clicking the monster group or portrait to target. Then
-  everyone acts in initiative order and the log plays out at a readable pace. Click the log or
-  press Space to hurry. Esc takes back the previous order.
+- **Turn based:** the fight is played out on the paper stage (`BattleStage`, as on the road),
+  which covers the view and the party panel while it lasts; the log and the action buttons stay
+  below. Each round you give every living character an order (Attack, Parry, Spells, Use, Equip,
+  Turn, Rally, Flee, Hide, Pass): a gold arrow marks whose turn it is, and you click a monster
+  on the stage to target its group, or a companion to heal or rally them. Then everyone acts in
+  initiative order and each action is acted out on the stage. Click the stage or the log, or
+  press Space, to hurry. Esc takes back the previous order. The mines, the drowned temple and
+  the drains each have their own floor.
 - **Default actions:** *Tactics* sets a default action per character. *Defaults* gives everyone
   who still has no order their default and fights the round.
 - **Auto-combat** (off at the start of every fight): toggle *Auto* and every round uses the
