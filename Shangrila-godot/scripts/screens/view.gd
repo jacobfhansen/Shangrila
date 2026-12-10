@@ -66,6 +66,8 @@ func _ready() -> void:
 		strip.append({"slot": s, "portrait": p, "name": n, "bars": bars})
 	var prev := Ui.btn(self, "◀", Rect2(584, 18, 42, 28), _on_strip_scroll.bind(-1), "Previous character")
 	var next := Ui.btn(self, "▶", Rect2(584, 50, 42, 28), _on_strip_scroll.bind(1), "Next character")
+	if from_party:   # the spirit's own sheet, by its followers' (the scroll buttons are for the inn's list)
+		SpiritSheet.emblem(self, Rect2(588, 26, 40, 40))
 	prev.visible = list.size() > STRIP   # the whole party fits; only the inn's list scrolls
 	next.visible = list.size() > STRIP
 
@@ -251,6 +253,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if e.keycode == KEY_J:
 		QuestLog.open()
+		get_viewport().set_input_as_handled()
+	elif e.keycode == KEY_K:
+		SpiritSheet.open()
 		get_viewport().set_input_as_handled()
 	elif e.keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()

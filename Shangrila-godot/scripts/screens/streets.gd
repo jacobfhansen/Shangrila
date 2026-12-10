@@ -457,6 +457,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			_on_map()
 		KEY_C: _on_party()
 		KEY_J: _on_quests()
+		KEY_K: SpiritSheet.open()
 		_: return
 	get_viewport().set_input_as_handled()
 

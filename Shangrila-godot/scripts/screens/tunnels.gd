@@ -313,5 +313,6 @@ func _unhandled_input(e: InputEvent) -> void:
 		KEY_SPACE, KEY_ENTER, KEY_KP_ENTER: _use_ahead()
 		KEY_C: _on_party()
 		KEY_J: _on_quests()
+		KEY_K: SpiritSheet.open()
 		_: return
 	get_viewport().set_input_as_handled()

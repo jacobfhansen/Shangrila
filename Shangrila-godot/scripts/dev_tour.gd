@@ -207,6 +207,27 @@ func _quests_only() -> void:
 	get_tree().quit()
 
 
+## The spirit's sheet, each page shot (opened here unless `open` and it is open already), then closed.
+func _spirit_shots(prefix: String, open: bool) -> void:
+	if open:
+		SpiritSheet.open()
+	await get_tree().create_timer(0.4).timeout
+	var sh: SpiritSheet = null
+	for ch in Game.main.get_children():
+		if ch is SpiritSheet:
+			sh = ch
+	if sh == null:
+		push_error("tour: the spirit's sheet did not open")
+		return
+	print("spirit: level ", Game.remnants(), " powers ", SpiritData.powers().size(), " remnants ", SpiritData.remnants().size(),
+		" memories ", SpiritData.memories().map(func(x): return x.title), " lore ", SpiritData.lore().map(func(x): return x.title))
+	for p in SpiritSheet.PAGES:
+		sh._show(p)
+		await _shot("%s_%s" % [prefix, p])
+	sh.close()
+	await get_tree().create_timer(0.2).timeout
+
+
 func _shot(name: String) -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -1174,6 +1195,18 @@ func _mines_part() -> void:
 	dg._on_portrait_input(click, 1)
 	await get_tree().create_timer(0.6).timeout
 	await _shot("40c2_sheet_from_mines")
+	# The spirit's emblem on the character sheet opens the spirit's own sheet.
+	var emb: Control = null
+	for ch in m.current.get_children():
+		if ch is Control and ch.tooltip_text.begins_with("The spirit:"):
+			emb = ch
+	if emb != null:
+		var press := InputEventMouseButton.new()
+		press.button_index = MOUSE_BUTTON_LEFT
+		press.pressed = true
+		emb._gui_input(press)
+	print("mines: spirit emblem on the sheet ", emb != null)
+	await _spirit_shots("40c3_spirit", false)
 	m.current._on_leave()
 	await get_tree().create_timer(0.6).timeout
 	print("mines: sheet and back: ", m.current.name, " at ", Game.pos, " (was ", was, ")")
@@ -1976,6 +2009,7 @@ func _drains() -> void:
 	dg._on_map()
 	await get_tree().create_timer(0.3).timeout
 	await _shot("56m_drains_map")
+	await _spirit_shots("56o_spirit", true)
 	dg.map_btn.button_pressed = false
 	dg._on_map()
 	m.current._on_close.call()

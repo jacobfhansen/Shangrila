@@ -401,7 +401,8 @@ dormant.)
 A separate sheet for the spirit itself (the player), apart from the followers' sheets. It
 keeps track of the spirit's own stats: for example faith, level, remnants merged, powers and
 miracles, the follower cap, and recovered memories.
-- **Agreed, first version (not built yet):** opened from a spirit button or emblem next to
+- **First version built** (`scripts/data/spirit.gd`, `scripts/widgets/spirit_sheet.gd`; nine
+  remnants in all for now, to settle with the remnant list): opened from a spirit button or emblem next to
   the party portraits, wherever the party panel is shown. It holds:
   - **Powers:** what the spirit can do now (guide the blow, ward, its hold on the companions
     in a fight, later the remnant powers), with locked powers hinted at but not named.

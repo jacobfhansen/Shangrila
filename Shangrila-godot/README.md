@@ -226,6 +226,17 @@ taken and finished quests. Each keeps every scene of the quest as it was played:
 speech, the inner voice, the replies chosen (▸, with the check and its chance) and whether each
 check passed. Kept in the save (`scripts/data/journal.gd`, `scripts/widgets/quest_log.gd`).
 
+**The spirit's sheet.** The gold wisp by the party (in the mines, and top right on the character
+sheet), or K anywhere the quest log opens, shows the spirit's own sheet, apart from its
+followers': its **powers** (its host, guide the blow, ward, its hold on the host in a fight,
+remembering, Insight once found, and the ones still asleep only hinted at), its **remnants**
+(the level is how many it has gathered, of nine; ones it can feel but hasn't found, and where its
+body lies), the **memories** that have come back, in its own words in gold ink (with "▶ Watch
+again" for the ones with a cutscene), and the **lore** found (inscriptions, carvings, the
+jailers' record, Ubba's story, House Morvane, the elder's knots...). All of it is worked out from
+the quest values already in the save, so older saves fill it too (`scripts/data/spirit.gd`,
+`scripts/widgets/spirit_sheet.gd`).
+
 **Quest items.** Lisbet's letter, Tam's page from the wage book, Skee's bag and the glowing shard
 are real items in a pack, marked with a gold ★, as is the Crowned Head from the shrine. They
 can't be thrown away (the shop doesn't buy anything yet), can be passed around the party, and go
@@ -473,12 +484,12 @@ in the new diggings, and the jailers' oath-bound dead in the sealed galleries. P
 
 ## Controls in the mines
 
-W/↑ forward, S/↓ back, A/← and D/→ turn, Q/E step sideways, Space use or search, M map, J quests.
+W/↑ forward, S/↓ back, A/← and D/→ turn, Q/E step sideways, Space use or search, M map, J quests, K the spirit.
 In combat: A Attack, P Parry, S Spells, U Use, E Equip, T Turn, R Rally, F Flee, H Hide, X Pass,
 D Defaults, Esc back, Space hurry.
 
 Everywhere: Esc closes what is open and goes back: a dialog (as Cancel or OK), the map, the
-quest log, the character sheet (as Leave), the smith's shop.
+quest log, the spirit's sheet, the character sheet (as Leave), the smith's shop.
 
 ## Developer aid
 

@@ -119,6 +119,9 @@ func _ready() -> void:
 		ol.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		order_labels.append(ol)
 
+	# The spirit's emblem, by the party: its own sheet (K).
+	SpiritSheet.emblem(self, Rect2(596, 214, 34, 34))
+
 	# In a fight the stage covers the view and the party: everyone stands on it, the monsters
 	# are clicked there to target them, and the companions to heal or rally them.
 	stage = BattleStage.new()
@@ -531,6 +534,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 			map_btn.button_pressed = not map_btn.button_pressed
 			_on_map()
 		KEY_J: QuestLog.open()
+		KEY_K: SpiritSheet.open()
 		KEY_ESCAPE:
 			if not map_mode:
 				return

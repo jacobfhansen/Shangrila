@@ -222,6 +222,9 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_J and not Game.main.modal_open:
 		_on_quests()
 		get_viewport().set_input_as_handled()
+	elif e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_K and not Game.main.modal_open:
+		SpiritSheet.open()
+		get_viewport().set_input_as_handled()
 
 
 func _on_save() -> void:
