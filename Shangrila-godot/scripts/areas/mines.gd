@@ -340,7 +340,9 @@ func build(root: Node3D, cam: Camera3D) -> void:
 				"ward": _ward_door(root, cell)
 				"npc": _figure(root, at, MinesQuest.figure(ch))
 				"group":
-					if level == 3:
+					if key(level, ch) in MinesQuest.ON_GUARD:
+						_guards(root, at, key(level, ch))
+					elif level == 3:
 						_bones(root, at, 3)
 				"note":
 					if level == 2:
@@ -514,6 +516,19 @@ func _warden(root: Node3D, at: Vector3) -> void:
 ## The breach: the broken wall, rubble, and the dead.
 func _breach(root: Node3D, at: Vector3) -> void:
 	PaperDungeon.prop(root, at, "rubble_mine", 1.9)
+
+
+## A placed group standing guard where it is (MinesQuest.ON_GUARD): paper cut-outs that sway on
+## the spot but never walk, until beaten. Up to three figures, the biggest kind first.
+func _guards(root: Node3D, at: Vector3, k: String) -> void:
+	var defs: Array = []
+	var n := 0
+	for f in MinesQuest.GROUPS[k].m:
+		defs.append(Combat.MONSTERS[f.key])
+		n += int(f.n)
+	var offs: Array = [[Vector3.ZERO], [Vector3(-0.4, 0, 0.15), Vector3(0.42, 0, -0.2)],
+		[Vector3(-0.5, 0, 0.25), Vector3(0.5, 0, 0.1), Vector3(0.0, 0, -0.35)]][clampi(n, 1, 3) - 1]
+	MonsterArt.stand_defs(root, defs, at, 1.95, offs)
 
 
 func _bones(root: Node3D, at: Vector3, n: int) -> void:

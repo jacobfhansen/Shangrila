@@ -362,6 +362,24 @@ func _exit_tree() -> void:
 		wanderers.keep(_where_key())
 
 
+## A placed group standing guard in plain sight down the passage ahead (MinesQuest.ON_GUARD),
+## described ("4 Kobolds"), or "".
+func _guard_ahead() -> String:
+	if Game.site != "mines":
+		return ""
+	var step: Vector2i = area.ahead() - area.pos
+	var cell: Vector2i = area.pos
+	for i in 6:
+		cell += step
+		if not area.is_open(cell):
+			return ""
+		var t: Dictionary = area.thing_at(cell)
+		if t.get("kind", "") == "group" and not t.get("done", false) and t.get("key", "") in MinesQuest.ON_GUARD:
+			var parts: Array = MinesQuest.GROUPS[t.key].m.map(func(f): return Combat.count_name(Combat.MONSTERS[f.key], f.n))
+			return parts[0] if parts.size() == 1 else ", ".join(parts.slice(0, -1)) + " and " + parts[-1]
+	return ""
+
+
 ## What lies ahead, in the status line while exploring.
 func _hint() -> void:
 	if combat:
@@ -370,6 +388,11 @@ func _hint() -> void:
 	if not seen.is_empty():
 		var g: Dictionary = seen[0]
 		status_label.text = ("Coming for you: %s!" if g.state != "wander" else "Ahead, moving in the dark: %s.") % g.c.describe()
+		status_label.add_theme_color_override("font_color", Color("#ff9070"))
+		return
+	var guard := _guard_ahead()
+	if guard != "":
+		status_label.text = "Ahead, on guard: %s." % guard
 		status_label.add_theme_color_override("font_color", Color("#ff9070"))
 		return
 	var t: Dictionary = area.thing_at(area.ahead())

@@ -47,6 +47,11 @@ const GROUPS := {
 		"intro": "Before the way to the gate stands a Sworn Knight in heavy plate, with two of the oath-bound at its side."},
 }
 
+## The placed groups that stand in plain sight, waiting where they are (drawn in the view, never
+## walking). The others lie in ambush (they burst out of the wall, unfold from a side passage, step
+## out of their niches) and are only seen when the party steps onto them.
+const ON_GUARD := ["1k", "2W", "3K"]
+
 ## Speakers in the mines: Hal, the survivors' spokesman and Saelen.
 const CAST := {
 	"hal": {"name": "Hal Venner", "race": "Human",

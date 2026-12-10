@@ -321,7 +321,10 @@ Drowned Shrine, three days off, once the jailer's record is found). Places and r
 Monsters can appear as you walk (12% per step after a few quiet steps). Each level of the mines
 has its own: rats, bats and kobolds in the old workings, Gloomweavers, Cave Lurkers and Delvers
 in the new diggings, and the jailers' oath-bound dead in the sealed galleries. Placed groups
-(dens and guards) stand where they are until beaten.
+(dens and guards) stand where they are until beaten. Those on guard in plain sight (the kobolds
+before their chest, the Gloomweaver Mother in her webs, the Sworn Knight before the way to the
+gate: `MinesQuest.ON_GUARD`) are drawn as paper figures that sway on their square but never walk,
+and the status line names them; the others lie in ambush and are only met by stepping onto them.
 
 - **Turn based:** the fight is played out on the paper stage (`BattleStage`, as on the road),
   which covers the view and the party panel while it lasts; the log and the action buttons stay

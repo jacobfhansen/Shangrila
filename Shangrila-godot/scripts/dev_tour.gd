@@ -1232,6 +1232,10 @@ func _mines_part() -> void:
 	await esc.call()
 	print("esc: dialog open after Esc: ", m.modal_open)
 	# Level 1: the kobolds, their chest, the camp chest, the points lever and the cart, the stash.
+	await _mine_at(1, Vector2i(5, 1), 3)   # the kobolds stand guard in front of their chest
+	await _shot("40d0_kobolds_on_guard")
+	await _mine_at(2, Vector2i(15, 13), 3)   # the Gloomweaver Mother in her webs
+	await _shot("40d1_gloomweavers_on_guard")
 	await _mine_step(1, Vector2i(5, 1), 3)
 	await _mine_fight("40d_kobolds")
 	await _mine_use(1, Vector2i(2, 1), 3, [])
