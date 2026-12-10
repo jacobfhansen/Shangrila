@@ -333,7 +333,11 @@ and the status line names them; the others lie in ambush and are only met by ste
   Tactics default and their traits (`Combat.own_order`), as on the road. A gold arrow marks whose turn it is, and you click a monster
   on the stage to target its group, or a companion to heal or rally them. Then everyone acts in
   initiative order and each action is acted out on the stage. Click the stage or the log, or
-  press Space, to hurry. Esc takes back the previous order. The mines, the drowned temple and
+  press Space, to hurry. Esc takes back the previous order. Hover over any figure on the stage
+  for its card: a companion's name, race and class, hits, health and mana, and their order; a
+  monster's kind, how hurt it is and how many of its group still stand. When a companion dies
+  the fight stops for a moment: the stage goes dark round them and a black-edged slip names them
+  (held even when hurried or on Auto); afterwards their name stays on the stage in red. The mines, the drowned temple and
   the drains each have their own floor.
 - **Default actions:** *Tactics* sets a default action per character. *Defaults* gives everyone
   who still has no order their default and fights the round.

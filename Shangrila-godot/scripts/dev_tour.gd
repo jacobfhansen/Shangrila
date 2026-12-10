@@ -83,6 +83,32 @@ func _battle_part() -> void:
 			var now := BattleStage.fast_speed
 			battle.stage._gui_input(tap)
 			print("speed slip: ", was, " -> ", now, " -> ", BattleStage.fast_speed)
+			# Hovering a figure shows its info card: a companion, then a monster.
+			var st: BattleStage = battle.stage
+			for pick in [["p", "76c_hover_companion"], ["m", "76d_hover_monster"]]:
+				var f = st.fighters.filter(func(x): return x.side == pick[0])[0]
+				var mv := InputEventMouseMotion.new()
+				mv.position = st._chest(f)
+				st._gui_input(mv)
+				print("hover ", pick[0], ": ", st._info(f))
+				await _shot(pick[1])
+			var off := InputEventMouseMotion.new()
+			off.position = Vector2(st.size.x / 2, 30)
+			st._gui_input(off)
+			# A death: the rules mark it as an event, and the stage stops for it.
+			var probe := Combat.new(0, [{"key": "rat", "n": 1}])
+			var victim: Dictionary = Game.party[1]
+			var kept: int = victim.hits
+			victim.hits = -99
+			probe.events = []
+			probe._check_dead(1)
+			print("death event: ", probe.events.map(func(e): return e.type), " dead ", probe.dead.has(1))
+			victim.hits = kept
+			st._death(st.fighters.filter(func(x): return x.side == "p" and x.i == 1)[0])
+			await get_tree().create_timer(0.7).timeout
+			await _shot("76e_death")
+			await get_tree().create_timer(2.0 * BattleStage._slow()).timeout
+			print("death moment over: ", st.mourn.is_empty())
 		var rounds := 0
 		var shot := 0
 		while is_instance_valid(battle) and battle.is_inside_tree() and rounds < 40:

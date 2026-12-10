@@ -38,12 +38,14 @@ var current := -1       # the party member being given orders (-1: nobody)
 var targeting := ""     # "", "enemy" or "ally"
 var filter := Callable()   # gi -> bool or i -> bool: who may be picked
 var _hover: Fighter = null
+var _look: Fighter = null   # the figure under the mouse: its info card is drawn beside it
 
 var fighters: Array = []         # [Fighter]
 var _by_party := {}              # party index -> Fighter
 var _by_monster := {}            # "g:k" -> Fighter
 var floaters: Array = []         # [{at, text, col, t, size}]
 var shots: Array = []            # [{from, to, t, len, col, kind}]
+var mourn := {}                  # a companion has died: {f, text, t, len}, the stage dims round them
 var orders := {}                 # party index -> order (for the icons over their heads)
 var _rocks: Array = []           # [[centre, radius, seed]] round the edges
 
@@ -69,6 +71,10 @@ class Fighter extends RefCounted:
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	tooltip_text = " "   # so Godot asks _get_tooltip (the speed slip's)
+	mouse_exited.connect(func() -> void:
+		_look = null
+		queue_redraw())
 	clip_contents = true
 
 
@@ -80,10 +86,12 @@ func setup(c: Combat, host := -1) -> void:
 			ch.queue_free()
 	floaters.clear()
 	shots.clear()
+	mourn = {}
 	orders = {}
 	current = -1
 	targeting = ""
 	_hover = null
+	_look = null
 	fighters.clear()
 	_by_party.clear()
 	_by_monster.clear()
@@ -300,6 +308,9 @@ func play(events: Array) -> void:
 					if w != "":
 						_float(by, w, Color("#f0e2bc"), 11)
 		sync()   # whoever fell to it goes down at once
+	for e in events:
+		if e.type == "death":
+			await _death(_ref(e.on))
 	await _wait(STEP * 0.9)   # a moment to see what it did before the next one moves
 	sync()
 	if by:
@@ -376,6 +387,8 @@ func _impact(on: Fighter, e: Dictionary) -> void:
 	if e.get("how", "") != "":
 		col = Color("#ffd860")
 	_float(on, "-%d" % dmg if dmg > 0 else "no effect", col, 16 if dmg > 0 else 12)
+	if e.get("kill", false) and on.side == "p":
+		floaters.append({"at": _chest(on) + Vector2(0, 10), "text": "falls!", "col": Color("#ff9070"), "t": 0.0, "size": 14})
 
 
 ## A tween for the fighters' movements, at the stage's pace.
@@ -438,6 +451,8 @@ func _process(delta: float) -> void:
 		f.flash = maxf(0.0, f.flash - delta * 3.0)
 	for fl in floaters:
 		fl.t += delta
+	if not mourn.is_empty():
+		mourn.t += delta
 	floaters = floaters.filter(func(fl): return fl.t < 1.1 * _slow())
 	for s in shots:
 		s.t += delta
@@ -483,7 +498,104 @@ func _draw() -> void:
 		var f: Fighter = _by_party[current]
 		var at := _head(f) - Vector2(0, 14 + 3 * sin(Time.get_ticks_msec() / 180.0))
 		PaperDraw.piece(self, PackedVector2Array([at + Vector2(-7, -8), at + Vector2(7, -8), at]), HOST_RING.lightened(0.2), 0.8)
+	if not mourn.is_empty():
+		_draw_mourn()
+	if _look != null and fighters.has(_look):
+		_draw_card(_look)
 	draw_rect(Rect2(Vector2.ZERO, size), Color("#a07a40"), false, 2.0)
+
+
+## A companion has died: the fight stops, the stage goes dark round them, and a black-edged slip
+## names them. Held long enough to be seen even when the round is hurried or on Auto.
+func _death(f: Fighter) -> void:
+	if f == null:
+		return
+	sync()
+	var c: Dictionary = Game.party[f.i]
+	var len := 1.6 if pace < 0.5 else 1.4 * _slow()
+	mourn = {"f": f, "text": "%s is dead" % c.name, "sub": "the spirit's host" if f.i == host_index else "%s %s" % [Game.RACES[c.race], Game.CLASSES[c.cls]], "t": 0.0, "len": len}
+	f.flash = 1.0
+	f.flash_col = Color("#202020")
+	await get_tree().create_timer(len + 0.45).timeout
+	mourn = {}
+
+
+func _draw_mourn() -> void:
+	var t: float = mourn.t
+	var a := clampf(t / 0.3, 0.0, 1.0) * clampf((mourn.len + 0.45 - t) / 0.45, 0.0, 1.0)
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.01, 0.0, 0.55 * a))
+	var f: Fighter = mourn.f
+	if fighters.has(f):   # the fallen one stays lit, as if the torchlight found them
+		draw_circle(_feet(f), 30.0, Color(1.0, 0.85, 0.6, 0.10 * a))
+		_draw_fighter(f)
+	var font := get_theme_default_font()
+	var txt: String = mourn.text
+	var tw := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+	var sw := font.get_string_size(mourn.sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+	var w := maxf(tw, sw) + 40
+	var drop := (1.0 - clampf(t / 0.3, 0.0, 1.0)) * -14.0
+	var r := Rect2(Vector2((size.x - w) / 2, size.y * 0.36 - 30 + drop), Vector2(w, 52))
+	var edge := Color(0.08, 0.05, 0.04, a)
+	PaperDraw.piece(self, PaperDraw.box_pts(r.grow(3)), edge, 1.6 * a)
+	draw_rect(r, Color(0.96, 0.93, 0.84, a))
+	draw_rect(Rect2(r.position + Vector2(0, 4), Vector2(r.size.x, 2)), Color(0.55, 0.1, 0.06, a))
+	draw_rect(Rect2(Vector2(r.position.x, r.end.y - 6), Vector2(r.size.x, 2)), Color(0.55, 0.1, 0.06, a))
+	draw_string(font, Vector2((size.x - tw) / 2, r.position.y + 30), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(0.45, 0.06, 0.04, a))
+	draw_string(font, Vector2((size.x - sw) / 2, r.position.y + 44), mourn.sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.3, 0.2, 0.12, a))
+
+
+## The info card of the figure under the mouse: a paper card beside its head, kept on the stage.
+func _draw_card(f: Fighter) -> void:
+	var lines := _info(f)
+	if lines.is_empty():
+		return
+	var font := get_theme_default_font()
+	var w := 0.0
+	for k in lines.size():
+		w = maxf(w, font.get_string_size(lines[k], HORIZONTAL_ALIGNMENT_LEFT, -1, 13 if k == 0 else 11).x)
+	var h := 18.0 + 14.0 * (lines.size() - 1) + 6.0
+	var r := Rect2(_head(f) + Vector2(18 if f.side == "p" else -w - 30, -h - 4), Vector2(w + 12, h))
+	r.position.x = clampf(r.position.x, 4, size.x - r.size.x - 4)
+	r.position.y = clampf(r.position.y, 26, size.y - r.size.y - 4)
+	PaperDraw.piece(self, PaperDraw.box_pts(r), Color("#f6eed6"), 1.2)
+	draw_rect(Rect2(r.position, Vector2(3, r.size.y)), HOST_RING if f.side == "p" and f.i == host_index
+		else Color("#4a7ae8") if f.side == "p" else Color("#c02818"))
+	var y := r.position.y + 15
+	for k in lines.size():
+		draw_string(font, Vector2(r.position.x + 7, y), lines[k], HORIZONTAL_ALIGNMENT_LEFT, -1, 13 if k == 0 else 11,
+			PaperDraw.INK if k == 0 else Color("#5a4228"))
+		y += 16 if k == 0 else 14
+
+
+## What the card says about a figure: who or what it is, and how it is doing.
+func _info(f: Fighter) -> Array:
+	if f.side == "p":
+		var c: Dictionary = Game.party[f.i]
+		var out: Array = [c.name + ("  (the spirit's host)" if f.i == host_index else ""),
+			"%s %s" % [Game.RACES[c.race], Game.CLASSES[c.cls]],
+			"Hits %d/%d   Health %d/%d%s" % [c.hits, Game.full_hits(c), c.health, c.max_health,
+				("   Mana %d/%d" % [c.magic, c.max_magic]) if c.max_magic > 0 else ""]]
+		if combat.dead.has(f.i):
+			out.append("Dead")
+		elif combat.gone.has(f.i):
+			out.append("Gone from the fight")
+		elif c.hits <= 0:
+			out.append("Down")
+		elif orders.has(f.i):
+			out.append("Order: " + Combat.order_text(orders[f.i], combat).replace("\n", " → "))
+		var note := _note(f.i)
+		if note != "":
+			out.append(note.capitalize())
+		return out
+	var g: Dictionary = combat.groups[f.g]
+	var m: Dictionary = g.members[f.k]
+	var standing := combat.living(f.g).size()
+	var state := "dead" if m.hp <= 0 else "asleep" if m.sleep > 0 else "badly hurt" if m.hp * 3 <= m.max_hp \
+		else "wounded" if m.hp < m.max_hp else "unhurt"
+	var out2: Array = [str(g.def.name), state.capitalize() + (", undead" if g.def.get("undead", false) else "")]
+	if g.members.size() > 1:
+		out2.append("%d of %d %s still standing" % [standing, g.members.size(), str(g.def.get("plural", g.def.name))])
+	return out2
 
 
 ## The paper floor: a backdrop cut along the top, the ground laid over it, stones round the edge.
@@ -608,7 +720,8 @@ func _draw_over(f: Fighter) -> void:
 			var txt: String = c.name.split(" ")[0] + (" (%s)" % word if word != "" else "")
 			var tw := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
 			draw_string_outline(font, f.home + Vector2(-tw / 2, 16), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, 3, Color(0.1, 0.06, 0.03, 0.9))
-			draw_string(font, f.home + Vector2(-tw / 2, 16), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Ui.DIM)
+			draw_string(font, f.home + Vector2(-tw / 2, 16), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10,
+				Color("#e05a48") if combat.dead.has(f.i) else Ui.DIM)
 		return
 	var head := _head(f)
 	var bw := 30.0
@@ -721,6 +834,9 @@ func _gui_input(e: InputEvent) -> void:
 		return
 	if e is InputEventMouseMotion:
 		var f := _at(e.position)
+		if f != _look:
+			_look = f
+			queue_redraw()
 		_hover = f if _pickable(f) else null
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if _hover else Control.CURSOR_ARROW
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
@@ -743,27 +859,4 @@ func _gui_input(e: InputEvent) -> void:
 func _get_tooltip(at: Vector2) -> String:
 	if _speed_rect().has_point(at):
 		return "Fight speed: ×1 to follow every blow, ×2 twice as fast (click to switch)"
-	var best := _at(at)
-	if best == null:
-		return ""
-	if best.side == "p":
-		var c: Dictionary = Game.party[best.i]
-		var t := "%s%s\nHits %d/%d  Health %d/%d  Mana %d/%d" % [c.name, "  (host)" if best.i == host_index else "",
-			c.hits, Game.full_hits(c), c.health, c.max_health, c.magic, c.max_magic]
-		if combat.dead.has(best.i):
-			t += "\nDead"
-		elif c.hits <= 0:
-			t += "\nDown"
-		elif combat.gone.has(best.i):
-			t += "\nGone from the fight"
-		elif orders.has(best.i):
-			t += "\n" + Combat.order_text(orders[best.i], combat).replace("\n", ": ")
-		if combat.hidden.has(best.i):
-			t += "\nHidden"
-		return t
-	var g: Dictionary = combat.groups[best.g]
-	var m: Dictionary = g.members[best.k]
-	var t2 := "%s\n%s" % [g.def.name, "dead" if m.hp <= 0 else "asleep" if m.sleep > 0 else "wounded" if m.hp < m.max_hp else "unhurt"]
-	if g.def.get("undead", false):
-		t2 += ", undead"
-	return t2
+	return ""   # the figures have their own info card (_draw_card)

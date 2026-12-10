@@ -936,6 +936,7 @@ func _check_dead(t: int) -> String:
 	var c: Dictionary = Game.party[t]
 	if lethal and c.hits < -death_limit(c) and not dead.has(t):
 		dead[t] = true
+		_ev("death", {"on": _pref(t)})
 		return " %s is dead." % c.name
 	return ""
 
