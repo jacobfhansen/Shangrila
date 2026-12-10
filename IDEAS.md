@@ -401,6 +401,26 @@ dormant.)
 A separate sheet for the spirit itself (the player), apart from the followers' sheets. It
 keeps track of the spirit's own stats: for example faith, level, remnants merged, powers and
 miracles, the follower cap, and recovered memories.
+- **Agreed, first version (not built yet):** opened from a spirit button or emblem next to
+  the party portraits, wherever the party panel is shown. It holds:
+  - **Powers:** what the spirit can do now (guide the blow, ward, its hold on the companions
+    in a fight, later the remnant powers), with locked powers hinted at but not named.
+  - **Remnants and level:** remnants merged out of the total, the unfound ones as empty
+    slots. The number merged is the spirit's level (`Game.story.remnants` today).
+  - **Memories:** the recovered memories of its past, rereadable in gold ink in the order
+    they came back.
+  - **Lore found:** discovered lore bits, such as inscriptions, the jailers, race secrets
+    and places of old worship.
+
+**Orders as nudges (agreed, not built yet)**
+In a fight the player may give every follower an order, but only the host's is sure to be
+followed. A companion's order is a nudge from the spirit: each companion obeys it on a
+discipline check, and the spirit's level (remnants merged, and later R8 Command) makes the
+check easier. A companion who doesn't obey does what they would do on their own (their Tactics
+default and their traits: a coward hides, a cautious one parries), and the log says so. This
+replaces the road's "(From now on you control the host fully in combat. The others still act
+on their own.)", which must be reworded when this is built. Until then, mines fights work as
+that line says: the player orders only the host.
 
 **Follower cap**
 How many characters the spirit can hold, in the party and waiting at inns together, is kept

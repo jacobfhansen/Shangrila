@@ -380,6 +380,18 @@ func _front_group() -> int:
 
 
 ## The order a character gets from their default action (tactic).
+## The order a companion gives themselves, by their tactic and their nature: a coward hides,
+## a cautious one often parries. Used for everyone but the host once the spirit holds them.
+func own_order(i: int) -> Dictionary:
+	var traits: Array = Game.party[i].get("traits", [])
+	var av := available(i)
+	if "Cowardly" in traits and av.hide and not hidden.has(i):
+		return {"act": "hide"}
+	if "Cautious" in traits and Game.my_random(1, 100) <= 40:
+		return {"act": "parry"}
+	return default_order(i)
+
+
 func default_order(i: int) -> Dictionary:
 	var c: Dictionary = Game.party[i]
 	var av := available(i)

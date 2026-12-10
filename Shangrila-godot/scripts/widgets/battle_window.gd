@@ -74,18 +74,6 @@ func _say(t: String) -> void:
 		box.log_line("[color=#%s]%s[/color]" % [Ui.DIM.to_html(false), t])
 
 
-## The order a character gives themselves, by their tactic and their nature.
-func _own_order(i: int) -> Dictionary:
-	var c: Dictionary = Game.party[i]
-	var traits: Array = c.get("traits", [])
-	var av := combat.available(i)
-	if "Cowardly" in traits and av.hide and not combat.hidden.has(i):
-		return {"act": "hide"}
-	if "Cautious" in traits and Game.my_random(1, 100) <= 40:
-		return {"act": "parry"}
-	return combat.default_order(i)
-
-
 func _refresh(orders := {}) -> void:
 	stage.show_orders(orders)
 	stage.sync()
@@ -111,7 +99,7 @@ func _run() -> void:
 		var orders := {}
 		for i in Game.party.size():
 			if Game.party[i].hits > 0:
-				orders[i] = _own_order(i)
+				orders[i] = combat.own_order(i)
 		_refresh(orders)
 		var host_up: bool = Game.party[host_index].hits > 0
 		for b in spirit_btns:

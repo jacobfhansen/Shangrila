@@ -770,6 +770,10 @@ func start_combat(c: Combat) -> void:
 
 func _new_round() -> void:
 	orders = {}
+	# Once the spirit holds its host, only the host takes orders; the others choose their own.
+	for i in Game.party.size():
+		if combat.can_act(i) and not _commanded(i):
+			orders[i] = combat.own_order(i)
 	_refresh_party()
 	if auto:
 		_fill_defaults(0)
@@ -778,9 +782,15 @@ func _new_round() -> void:
 	_next_character(-1)
 
 
+## Whether the player gives this character's orders: everyone's before the spirit takes its
+## host (Game.story.host_control), afterwards only the host's.
+func _commanded(i: int) -> bool:
+	return not Game.story.get("host_control", false) or i == combat.host_index()
+
+
 func _next_character(after: int) -> void:
 	for i in range(after + 1, Game.party.size()):
-		if combat.can_act(i):
+		if combat.can_act(i) and _commanded(i):
 			cur = i
 			_show_command()
 			return
@@ -804,6 +814,8 @@ func _show_command() -> void:
 	defaults_btn.disabled = false
 	tactics_btn.disabled = false
 	status_label.text = "%s: choose an action." % Game.party[cur].name
+	if Game.story.get("host_control", false):
+		status_label.text += " The others fight as they see fit."
 	_refresh_party()
 
 
@@ -924,7 +936,7 @@ func _back() -> void:
 	if phase != "command":
 		return
 	for i in range(cur - 1, -1, -1):
-		if combat.can_act(i):
+		if combat.can_act(i) and _commanded(i):
 			orders.erase(i)
 			cur = i
 			_show_command()

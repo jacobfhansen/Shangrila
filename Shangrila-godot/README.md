@@ -314,8 +314,9 @@ in the new diggings, and the jailers' oath-bound dead in the sealed galleries. P
 
 - **Turn based:** the fight is played out on the paper stage (`BattleStage`, as on the road),
   which covers the view and the party panel while it lasts; the log and the action buttons stay
-  below. Each round you give every living character an order (Attack, Parry, Spells, Use, Equip,
-  Turn, Rally, Flee, Hide, Pass): a gold arrow marks whose turn it is, and you click a monster
+  below. Each round you give the host an order (Attack, Parry, Spells, Use, Equip,
+  Turn, Rally, Flee, Hide, Pass); the companions choose their own, from their
+  Tactics default and their traits (`Combat.own_order`), as on the road. A gold arrow marks whose turn it is, and you click a monster
   on the stage to target its group, or a companion to heal or rally them. Then everyone acts in
   initiative order and each action is acted out on the stage. Click the stage or the log, or
   press Space, to hurry. Esc takes back the previous order. The mines, the drowned temple and
