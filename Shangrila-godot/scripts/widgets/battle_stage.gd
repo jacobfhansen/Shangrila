@@ -278,16 +278,24 @@ func play(events: Array) -> void:
 			"spell":
 				if by:
 					_hop(by)
-				var col := {"Fire Dart": Color("#ff8a30"), "Slumber": Color("#a8b8ff"), "Mend": Color("#80e090")}.get(e.spell, Color.WHITE) as Color
+				var col := _spell_col(e.spell)
 				if by and on and on != by:
 					_shoot(by, on, col, "spark")
-					await _wait(0.24)
-				if e.spell == "Slumber":
+					await _wait(0.24 if not e.has("buff") else 0.12)
+				if e.has("n"):   # a sleep or a song over a whole group
 					for f: Fighter in _group_of(on):
 						if combat.groups[f.g].members[f.k].sleep > 0:
-							_float(f, "zzz", Color("#b8c8ff"))
+							_float(f, "zzz" if e.spell.contains("Slumber") else "~", col.lightened(0.3))
 					if e.get("fail", false) and on:
 						_float(on, "resisted", Color("#d8d0c0"))
+				elif e.has("buff"):
+					if on:
+						on.flash = 1.0
+						on.flash_col = col
+						_float(on, e.buff, col.lightened(0.25), 11)
+				elif e.get("fail", false):
+					if by:
+						_float(by, "nothing here", Color("#d8d0c0"), 11)
 				elif e.has("heal"):
 					if on:
 						on.flash = 1.0
@@ -349,6 +357,14 @@ static func set_fast(on: bool) -> void:
 	cf.load(SETTINGS)   # keep whatever else is in it
 	cf.set_value("combat", "fast", on)
 	cf.save(SETTINGS)
+
+
+## A spell's colour (Spells), by its name as the event carries it.
+static func _spell_col(spell_name: String) -> Color:
+	for id in Spells.LIST:
+		if Spells.LIST[id].name == spell_name:
+			return Color(Spells.LIST[id].col)
+	return Color.WHITE
 
 
 ## The speed slip in the stage's top left corner.

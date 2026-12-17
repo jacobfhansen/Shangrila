@@ -147,7 +147,7 @@ func refresh() -> void:
 			row.name.text = c.name
 			row.cls.text = Game.CLASSES[c.cls]
 			if Game.is_resting(c):
-				row.cls.text = "Resting, %d d" % Game.rest_left(c)
+				row.cls.text = ("Studying, %d d" if c.get("study", "") != "" else "Resting, %d d") % Game.rest_left(c)
 			row.btn.disabled = false
 		else:
 			row.name.text = "<empty>"
@@ -189,8 +189,9 @@ func _on_muster() -> void:
 	var c: Dictionary = list[chosen]
 	if Game.is_resting(c):
 		var n := Game.rest_left(c)
-		await Game.main.message("%s: \"Not yet. %s more day%s.\"\n\n(Resting at the inn. Rest a night, or come back later: days pass on the road and when you sleep.)" % [
-			c.name.split(" ")[0], ["", "One", "Two", "Three"][mini(n, 3)] if n <= 3 else str(n), "" if n == 1 else "s"])
+		var doing := "Studying %s" % Spells.LIST[c.study].name if c.get("study", "") != "" else "Resting"
+		await Game.main.message("%s: \"Not yet. %s more day%s.\"\n\n(%s at the inn. Rest a night, or come back later: days pass on the road and when you sleep.)" % [
+			c.name.split(" ")[0], ["", "One", "Two", "Three"][mini(n, 3)] if n <= 3 else str(n), "" if n == 1 else "s", doing])
 		return
 	if c.get("rejoin", "") != "":
 		if not await _rejoin_talk(c):
@@ -251,28 +252,44 @@ func _rejoin_talk(c: Dictionary) -> bool:
 
 func _on_dismiss() -> void:
 	var c: Dictionary = Game.party[member]
-	var rest := false
+	var first: String = c.name.split(" ")[0]
+	# Leaving someone here: just leaving them, or to rest a bad wound, or to study a found spell
+	# (Spells: some days at the inn, like resting; a wound heals meanwhile too).
+	var plans := []   # [label, days, spell id or ""]
 	if c.get("wounded", false):
-		var price := Game.REST_DAYS * Game.REST_PRICE
-		if Game.party_silver() < price:
-			await Game.main.message("%s is badly wounded and needs %d days' rest here, at %d silver a day. The purse can't cover it.\n\n(They can wait at the inn, but won't heal.)" % [c.name, Game.REST_DAYS, Game.REST_PRICE])
-		elif await Game.main.confirm("%s is badly wounded. Leave them at the inn to rest for %d days, for %d silver?" % [c.name.split(" ")[0], Game.REST_DAYS, price], "Rest"):
-			rest = true
-		else:
+		plans.append(["Rest, %d days" % Game.REST_DAYS, Game.REST_DAYS, ""])
+	for sp in Spells.studyable(c):
+		var d := Spells.study_days(sp.id)
+		plans.append(["Study %s, %d days" % [sp.name, d], d, sp.id])
+	var plan := []
+	if not plans.is_empty():
+		var opts: Array = plans.map(func(p): return p[0])
+		opts.append("Just leave %s here" % first)
+		var q := ("%s is badly wounded and needs rest. Leave them here to... (%d silver a day)" if c.get("wounded", false) \
+			else "Leave %s here to... (%d silver a day)") % [first, Game.REST_PRICE]
+		var pick: int = await Game.main.choose(q, opts)
+		if pick < 0:
 			return
+		if pick < plans.size():
+			plan = plans[pick]
+			var price: int = plan[1] * Game.REST_PRICE
+			if Game.party_silver() < price:
+				await Game.main.message("That costs %d silver (%d a day), and the purse can't cover it." % [price, Game.REST_PRICE])
+				return
 	if not Game.hand_over_quest_items(c):
 		await Game.main.message("%s carries a quest item (★), and nobody else in the party could take it.\n\nMuster someone first." % Game.party[member].name)
 		return
-	if rest:
+	Game.party.remove_at(member)
+	if not plan.is_empty():
 		# Paid from their own purse first, then the others'.
-		var price := Game.REST_DAYS * Game.REST_PRICE
+		var price: int = plan[1] * Game.REST_PRICE
 		var own := mini(c.silver, price)
 		c.silver -= own
-		Game.party.remove_at(member)
 		Game.pay(price - own)
-		Game.start_rest(c)
-	else:
-		Game.party.remove_at(member)
+		if plan[2] == "":
+			Game.start_rest(c)
+		else:
+			Game.start_study(c, plan[2])
 	c["inn"] = Game.inn_here()
 	Game.roster.append(c)
 	member = -1

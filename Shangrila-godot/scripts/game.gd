@@ -331,12 +331,20 @@ func ability(c: Dictionary, key: String) -> int:
 ## A check: d10 + ability + bonus against a difficulty (EASY 6, NORMAL 9, HARD 12).
 ## A weakened character (out of Endurance) has −1.
 func check(c: Dictionary, key: String, difficulty: int, bonus := 0) -> bool:
-	return my_random(1, 10) + ability(c, key) + bonus - (1 if weakened(c) else 0) >= difficulty
+	var spell := _spell_bonus(c, key)
+	if spell > 0:
+		c.erase("glamour")   # the Enchanter's charm is spent on this check
+	return my_random(1, 10) + ability(c, key) + bonus + spell - (1 if weakened(c) else 0) >= difficulty
+
+
+## A spell laid on a character for their next check (Glamour: +2 Talk).
+func _spell_bonus(c: Dictionary, key: String) -> int:
+	return 2 if key == "talk" and c.get("glamour", false) else 0
 
 
 ## The chance of passing that check, in percent (10% for each face of the d10 that is enough).
 func chance(c: Dictionary, key: String, difficulty: int, bonus := 0) -> int:
-	var need := difficulty - ability(c, key) - bonus + (1 if weakened(c) else 0)
+	var need := difficulty - ability(c, key) - bonus - _spell_bonus(c, key) + (1 if weakened(c) else 0)
 	return clampi(11 - need, 0, 10) * 10
 
 
@@ -416,7 +424,7 @@ func raise_ability(c: Dictionary, key: String) -> bool:
 func best_fighting(c: Dictionary) -> String:
 	var best := "combat"
 	for k in ["missile", "magic"]:
-		if k == "magic" and spell_for(c).is_empty():
+		if k == "magic" and not Spells.caster(c):
 			continue
 		if ability(c, k) > ability(c, best):
 			best = k
@@ -596,7 +604,7 @@ func update_derived(c: Dictionary) -> void:
 		c.max_hits = ceili(c.max_hits / 2.0)   # badly wounded: until rested at the inn
 	c.max_health = 70 + 10 * ability(c, "toughness")
 	c.max_encum = 1200 + 150 * ability(c, "toughness")
-	c.max_magic = 2 + 3 * ability(c, "magic") if not spell_for(c).is_empty() and ability(c, "magic") > 0 else 0
+	c.max_magic = 2 + 3 * ability(c, "magic") if Spells.caster(c) else 0
 	c.hits = mini(c.hits, c.max_hits)
 	c.health = mini(c.health, c.max_health)
 	c.magic = mini(c.magic, c.max_magic)
@@ -708,13 +716,6 @@ func damage_string(c: Dictionary, slot: int) -> String:
 
 # ---------------------------------------------------------------- combat helpers (new)
 
-## One spell per spell-casting class so far (more open up later as Magic rises: at 3, 5, ...).
-## The 1997 game had no spells, only a "Spells" button and the Magic Arts skill.
-const SPELLS := {
-	MAGE: {"name": "Fire Dart", "cost": 2, "target": "enemy", "desc": "A bolt of flame that never misses."},
-	ENCHANTER: {"name": "Slumber", "cost": 3, "target": "enemy", "desc": "Puts a whole group of foes to sleep."},
-	CLERIC: {"name": "Mend", "cost": 2, "target": "ally", "desc": "Heals wounds and can raise the fallen."},
-}
 
 const TACTICS := {
 	"attack": "Attack", "parry": "Parry", "spell": "Cast spell", "turn": "Turn undead",
@@ -722,16 +723,9 @@ const TACTICS := {
 }
 
 
-## The class's spell, if the character has at least 1 in Magic.
-func spell_for(c: Dictionary) -> Dictionary:
-	if ability(c, "magic") < 1:
-		return {}
-	return SPELLS.get(c.cls, {})
-
-
 func tactics_for(c: Dictionary) -> Array:
 	var t := ["attack", "parry"]
-	if not spell_for(c).is_empty():
+	if not Spells.known(c, "fight").is_empty():
 		t.append("spell")
 	if c.cls == CLERIC or c.cls == PALADIN:
 		t.append("turn")
@@ -744,7 +738,7 @@ func tactic(c: Dictionary) -> String:
 	var t: String = c.get("tactic", "")
 	if t in tactics_for(c):
 		return t
-	return "spell" if not spell_for(c).is_empty() else "attack"
+	return "spell" if not Spells.known(c, "fight").is_empty() else "attack"
 
 
 func add_silver(c: Dictionary, amount: int) -> void:
@@ -867,6 +861,13 @@ func start_rest(c: Dictionary) -> void:
 	c["rest_until"] = day + REST_DAYS
 
 
+## Leaves a companion at the inn to study a found spell (Spells.study_days). A bad wound heals
+## meanwhile too, since it is longer than the rest it needs.
+func start_study(c: Dictionary, id: String) -> void:
+	c["study"] = id
+	c["rest_until"] = day + Spells.study_days(id)
+
+
 ## Days pass (travel, a night's sleep, waiting at the inn). Companions resting at the inn heal.
 func pass_days(n: int) -> Array:
 	day += n
@@ -874,10 +875,20 @@ func pass_days(n: int) -> Array:
 	for c in roster:
 		if is_resting(c) and rest_left(c) == 0:
 			c.erase("rest_until")
+			var was_wounded: bool = c.get("wounded", false)
 			c.erase("wounded")
+			var study: String = c.get("study", "")
+			if study != "":
+				c.erase("study")
+				var learned: Array = c.get("spells_learned", [])
+				learned.append(study)
+				c["spells_learned"] = learned
+				lines.append("%s has learned %s%s." % [c.name, Spells.LIST[study].name, ", and the wound has healed" if was_wounded else ""])
+			else:
+				lines.append("%s has rested and is fit again." % c.name)
 			update_derived(c)
 			c.hits = c.max_hits
-			lines.append("%s has rested and is fit again." % c.name)
+			c.magic = c.max_magic
 	return lines
 
 

@@ -34,6 +34,7 @@ var cls_label: Label
 var race_label: Label
 var nature_label: Label
 var log_label: Label
+var spells_btn: Button
 var back := "inn"         # the screen Leave returns to (args "back", "back_args")
 var back_args := {}
 
@@ -123,6 +124,9 @@ func _ready() -> void:
 	trash.caption = "Trash"
 	trash.hint = "Drop an item here to throw it away"
 	trash.set_border(Color("#8a3020"))
+	spells_btn = Ui.btn(self, "Spells", Rect2(242, 232, 50, 26), func(): SpellBook.open(viewed()),
+		"The spell book: what this character can cast, and what they could learn")
+	spells_btn.add_theme_font_size_override("font_size", 12)
 
 	# Backpack (ViewCha 10-27).
 	Ui.label(self, "Backpack", Vector2(556, 90), 13, Ui.GOLD)
@@ -175,6 +179,7 @@ func refresh() -> void:
 		stat_labels["hits"].mouse_filter = Control.MOUSE_FILTER_PASS
 	stat_labels["health"].text = "%d / %d" % [c.health, c.max_health]
 	stat_labels["mana"].text = "%d / %d" % [c.magic, c.max_magic]
+	spells_btn.visible = not Spells.book(c).is_empty()
 	var enc := Game.encumbrance(c)
 	stat_labels["enc"].text = "%d / %d" % [enc, c.max_encum]
 	stat_labels["enc"].add_theme_color_override("font_color", Ui.RED if enc > c.max_encum else Ui.GOLD)

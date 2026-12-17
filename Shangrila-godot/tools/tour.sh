@@ -5,6 +5,7 @@
 # The parts:
 #   start      the title, the prologue's screens, the inn, a character, the shop, a first mines fight, saving
 #   road       a new game: the prologue, the road to Lehan with the ambush, Lehan and the market
+#   magic      spells: every class's book, each spell cast, Knit the Wound, studying at the inn
 #   quests     the Lehan quests and the council
 #   mines      the mines job, from the entrance to the report; dying, wounds and saves
 #   marsh      the marsh road, Oggal, the shrine grounds and the drowned temple
@@ -21,7 +22,7 @@
 # Each part's log is .tour/tour_<part>.log; the summary at the end lists every part's errors.
 set -u
 cd "$(dirname "$0")/.."
-ALL=(start road quests mines marsh north lehan oggal aubermont battle)
+ALL=(start road magic quests mines marsh north lehan oggal aubermont battle)
 parts=("$@")
 [ ${#parts[@]} -eq 0 ] && parts=("${ALL[@]}")
 [ "${parts[0]}" = "all" ] && parts=("${ALL[@]}")

@@ -352,8 +352,19 @@ and the status line names them; the others lie in ambush and are only met by ste
   ranges. The first three party members take most of the blows. Parry makes you harder to hit.
   Hide makes monsters ignore you and doubles your next hit. Clerics and paladins can turn undead.
   Bows need arrows somewhere on the character (they are picked up again after the fight).
-- Spells: mages (Fire Dart), enchanters (Slumber) and clerics (Mend) with at least 1 in Magic
-  get a mana pool of 2 + 3 × Magic (the original kept max magic at 0).
+- Spells (`scripts/data/spells.gd`): Mage, Enchanter and Cleric learn five each, at Magic 1, 3, 5,
+  7 and 9, and the Paladin three, at 2, 5 and 8. Anyone who knows a spell gets a mana pool of
+  2 + 3 × Magic (the original kept max magic at 0). In a fight, Spells lists those with mana
+  enough, then asks for a target; companions acting on their own pick one that suits (heal the
+  hurt, a ward at the start, the strongest attack). Some last the rest of the fight (Arcane Ward,
+  Courage, Valour, the Old Ward against the dead). Outside a fight, healing, Glamour (+2 on the next
+  Talk check) and *Knit the Wound* (a Cleric's Magic check that cures a bad wound, so the badly
+  wounded need not rest at the inn) are cast from the **spell book** (the Spells button on the
+  character sheet), which lists every spell the character could learn: known ones in gold, the
+  rest greyed with what they wait for. A few spells are **found** while exploring, some for one
+  race only (Stone Shell for the Thuug, Fade for the Aeldroe); the scene that finds one says so,
+  and the caster must then be left at an inn to study it (Dismiss offers it), for 2 + its level
+  days.
 - Winning gives experience, silver and sometimes an item. Experience is scaled so grinding does
   not pay: a fight at a character's own power (best fighting ability + Toughness, + 1 for every 2 raises bought in other abilities) gives 1% of
   their next raise, each monster level above doubles it, each below halves it, and three below

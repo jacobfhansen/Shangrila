@@ -15,7 +15,7 @@ Items marked **Open question** need a decision before work starts.
 ## Next steps
 
 ### Simpler mechanics: abilities 1-10 and silver only
-**Built** (except the parts no scene uses yet: climbing, traps and the Nisk nose, more spells).
+**Built** (except the parts no scene uses yet: climbing, traps and the Nisk nose).
 Still to tune: monster numbers once the party grows. It replaces the 1997 rules: six
 attributes rolled 3-18, 22 percentage skills, and coins in copper, silver and gold.
 
@@ -60,6 +60,7 @@ and which ones are *favoured* (cheaper to raise). For spell casters it also deci
 | Warrior | Combat, Toughness, Missile Weapons |
 
 New spells open up as Magic rises: the first at 1, the second at 3, the third at 5, and so on.
+(Built: see "Spells" below.)
 
 **Races give +1 in one ability and a quirk:**
 - Human: +1 in one of the class's favoured abilities. Quick learners: raises cost 10% less.
@@ -118,6 +119,30 @@ Most experience comes from the story; fights are a small trickle.
   in anything, the less easy fights pay. The sheet's Power line shows this full value.
 - **Open question:** should Talk also gate some dialogue replies (like the trait tags do now)?
   And should the Perception check in Lehan (who notices Tikkat) use the new Perception directly?
+
+### Spells (agreed; built)
+The idea came from a badly wounded companion in the drowned house: a priest of high enough level
+should be able to try to heal that in the field, instead of the long walk back to the inn.
+- **Spell lists:** five per casting class, at Magic 1, 3, 5, 7 and 9 (Mage: fire and force;
+  Enchanter: the mind; Cleric: healing and the dead), and three for the Paladin, a half-caster, at
+  Magic 2, 5 and 8. Mana stays 2 + 3 × Magic, for anyone who knows a spell.
+- **In fights and outside:** fight spells are chosen from the Spells action (a list when there is
+  more than one, then the target). Spells for outside a fight (healing, Knit the Wound, Glamour)
+  are cast from the character's spell book, opened from the character sheet.
+- **Curing the badly wounded:** *Knit the Wound*, a Cleric spell at Magic 5: outside fights only,
+  10 mana, and a Magic check that can fail (the mana is spent either way). The inn stays the sure
+  way.
+- **Learning:** most spells open as Magic rises. A few are *found* while exploring (a carving, a
+  teacher, old books): some for certain classes, and some only for one race, whatever the class
+  (a Thuug warrior who learns the Thuug charm gets a small mana pool). A found spell is not known
+  at once: the character must be left at an inn to study it for some days (2 + its level), like
+  resting a wound, and a wound heals meanwhile too.
+- **Found so far:** Old Ward (the Drowned Shrine's carving; Cleric, Paladin, Mage), Tide Song (the
+  Tidefolk elder's truth; Enchanter, Mage), Stone Shell (Ubba in Oggal; Thuug only), Fade (the
+  Aeldroe annals in Aubermont's library; Aeldroe only). Still to place: one for the Nisk, and more
+  further on in the story.
+- The spell book shows every spell the character could learn: the known ones in gold, the rest
+  greyed but readable, with what they wait for (a Magic level, or study at an inn).
 
 ### Own monster names
 The mines have Giant Rats, Cave Bats, Kobolds, Goblins, Giant Spiders, Skeletons, Orcs and
@@ -1773,7 +1798,13 @@ attention and says "something new is happening, or being introduced, here".
   road. Its message after is shortened. And **"tide"**, a memory in the drains under the docks,
   played when the sea gate opens: the king on the sea wall raises his hand, and the sea stands up
   and comes over the Tidefolk's stilt houses and their little people, while far out a boat with
-  two figures in it rows away under the moon.
+  two figures in it rows away under the moon. And **"remnant"** ("Everyone but her"), at the
+  Drowned Shrine's basin when the host leans over the water (Jacob: the first remnant found
+  deserves one): a pale light breathing under black water rises into the host in a white flash;
+  then the memory in gold ink: a white hall open to the sky, banners of beaten armies, the king on
+  his seat under a plain iron crown, the crowd cheering with their arms up; and among them one
+  tall pale woman, in silver, who doesn't cheer, looks up at him, turns and walks out, and the gold
+  fades behind her; back in the temple the basin's water runs clear to plain stone.
 - **Watch again (built):** every cutscene seen is kept (Game.story.cutscenes, in the order
   seen; a new game starts with the prologue's, older saves get what they must have seen). In a
   quest's record a "▶ Watch again: ..." line sits where it happened (written by the dialogue when

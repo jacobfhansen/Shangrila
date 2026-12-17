@@ -118,6 +118,10 @@ var returning := {}      # party index -> true: rallied back, fights again from 
 var rallied := {}        # party index -> true: steadied by a friend, +2 Nerve for the fight
 var lured := {}          # party index -> true: followed a marsh light away (comes back after the fight)
 var came_back := {}      # party index -> true: fled and was rallied back (gets experience)
+## Spells that last the rest of the fight (Spells).
+var shield := {}         # party index -> extra defence (Arcane Ward, Valour: +2; Stone Shell: +4)
+var brave := false       # Courage or Valour: +3 Nerve for everyone
+var undead_ward := false # Old Ward: the dead find it hard to land a blow (-3)
 ## What the last act() did, as data for a view that shows the fight instead of telling it
 ## (BattleStage). Each event is a Dictionary with `type` and `by` (who acted) and, where there is
 ## one, `on` (whom it was aimed at). A party member is {side: "p", i}, a monster {side: "m", g, k}
@@ -309,16 +313,15 @@ static func roll(bonus: int, target: int) -> bool:
 ## What a monster's d10 + atk must reach to hit this character.
 func defence(i: int) -> int:
 	var c: Dictionary = Game.party[i]
-	return 8 + Game.ability(c, "combat") + Game.armor(c) / 2 + (2 if parry.has(i) else 0)
+	return 8 + Game.ability(c, "combat") + Game.armor(c) / 2 + (2 if parry.has(i) else 0) + int(shield.get(i, 0))
 
 
 func available(i: int) -> Dictionary:
 	var c: Dictionary = Game.party[i]
-	var sp := Game.spell_for(c)
 	return {
 		"attack": true,
 		"parry": true,
-		"spells": not sp.is_empty() and c.magic >= sp.cost,
+		"spells": not castable(i).is_empty(),
 		"use": not food_slots(c).is_empty(),
 		"equip": not weapon_slots(c).is_empty(),
 		"turn": (c.cls == Game.CLERIC or c.cls == Game.PALADIN) and not undead_groups().is_empty(),
@@ -338,13 +341,29 @@ func rally_targets(i: int) -> Array:
 	return out
 
 
-## "enemy", "ally" or "" - what an action has to be aimed at.
-func target_kind(i: int, act: String) -> String:
+## The fight spells character `i` knows and has the mana for.
+func castable(i: int) -> Array:
+	var c: Dictionary = Game.party[i]
+	return Spells.known(c, "fight").filter(func(sp): return c.magic >= int(sp.cost))
+
+
+## What a spell has to be aimed at: "enemy" (a group), "ally" (a companion) or "" (nothing).
+static func spell_aim(id: String) -> String:
+	match Spells.LIST.get(id, {}).get("target", ""):
+		"foe", "group":
+			return "enemy"
+		"ally":
+			return "ally"
+	return ""
+
+
+## "enemy", "ally" or "" - what an action has to be aimed at (for a spell: `spell`'s target).
+func target_kind(i: int, act: String, spell := "") -> String:
 	match act:
 		"attack", "turn":
 			return "enemy"
 		"spells":
-			return Game.spell_for(Game.party[i]).get("target", "")
+			return spell_aim(spell)
 		"rally":
 			return "ally"
 	return ""
@@ -408,20 +427,16 @@ func default_order(i: int) -> Dictionary:
 				return {"act": "turn", "target": undead_groups()[0]}
 		"spell":
 			if av.spells:
-				var sp := Game.spell_for(c)
-				if sp.target == "ally":
-					var w := most_wounded()
-					if w >= 0:
-						return {"act": "spells", "target": w, "ally": true}
-				elif sp.name == "Slumber":
-					return {"act": "spells", "target": _biggest_group()}
-				else:
-					return {"act": "spells", "target": _front_group()}
+				var o := _ai_spell(i)
+				if not o.is_empty():
+					return o
 	return {"act": "attack", "target": _front_group()}
 
 
 static func order_text(o: Dictionary, combat: Combat) -> String:
 	var t: String = ACTION_NAMES.get(o.get("act", ""), "")
+	if o.get("act", "") == "spells" and Spells.LIST.has(o.get("spell", "")):
+		t = Spells.LIST[o.spell].name
 	if o.has("target") and combat:
 		var tg: int = o.target
 		if combat.target_kind_of(o) == "ally":
@@ -495,6 +510,8 @@ func nerve(i: int) -> int:
 		n += 2
 	if rallied.has(i):
 		n += 2
+	if brave:
+		n += 3
 	return n
 
 
@@ -741,58 +758,250 @@ func _attack(i: int, gi: int) -> Array:
 	return [line + tail]
 
 
+## A companion's choice of spell, when their tactic is to cast (auto-combat, the road, and the
+## companions the spirit doesn't hold): heal the hurt first, then the spells that last the fight
+## (once, at the start), then the strongest attack that suits the foes. {} if nothing fits.
+func _ai_spell(i: int) -> Dictionary:
+	var can := {}
+	for sp in castable(i):
+		can[sp.id] = sp
+	var hurt := []
+	for j in Game.party.size():
+		var cj: Dictionary = Game.party[j]
+		if not dead.has(j) and not gone.has(j) and float(cj.hits) / maxf(1.0, cj.max_hits) < 0.5:
+			hurt.append(j)
+	if hurt.size() >= 2:
+		for id in ["restoration", "prayer"]:
+			if can.has(id):
+				return {"act": "spells", "spell": id}
+	var w := most_wounded()
+	if w >= 0:
+		for id in ["mend", "lay_hands"]:
+			if can.has(id):
+				return {"act": "spells", "spell": id, "target": w, "ally": true}
+	var undead := not undead_groups().is_empty()
+	if round_no == 0:
+		if can.has("valour") and shield.is_empty():
+			return {"act": "spells", "spell": "valour"}
+		if can.has("arcane_ward") and shield.is_empty() and alive_groups().size() >= 2:
+			return {"act": "spells", "spell": "arcane_ward"}
+		if can.has("old_ward") and undead and not undead_ward:
+			return {"act": "spells", "spell": "old_ward"}
+		if can.has("stone_shell") and not shield.has(i):
+			return {"act": "spells", "spell": "stone_shell"}
+	if can.has("courage") and not brave and not waver.is_empty():
+		return {"act": "spells", "spell": "courage"}
+	if undead and can.has("holy_light"):
+		return {"act": "spells", "spell": "holy_light"}
+	var many := alive_groups().size() >= 2
+	for id in ["firestorm", "deep_slumber", "tide_song"]:
+		if many and can.has(id):
+			return {"act": "spells", "spell": id}
+	var big := _biggest_group()
+	for id in ["mind_blast", "flame_fan"]:
+		if can.has(id) and big >= 0:
+			return {"act": "spells", "spell": id, "target": big}
+	for id in ["thunderbolt", "smite", "fire_dart"]:
+		if can.has(id):
+			return {"act": "spells", "spell": id, "target": _front_group()}
+	if can.has("slumber"):
+		var asleep := alive_groups().filter(func(gi): return not groups[gi].def.get("undead", false))
+		if not asleep.is_empty():
+			return {"act": "spells", "spell": "slumber", "target": asleep[0]}
+	return {}
+
+
 func _cast(i: int, o: Dictionary) -> Array:
 	var c: Dictionary = Game.party[i]
-	var sp := Game.spell_for(c)
-	if sp.is_empty() or c.magic < sp.cost:
+	var sp := Spells.get_spell(o.get("spell", ""))
+	if sp.is_empty() or not Spells.known(c, "fight").any(func(k): return k.id == sp.id):
 		_ev("self", {"what": "fail"})
-		return ["%s tries to cast, but has no mana left." % c.name]
-	c.magic -= sp.cost
-	match sp.name:
-		"Fire Dart":
+		return ["%s reaches for a spell, but it won't come." % c.name]
+	if c.magic < int(sp.cost):
+		_ev("self", {"what": "fail"})
+		return ["%s tries to cast %s, but has no mana left." % [c.name, sp.name]]
+	c.magic -= int(sp.cost)
+	var mg := Game.ability(c, "magic")
+	match sp.id:
+		"fire_dart", "thunderbolt", "smite":
 			var gi := _valid_group(o.get("target", -1))
 			if gi < 0:
 				return []
 			var m: Dictionary = living(gi)[0]
-			var dmg := Game.my_random(2, 7) + Game.ability(c, "magic") / 2
-			var ref := _mref(gi, m)
-			var tail := _hurt(gi, m, dmg)
-			_ev("spell", {"spell": sp.name, "on": ref, "dmg": 0 if groups[gi].def.get("invulnerable", false) else dmg,
-				"kill": m.hp == 0})
-			return ["%s hurls a Fire Dart at the %s for %d!%s" % [c.name, groups[gi].def.name, dmg, tail]]
-		"Slumber":
+			var def: Dictionary = groups[gi].def
+			var dmg := 0
+			var what := ""
+			match sp.id:
+				"fire_dart":
+					dmg = Game.my_random(2, 7) + mg / 2
+					what = "%s hurls a Fire Dart at the %s for %d!"
+				"thunderbolt":
+					dmg = Game.my_random(4, 14) + mg / 2
+					what = "%s calls down a Thunderbolt on the %s for %d!"
+				"smite":
+					var wd: Array = weapon_info(c).dmg
+					dmg = Game.my_random(wd[0], wd[1]) + mg
+					if def.get("undead", false):
+						dmg *= 2
+					what = "%s Smites the %s with a blessed blow for %d!"
+			var line: String = what % [c.name, def.name, dmg]
+			return [line + _spell_hurt(sp, gi, m, dmg)]
+		"flame_fan", "mind_blast":
 			var gi := _valid_group(o.get("target", -1))
 			if gi < 0:
 				return []
 			var def: Dictionary = groups[gi].def
-			if def.get("undead", false):
-				_ev("spell", {"spell": sp.name, "on": _mref(gi, {}), "n": 0, "fail": true})
-				return ["%s casts Slumber, but the %s never sleep." % [c.name, def.plural]]
-			var n := 0
-			for m in living(gi):
-				if roll(Game.ability(c, "magic"), 5 + def.lvl / 2):
-					m.sleep = Game.my_random(2, 3)
-					n += 1
-			_ev("spell", {"spell": sp.name, "on": _mref(gi, {}), "n": n, "fail": n == 0})
-			if n == 0:
-				return ["%s casts Slumber, but the %s shrug it off." % [c.name, def.plural]]
-			return ["%s casts Slumber - %s fall%s asleep." % [c.name, count_name(def, n), "s" if n == 1 else ""]]
-		"Mend":
+			var struck: Array = living(gi).slice(0, 3) if sp.id == "flame_fan" else living(gi)
+			var total := 0
+			var killed := 0
+			for m in struck:
+				var dmg: int = Game.my_random(2, 5) + mg / 3 if sp.id == "flame_fan" else Game.my_random(3, 8)
+				_spell_hurt(sp, gi, m, dmg)
+				total += dmg
+				if m.hp == 0:
+					killed += 1
+				elif sp.id == "mind_blast" and not def.get("invulnerable", false):
+					m.sleep = maxi(m.sleep, 1)   # reeling: loses its next turn
+			var line := "%s casts %s on the %s: %d of them %s, %d in all." % [c.name, sp.name, def.plural,
+				struck.size(), "burn" if sp.id == "flame_fan" else "reel", total]
+			if def.get("invulnerable", false):
+				line += " It does nothing. The %s does not even slow." % def.name
+			elif killed > 0:
+				line += " %s!" % ("The %s dies" % def.name if killed == 1 else "%d of them die" % killed)
+			return [line]
+		"firestorm", "holy_light":
+			var lines := []
+			var any := false
+			for gi in alive_groups():
+				var def: Dictionary = groups[gi].def
+				if sp.id == "holy_light" and not def.get("undead", false):
+					continue
+				any = true
+				var total := 0
+				var killed := 0
+				for m in living(gi):
+					var dmg: int = Game.my_random(3, 8) if sp.id == "firestorm" else Game.my_random(4, 10)
+					_spell_hurt(sp, gi, m, dmg)
+					total += dmg
+					killed += 1 if m.hp == 0 else 0
+				var t := "the %s take %d" % [def.plural, total]
+				if def.get("invulnerable", false):
+					t = "the %s does not even slow" % def.name
+				elif killed > 0:
+					t += " (%d fall)" % killed
+				lines.append(t)
+			if not any:
+				_ev("spell", {"spell": sp.name, "on": {}, "fail": true})
+				return ["%s calls down Holy Light, but nothing here is dead: the living are only dazzled." % c.name]
+			return ["%s casts %s: %s." % [c.name, sp.name, ", ".join(lines)]]
+		"slumber", "deep_slumber":
+			var targets: Array = [_valid_group(o.get("target", -1))] if sp.id == "slumber" else alive_groups()
+			var parts := []
+			for gi in targets:
+				if gi < 0:
+					continue
+				var def: Dictionary = groups[gi].def
+				if def.get("undead", false):
+					_ev("spell", {"spell": sp.name, "on": _mref(gi, {}), "n": 0, "fail": true})
+					parts.append("the %s never sleep" % def.plural)
+					continue
+				var n := 0
+				for m in living(gi):
+					if roll(mg + (2 if sp.id == "deep_slumber" else 0), 5 + def.lvl / 2):
+						m.sleep = Game.my_random(2, 3)
+						n += 1
+				_ev("spell", {"spell": sp.name, "on": _mref(gi, {}), "n": n, "fail": n == 0})
+				parts.append("the %s shrug it off" % def.plural if n == 0
+					else "%s fall%s asleep" % [count_name(def, n), "s" if n == 1 else ""])
+			return ["%s casts %s: %s." % [c.name, sp.name, ", ".join(parts)]]
+		"tide_song":
+			var parts := []
+			for gi in alive_groups():
+				var def: Dictionary = groups[gi].def
+				var n := 0
+				if not def.get("invulnerable", false):
+					for m in living(gi):
+						if roll(mg, 5 + def.lvl / 2):
+							m.sleep = maxi(m.sleep, 1)
+							n += 1
+				_ev("spell", {"spell": sp.name, "on": _mref(gi, {}), "n": n, "fail": n == 0})
+				parts.append("the %s are unmoved" % def.plural if n == 0 else "%s sway%s, lost in it" % [count_name(def, n), "s" if n == 1 else ""])
+			return ["%s sings the Tide Song: %s." % [c.name, ", ".join(parts)]]
+		"mend", "lay_hands":
 			var t: int = o.get("target", i)
 			if dead.has(t) or gone.has(t):
 				t = i
 			var tc: Dictionary = Game.party[t]
 			var was_down: bool = tc.hits <= 0
-			var heal := Game.my_random(2, 6) + Game.ability(c, "magic") / 2
+			var heal: int = Game.my_random(2, 6) + mg / 2 if sp.id == "mend" else Game.my_random(1, 4) + mg
 			heal = mini(heal, tc.max_hits - tc.hits)
 			tc.hits += heal
 			_ev("spell", {"spell": sp.name, "on": _pref(t), "heal": heal})
-			var line := "%s casts Mend, healing %d." % [c.name, heal] if t == i \
-				else "%s casts Mend on %s, healing %d." % [c.name, tc.name, heal]
+			var line := "%s casts %s, healing %d." % [c.name, sp.name, heal] if t == i \
+				else "%s casts %s on %s, healing %d." % [c.name, sp.name, tc.name, heal]
 			if was_down and tc.hits > 0:
 				line += " %s gets back up!" % tc.name
 			return [line]
+		"prayer", "restoration":
+			var parts := []
+			for j in Game.party.size():
+				if dead.has(j) or gone.has(j):
+					continue
+				var tc: Dictionary = Game.party[j]
+				var was_down: bool = tc.hits <= 0
+				var heal: int = tc.max_hits - tc.hits if sp.id == "restoration" else mini(Game.my_random(1, 4) + mg / 4, tc.max_hits - tc.hits)
+				if heal <= 0:
+					continue
+				tc.hits += heal
+				_ev("spell", {"spell": sp.name, "on": _pref(j), "heal": heal})
+				parts.append("%s %d%s" % [tc.name.split(" ")[0], heal, " (back up!)" if was_down and tc.hits > 0 else ""])
+			if parts.is_empty():
+				return ["%s casts %s, but nobody needs it." % [c.name, sp.name]]
+			return ["%s casts %s, healing %s." % [c.name, sp.name, ", ".join(parts)]]
+		"arcane_ward", "valour":
+			for j in Game.party.size():
+				if not dead.has(j):
+					shield[j] = maxi(int(shield.get(j, 0)), 2)
+					_ev("spell", {"spell": sp.name, "on": _pref(j), "buff": "warded"})
+			if sp.id == "valour":
+				brave = true
+				return ["%s raises a blade and calls on Valour: every blow at the company is harder to land, and every heart steadier." % c.name]
+			return ["%s weaves an Arcane Ward round the company: every blow at them is harder to land." % c.name]
+		"courage":
+			brave = true
+			var steadied := waver.keys().map(func(j): return Game.party[j].name.split(" ")[0])
+			waver.clear()
+			for j in Game.party.size():
+				if can_act(j):
+					_ev("spell", {"spell": sp.name, "on": _pref(j), "buff": "steady"})
+			return ["%s casts Courage on the company.%s" % [c.name, " %s stand%s firm again." % [" and ".join(steadied), "s" if steadied.size() == 1 else ""] if not steadied.is_empty() else ""]]
+		"old_ward":
+			undead_ward = true
+			for j in Game.party.size():
+				if can_act(j):
+					_ev("spell", {"spell": sp.name, "on": _pref(j), "buff": "warded"})
+			return ["%s sings the Old Ward, the jailers' binding: the dead will find it hard to land a blow." % c.name]
+		"stone_shell":
+			shield[i] = int(shield.get(i, 0)) + 4
+			_ev("spell", {"spell": sp.name, "on": _pref(i), "buff": "stone"})
+			return ["%s's shell hardens like stone." % c.name]
+		"fade":
+			var t: int = o.get("target", i)
+			if dead.has(t) or gone.has(t):
+				t = i
+			hidden[t] = 2
+			_ev("spell", {"spell": sp.name, "on": _pref(t), "buff": "fades"})
+			return ["%s casts Fade: %s grows faint and is gone from sight." % [c.name, "they" if t == i else Game.party[t].name]]
 	return []
+
+
+## A spell's damage to one monster, with its event; the extra text for a kill.
+func _spell_hurt(sp: Dictionary, gi: int, m: Dictionary, dmg: int) -> String:
+	var ref := _mref(gi, m)
+	var tail := _hurt(gi, m, dmg)
+	_ev("spell", {"spell": sp.name, "on": ref, "dmg": 0 if groups[gi].def.get("invulnerable", false) else dmg,
+		"kill": m.hp == 0})
+	return tail
 
 
 func _use(i: int, o: Dictionary) -> Array:
@@ -910,7 +1119,8 @@ func _monster(gi: int, m: Dictionary) -> Array:
 		return [l0 + _check_dead(t)]
 	var art := "An" if "AEIOU".contains(def.name[0]) else "A"
 	var shoots: bool = def.verb == "shoots"
-	if not roll(def.atk, defence(t)):
+	var atk: int = def.atk - (3 if undead_ward and def.get("undead", false) else 0)
+	if not roll(atk, defence(t)):
 		_ev("miss", {"on": _pref(t), "ranged": shoots, "why": "parry" if parry.has(t) else ""})
 		if parry.has(t):
 			return ["%s %s %s at %s, who parries." % [art, def.name, def.verb, c.name]]

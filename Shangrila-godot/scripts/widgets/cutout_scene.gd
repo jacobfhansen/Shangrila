@@ -18,17 +18,22 @@ extends Control
 ## "tide" (a memory, in the drains under the docks: the king on the sea wall raises his hand, and
 ## the sea stands up and comes over the Tidefolk's stilt houses on the mudflats, while far out a
 ## little boat with two figures in it rows away under the moon).
+## "remnant" (the Drowned Shrine's basin: a pale light breathes under the black water and rises
+## into the host, and the memory it carries draws itself: a white hall open to the sky, the banners
+## of beaten armies, the king under an iron crown, the crowd cheering; and one tall pale woman who
+## doesn't cheer, turns and walks out, and the memory goes with her; then the water runs clear).
 ## The spirit's memories have a style of their own: faded gold ink drawing itself on dark parchment.
 
 signal done
 
 ## Every cutscene there is (the cutscenes tour plays them all: tools/cutscenes.sh).
-const KINDS := ["lehan", "oggal", "aubermont", "tide", "possess:joss", "possess:maera", "possess:ommuk", "possess:ithrae", "possess:tikkat", "fishman"]
+const KINDS := ["lehan", "oggal", "remnant", "aubermont", "tide", "possess:joss", "possess:maera", "possess:ommuk", "possess:ithrae", "possess:tikkat", "fishman"]
 const PANEL := Rect2(100, 40, 440, 300)
-const LENGTHS := {"fishman": 4.6, "possess": 6.4, "lehan": 6.0, "oggal": 6.4, "aubermont": 6.6, "tide": 7.0}
+const LENGTHS := {"fishman": 4.6, "possess": 6.4, "lehan": 6.0, "oggal": 6.4, "aubermont": 6.6, "tide": 7.0, "remnant": 9.0}
 ## Their names in the quest log, where every cutscene seen can be watched again.
 const TITLES := {"possess": "The spirit takes hold", "lehan": "Lehan at evening", "oggal": "Oggal out of the mist",
-	"aubermont": "Aubermont on its four hills", "fishman": "The thing in the warehouse", "tide": "The king's sea"}
+	"aubermont": "Aubermont on its four hills", "fishman": "The thing in the warehouse", "tide": "The king's sea",
+	"remnant": "Everyone but her"}
 
 var kind := "fishman"
 var length := 4.6
@@ -84,7 +89,21 @@ static func seen() -> Array:
 		if Game.story.get("aubermont_seen", false):
 			old.append("aubermont")
 		Game.story["cutscenes"] = old
-	return Game.story.cutscenes
+	var list: Array = Game.story.cutscenes
+	# Cutscenes added after a game passed the moment they play: given to it as if seen there.
+	if LehanQuests.get_q("s_remnant") == "merged" and not "remnant" in list:
+		var at := list.find("oggal")
+		list.insert(at + 1 if at >= 0 else list.size(), "remnant")
+		# and its "Watch again" in the shrine's record, where the host leaned over the basin.
+		for sc in Journal.scenes("marsh"):
+			var i := -1
+			for k in sc.lines.size():
+				if "As the host leans over the water" in str(sc.lines[k]):
+					i = k
+			if i >= 0:
+				sc.lines.insert(i + 1, Journal.cutscene_link("remnant"))
+				break
+	return list
 
 
 static func record(k: String) -> void:
@@ -141,6 +160,8 @@ class _Stage:
 			_aubermont()
 		elif kind == "tide":
 			_tide()
+		elif kind == "remnant":
+			_remnant()
 		else:
 			_fishman_scene()
 
@@ -554,6 +575,132 @@ class _Stage:
 			for hy in range(int(level) + 14, int(H), 14):
 				draw_line(Vector2(156, hy), Vector2(W - 4, hy), Color(ink, ink.a * 0.12), 1.0)
 			_ink(wave, (t - 2.0) / 0.6, ink)
+
+	## The second remnant, in the drowned temple's basin (ShrineQuest._basin).
+	func _remnant() -> void:
+		var W := size.x
+		var H := size.y
+		var basin := Vector2(W / 2.0, 232)
+		# The temple, dark and wet; the basin's rim; the black water, and the light under it.
+		var back := 1.0 - smoothstep(1.5, 2.1, t) + smoothstep(7.4, 7.9, t)
+		if back > 0.0:
+			draw_rect(Rect2(0, 0, W, H), Color("#0a0e10"))
+			for i in 5:   # the hall's columns going off into the dark
+				var x := 30.0 + i * 95.0
+				_card(PackedVector2Array([Vector2(x, 0), Vector2(x + 26, 0), Vector2(x + 24, 190), Vector2(x + 2, 190)]), Color("#141a1c"))
+			draw_colored_polygon(PackedVector2Array([Vector2(0, 190), Vector2(W, 186), Vector2(W, H), Vector2(0, H)]), Color("#0e1214"))
+			var clear := smoothstep(7.5, 8.3, t)
+			_card(_ellipse(basin + Vector2(0, 8), 132, 34, 28), Color("#4a504e"))
+			draw_colored_polygon(_ellipse(basin, 116, 24, 28), Color("#020406").lerp(Color("#5a7a80"), clear))
+			if clear > 0.0:   # the bottom showing through: plain stone, nothing on it
+				for k in 5:
+					draw_colored_polygon(_ellipse(basin + Vector2(-70 + k * 34, 4 + (k % 2) * 6), 14, 4, 10), Color(0.45, 0.5, 0.5, clear * 0.6))
+			# The light: breathing under the surface, then rising out of it.
+			var breath := 0.5 + 0.5 * sin(t * 2.6)
+			var rise := smoothstep(0.9, 1.8, t)
+			var glow := (1.0 - clear) * (1.0 - smoothstep(7.4, 7.6, t) * 0.0)
+			if t < 2.2:
+				var c := basin + Vector2(0, -rise * 140)
+				for r in [60.0, 42.0, 28.0, 16.0]:
+					draw_circle(c, r * (0.8 + 0.2 * breath) * (1.0 + rise * 2.5), Color(0.85, 0.92, 1.0, (0.06 + 0.05 * breath) * glow))
+				draw_circle(c, 6.0 + 3.0 * breath, Color(0.95, 0.98, 1.0, 0.8 * glow))
+			for k in 3:   # ripples
+				var rr := fmod(t * 30.0 + k * 38.0, 110.0)
+				draw_arc(basin, rr, PI, TAU, 24, Color(0.7, 0.8, 0.85, 0.25 * (1.0 - rr / 110.0) * (1.0 - clear)), 1.2)
+			draw_rect(Rect2(0, 0, W, H), Color(0.95, 0.97, 1.0, smoothstep(1.4, 1.8, t) * (1.0 - smoothstep(1.9, 2.4, t))))
+		if back >= 1.0:
+			return
+		# The memory, in gold ink on parchment.
+		var a := 1.0 - back
+		draw_rect(Rect2(0, 0, W, H), Color(0.09, 0.07, 0.05, a))
+		for k in 6:   # the parchment's stains
+			draw_circle(Vector2(40 + k * 73 % 400, 50 + k * 97 % 220), 30 + k * 7, Color(0.16, 0.12, 0.07, 0.35 * a))
+		var mt := t - 2.0
+		# When she leaves, the memory goes with her: the gold fades from the left to the right.
+		var going := smoothstep(4.3, 5.3, mt)
+		var ink := Color(GOLD_INK, a * (0.85 + 0.15 * sin(t * 3.0)) * (1.0 - going * 0.85))
+		var iron := Color(0.62, 0.64, 0.66, ink.a)
+		# The sky over the hall (it has no roof): the sun, and its light coming down.
+		var sun := Vector2(W / 2.0, 26)
+		var sp := PackedVector2Array()
+		for k in 17:
+			sp.append(sun + Vector2.from_angle(k * TAU / 16.0) * 11)
+		_ink(sp, mt / 0.4, ink)
+		for k in 9:
+			var an := PI * 0.15 + k * PI * 0.7 / 8.0
+			_ink(PackedVector2Array([sun + Vector2.from_angle(an) * 16, sun + Vector2.from_angle(an) * (40 + (k % 3) * 12)]), (mt - 0.2 - k * 0.03) / 0.3, Color(ink, ink.a * 0.6))
+		# The floor and the white columns, each topped with its capital, open above.
+		_ink(PackedVector2Array([Vector2(10, 262), Vector2(W - 10, 262)]), (mt - 0.1) / 0.4, ink)
+		for i in 7:
+			var px := 24.0 + i * 65.0
+			_ink(PackedVector2Array([Vector2(px, 262), Vector2(px, 64)]), (mt - 0.15 - i * 0.04) / 0.4, ink)
+			_ink(PackedVector2Array([Vector2(px - 9, 64), Vector2(px + 9, 64), Vector2(px + 6, 70), Vector2(px - 6, 70)]), (mt - 0.5) / 0.2, ink)
+		# Banners of beaten armies, hung between the columns, each with its own mark.
+		for i in 6:
+			var bx := 56.0 + i * 65.0
+			if absf(bx - W / 2.0) < 50:
+				continue
+			var bp := (mt - 0.6 - i * 0.07) / 0.4
+			var sway := sin(t * 1.3 + i) * 1.5
+			_ink(PackedVector2Array([Vector2(bx - 12, 74), Vector2(bx + 12, 74), Vector2(bx + 12 + sway, 118), Vector2(bx + sway, 110),
+				Vector2(bx - 12 + sway, 118), Vector2(bx - 12, 74)]), bp, ink)
+			if bp > 1.0:
+				match i % 3:
+					0: draw_arc(Vector2(bx + sway * 0.5, 92), 5, 0, TAU, 10, ink, 1.2)
+					1: draw_line(Vector2(bx - 6, 86), Vector2(bx + 6 + sway * 0.5, 100), ink, 1.2)
+					2: draw_colored_polygon(PackedVector2Array([Vector2(bx, 84), Vector2(bx + 5, 93), Vector2(bx, 102), Vector2(bx - 5, 93)]), Color(ink, ink.a * 0.7))
+		# The high seat, and the king on it, under a plain iron crown, light around him.
+		var c := Vector2(W / 2.0, 168)
+		_ink(PackedVector2Array([c + Vector2(-28, 60), c + Vector2(-28, -14), c + Vector2(28, -14), c + Vector2(28, 60)]), (mt - 0.7) / 0.4, ink)
+		_ink(PackedVector2Array([c + Vector2(-15, 56), c + Vector2(-11, 2), c + Vector2(11, 2), c + Vector2(15, 56)]), (mt - 0.9) / 0.3, ink)
+		var head := PackedVector2Array()
+		for k in 13:
+			head.append(c + Vector2(cos(k * TAU / 12.0) * 8, -8 + sin(k * TAU / 12.0) * 8))
+		_ink(head, (mt - 1.0) / 0.25, ink)
+		var crown := PackedVector2Array([c + Vector2(-9, -15), c + Vector2(-9, -24), c + Vector2(-4, -19), c + Vector2(0, -26),
+			c + Vector2(4, -19), c + Vector2(9, -24), c + Vector2(9, -15), c + Vector2(-9, -15)])
+		_ink(crown, (mt - 1.15) / 0.3, iron)
+		if mt > 1.3:
+			for k in 12:
+				var an := -PI / 2 + (k - 5.5) * 0.24
+				var r1 := 20.0 + minf(mt - 1.3, 0.6) / 0.6 * (26 + k % 3 * 8)
+				draw_line(c + Vector2(0, -8) + Vector2(cos(an), sin(an)) * 20.0, c + Vector2(0, -8) + Vector2(cos(an), sin(an)) * r1, Color(ink, ink.a * 0.6), 1.4)
+		# The crowd below, standing, arms up, cheering (and meaning it).
+		var her := Vector2(300, 258)   # her place among them
+		for row in 2:
+			for i in 8:
+				var f := Vector2(34 + i * 52 + row * 26, 250 + row * 10)
+				if absf(f.x - c.x) < 34 or f.distance_to(her) < 26:
+					continue
+				var k := clampf((mt - 1.2 - row * 0.2 - absf(i - 3.5) * 0.07) / 0.5, 0.0, 1.0)
+				if k <= 0.0:
+					continue
+				var cheer := 0.5 + 0.5 * sin(t * 7.0 + i * 1.7 + row)
+				_ink(PackedVector2Array([f + Vector2(-6, 0), f + Vector2(-3, -20), f + Vector2(3, -20), f + Vector2(6, 0)]), k * 1.3, ink)
+				if k > 0.7:
+					draw_arc(f + Vector2(0, -25), 4, 0, TAU, 10, ink, 1.4)
+					var up := smoothstep(1.6, 2.2, mt)
+					for side in [-1.0, 1.0]:
+						var hand := (f + Vector2(side * 7, -8)).lerp(f + Vector2(side * (6 + cheer * 3), -36 - cheer * 4), up)
+						draw_line(f + Vector2(side * 3, -18), hand, ink, 1.4)
+		# One of the tall, pale people among them, in silver: she doesn't cheer. She looks up at
+		# him a while, then turns and walks out of the picture, and the gold fades behind her.
+		var sk := clampf((mt - 2.4) / 0.6, 0.0, 1.0)
+		if sk > 0.0:
+			var walk := clampf((mt - 3.4) / 1.8, 0.0, 1.0)
+			var at := her + Vector2(walk * 190.0, 0)
+			var step := sin(mt * 9.0) * 2.0 * (1.0 if walk > 0.0 and walk < 1.0 else 0.0)
+			var facing := -1.0 if mt < 3.3 else 1.0   # toward the seat, then away
+			var silver := Color(0.88, 0.92, 0.98, a * (0.9 + 0.1 * sin(t * 2.0)))
+			_ink(PackedVector2Array([at + Vector2(-7 + step, 0), at + Vector2(-3, -34), at + Vector2(3, -34), at + Vector2(7 - step, 0), at + Vector2(-7 + step, 0)]), sk * 1.4, silver)
+			if sk >= 1.0:
+				draw_arc(at + Vector2(facing * 1.0, -40), 5, 0, TAU, 12, silver, 1.6)
+				draw_line(at + Vector2(-facing * 3, -42), at + Vector2(-facing * 8, -20), silver, 1.2)   # her long hair
+				draw_line(at + Vector2(-3, -30), at + Vector2(-5, -10), silver, 1.4)   # arms down: no cheering
+				draw_line(at + Vector2(3, -30), at + Vector2(5, -10), silver, 1.4)
+				for r in 5:   # a faint light about her, nearly as bright as his
+					draw_line(at + Vector2(0, -40) + Vector2.from_angle(-PI / 2 + (r - 2) * 0.4) * 9, at + Vector2(0, -40) + Vector2.from_angle(-PI / 2 + (r - 2) * 0.4) * 15, Color(silver, silver.a * 0.5), 1.0)
+
 
 	## A line of ink drawn as far as `prog` (0 to 1) along it.
 	func _ink(pts: PackedVector2Array, prog: float, col: Color) -> void:

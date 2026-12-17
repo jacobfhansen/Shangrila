@@ -99,7 +99,7 @@ static func memories() -> Array:
 		out.append({"title": "The broken ward under Lehan", "cut": "",
 			"lines": ["I have been near this before. I don't know when.", "Pale stone, and a door closing."]})
 	if q("s_remnant") == "merged" or Game.remnants() >= 2:
-		out.append({"title": "Everyone but her", "cut": "",
+		out.append({"title": "Everyone but her", "cut": "remnant",
 			"lines": ["A hall of white stone, open to the sky, full of people. A crown of plain iron, heavy and cold. Banners from a dozen beaten armies, and everyone cheering.",
 				"And among the faces, a woman of the tall, pale people. She didn't cheer. She looked at me the way you look at weather, and walked out.",
 				"I was loved. I was. Everyone loved me. Everyone but her."]})

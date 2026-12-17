@@ -4,7 +4,8 @@ extends Node
 ## `--part=mines` for the mines job, from the entrance to the report at the council, `--part=marsh`
 ## for the marsh and the shrine, `--part=north` for Aubermont and the drains (tools/tour.sh lists
 ## every part; it runs them side by side), or
-## `--part=cutscenes` to play only the paper-cutout cutscenes, one after another (tools/cutscenes.sh).
+## `--part=cutscenes` to play only the paper-cutout cutscenes, one after another (tools/cutscenes.sh;
+## `--part=cutscenes:KIND` plays just that one).
 
 var out := ""
 var part := ""
@@ -31,12 +32,14 @@ func _ready() -> void:
 		_oggal_part.call_deferred()
 	elif part == "aubermont":
 		_aubermont_part.call_deferred()
-	elif part == "cutscenes":
+	elif part.begins_with("cutscenes"):
 		_cutscenes_part.call_deferred()
 	elif part == "battle":
 		_battle_part.call_deferred()
 	elif part == "road":
 		_road_part.call_deferred()
+	elif part == "magic":
+		_magic_part.call_deferred()
 	elif part == "marsh":
 		_marsh_part.call_deferred()
 	elif part == "north":
@@ -49,13 +52,16 @@ func _ready() -> void:
 ## halfway through. Run at normal speed by tools/cutscenes.sh, to watch them.
 func _cutscenes_part() -> void:
 	await get_tree().create_timer(0.5).timeout
+	var only := part.get_slice(":", 1) if ":" in part else ""
 	for k in CutoutScene.KINDS:
+		if only != "" and not k.begins_with(only):
+			continue
 		var name_l := Ui.label(Game.main.current, "Cutscene: %s" % k, Vector2(20, 440), 16, Ui.GOLD, 600)
 		var cut := CutoutScene.new()
 		cut.kind = k
 		Game.main.current.add_child(cut)
 		print("cutscene ", k)
-		var shots := [[0.3, "a"], [0.7, "b"]]   # two moments of each (the shot itself takes about 0.4 s)
+		var shots := [[0.3, "a"], [0.7, "b"]] if only == "" else [[0.1, "1"], [0.2, "2"], [0.35, "3"], [0.5, "4"], [0.62, "5"], [0.75, "6"], [0.9, "7"]]   # two moments of each (the shot itself takes about 0.4 s)
 		while is_instance_valid(cut):
 			if not shots.is_empty() and cut.t >= cut.length * shots[0][0]:
 				var sh: Array = shots.pop_front()
@@ -1472,6 +1478,208 @@ func _mines_will() -> void:
 	get_tree().quit()
 
 
+## Magic (Spells): every class's book, each fight spell cast once, the field spells (Knit the
+## Wound on the badly wounded), the found spells told and studied at the inn; the spell book,
+## choosing a spell in a fight, and the inn's study offer, shot.
+func _magic_part() -> void:
+	var m: Node = Game.main
+	Checkpoints.start("mines", "ithrae")
+	await get_tree().create_timer(1.0).timeout
+	var cl := _make("Cleo", Game.CLERIC, 2)
+	var en := _make("Enna", Game.ENCHANTER, 4)
+	var ma := _make("Mago", Game.MAGE, 6)
+	var pa := _make("Pala", Game.PALADIN, 8)
+	var th := _make("Thoro", Game.WARRIOR, 3, Game.THUUG)
+	var ae := _make("Aeli", Game.RANGER, 7, Game.AELDROE)
+	var company := [cl, en, ma, pa, th, ae]
+	for c in company:
+		c.abilities.magic = 1 if c == th or c == ae else 9
+		Game.update_derived(c)
+		c.magic = c.max_magic
+		c.hits = c.max_hits
+	var host: Dictionary = LehanQuests.host_char()
+	Game.party = [host] + company.slice(0, 5)
+	for c in company:
+		print("magic: book ", c.name, " (", Game.CLASSES[c.cls], ", Magic ", Game.ability(c, "magic"), ", mana ", c.max_magic, "): ",
+			Spells.book(c).map(func(sp): return sp.name + ("" if sp.known else " (" + sp.why + ")")))
+	# Found spells: nothing found yet, then each found where it lies.
+	print("magic: found before ", Spells.found_now(), " news ", Spells.news())
+	for kv in ["s_order=known", "d_elder=truth", "marsh_ubba=told", "aub_token=1"]:
+		LehanQuests.apply("q:" + kv)
+	Game.party = [host, cl, en, ma, th, ae]
+	for l in Spells.news():
+		print("magic: news ", l)
+	print("magic: news again (told once) ", Spells.news())
+	print("magic: Thoro may study ", Spells.studyable(th).map(func(sp): return sp.name), " knows ", Spells.known(th).map(func(sp): return sp.name), " mana ", th.max_magic)
+	# Thoro is left at the inn to study it, and comes back knowing it.
+	Game.party.erase(th)
+	Game.roster.append(th)
+	Game.start_study(th, "stone_shell")
+	var waited := Game.pass_days(Spells.study_days("stone_shell") - 1)
+	print("magic: a day short: ", waited, " studying ", th.get("study", ""))
+	print("magic: done: ", Game.pass_days(1), " knows ", Spells.known(th).map(func(sp): return sp.name), " mana ", th.max_magic)
+	Game.roster.erase(th)
+	Game.party.insert(4, th)
+	for pair in [[ae, "fade"], [ma, "old_ward"], [ma, "tide_song"], [cl, "old_ward"], [en, "tide_song"]]:
+		var learned: Array = pair[0].get("spells_learned", [])
+		learned.append(pair[1])
+		pair[0]["spells_learned"] = learned
+	for c in company:
+		Game.update_derived(c)
+		c.magic = c.max_magic
+	# Every fight spell, once each, against a mixed band (living and dead).
+	Game.rng.seed = 4242
+	var fails := []
+	for i in Game.party.size():
+		var c: Dictionary = Game.party[i]
+		for sp in Spells.known(c, "fight"):
+			var cb := Combat.new(0, [{"key": "gloomweaver", "n": 3}, {"key": "oathbound", "n": 2}])
+			c.magic = c.max_magic
+			for c2 in Game.party:
+				c2.hits = maxi(1, c2.max_hits / 3)   # hurt, so the healing shows
+			cb.waver[2] = true
+			cb.events = []
+			cb._by = cb._pref(i)
+			var o := {"act": "spells", "spell": sp.id}
+			match Combat.spell_aim(sp.id):
+				"enemy": o["target"] = 1 if sp.id in ["smite", "thunderbolt"] else 0
+				"ally": o.merge({"target": 1, "ally": true})
+			var before: int = c.magic
+			var lines: Array = cb._cast(i, o)
+			var ok: bool = not lines.is_empty() and c.magic == before - int(sp.cost) and not cb.events.is_empty()
+			if not ok:
+				fails.append(sp.id)
+			print("magic: cast ", sp.id, " -> ", lines, " events ", cb.events.size(), " shield ", cb.shield.size(), " brave ", cb.brave, " ward ", cb.undead_ward, " waver ", cb.waver.size())
+			c.hits = c.max_hits
+		for c2 in Game.party:
+			c2.hits = c2.max_hits
+	print("magic: fight spells that did nothing: ", fails)
+	# What each one casts on its own, at the start of a fight against the dead and the living.
+	var ai := Combat.new(0, [{"key": "gloomweaver", "n": 3}, {"key": "oathbound", "n": 2}])
+	for i in Game.party.size():
+		var c: Dictionary = Game.party[i]
+		c.tactic = "spell"
+		c.magic = c.max_magic
+		print("magic: ", c.name, " on their own: ", Combat.order_text(ai.default_order(i), ai).replace("\n", " -> "))
+	Game.party[1].hits = 2
+	print("magic: with a friend hurt, Cleo: ", Combat.order_text(ai.default_order(1), ai).replace("\n", " -> "))
+	Game.party[1].hits = Game.party[1].max_hits
+	# Outside a fight: Knit the Wound on the badly wounded, Mend, Prayer, Glamour.
+	var hurt: Dictionary = Game.party[4]
+	Game.wound(hurt)
+	print("magic: Thoro wounded ", hurt.get("wounded", false), " max hits ", hurt.max_hits, " targets ", Spells.field_targets("knit_wound", Game.party))
+	for k in 4:
+		cl.magic = cl.max_magic
+		var said := Spells.cast_field(cl, "knit_wound", 4)
+		print("magic: knit try ", k + 1, ": ", said)
+		if not hurt.get("wounded", false):
+			break
+	print("magic: Thoro after: wounded ", hurt.get("wounded", false), " max hits ", hurt.max_hits, " mana left ", cl.magic)
+	Game.party[2].hits = 1
+	print("magic: ", Spells.cast_field(cl, "mend", 2))
+	cl.magic = cl.max_magic
+	for c2 in Game.party:
+		c2.hits = 1
+	print("magic: ", Spells.cast_field(cl, "prayer", -1))
+	cl.magic = 1
+	print("magic: ", Spells.cast_field(cl, "mend", 2))
+	var talk0 := Game.chance(en, "talk", Game.NORMAL)
+	print("magic: ", Spells.cast_field(en, "glamour", 2), " Talk chance ", talk0, "% -> ", Game.chance(en, "talk", Game.NORMAL), "%")
+	Game.check(en, "talk", Game.NORMAL)
+	print("magic: glamour spent after a check: ", not en.get("glamour", false))
+	for c2 in Game.party:
+		c2.hits = c2.max_hits
+		c2.magic = c2.max_magic
+	# The spell book, from the character sheet.
+	Game.party[2].hits = 3
+	Game.wound(Game.party[4])
+	for pair in [[1, "80a_book_cleric"], [3, "80b_book_mage"], [4, "80c_book_thuug"], [0, "80d_book_low"]]:
+		m.goto("view", {"party": true, "index": pair[0], "back": "dungeon", "back_args": {"resume": true}})
+		await get_tree().create_timer(0.4).timeout
+		var v: Node = m.current
+		print("magic: sheet ", Game.party[pair[0]].name, " spells button ", v.spells_btn.visible)
+		v.spells_btn.pressed.emit()
+		await get_tree().create_timer(0.3).timeout
+		await _shot(pair[1])
+		for ch in m.get_children():
+			if ch is SpellBook:
+				if pair[0] == 1:
+					# Cast Knit the Wound from the book: pick Thoro, then the message.
+					ch._on_meta("cast:knit_wound")
+					await get_tree().create_timer(0.3).timeout
+					await _shot("80e_book_cast")
+					m._modal_done.emit(0)
+					await get_tree().create_timer(0.3).timeout
+					await _shot("80f_book_cast_said")
+					m._modal_done.emit(true)
+					await get_tree().create_timer(0.2).timeout
+				ch.close()
+	print("magic: book closed, modal ", m.modal_open)
+	# In a fight: choosing among the spells, then a round played with spells.
+	for c2 in Game.party:
+		c2.hits = c2.max_hits
+		c2.magic = c2.max_magic
+		c2.erase("wounded")
+		Game.update_derived(c2)
+	Game.location = "mines"
+	Game.mine_level = 1
+	Game.pos = MinesArea.START + Vector2i(2, 0)
+	Game.facing = 1
+	Game.story["host_control"] = false   # everyone takes orders, so Mago's spell can be chosen
+	m.goto("dungeon", {"resume": true})
+	await get_tree().create_timer(0.8).timeout
+	var dg: Node = m.current
+	dg.start_combat(Combat.new(0, [{"key": "gloomweaver", "n": 3}, {"key": "oathbound", "n": 2}]))
+	await get_tree().create_timer(0.5).timeout
+	while dg.cur != 3 and dg.phase == "command":
+		dg._on_action("pass")
+		await get_tree().process_frame
+	dg._on_action("spells")
+	await get_tree().create_timer(0.3).timeout
+	await _shot("80g_fight_choose_spell")
+	var opts: Array = dg.combat.castable(3).map(func(sp): return sp.id)
+	m._modal_done.emit(opts.find("flame_fan"))
+	await get_tree().create_timer(0.3).timeout
+	await _shot("80h_fight_spell_target")
+	dg._on_group_picked(0)
+	print("magic: Mago's order ", dg.orders.get(3, {}))
+	dg._on_defaults()
+	for k in 60:
+		await get_tree().create_timer(0.1).timeout
+		if k == 14:
+			await _shot("80i_fight_spells_cast")
+		if dg.phase == "command" or dg.combat == null:
+			break
+	print("magic: after a round: ", dg.log_lines.slice(-8))
+	if dg.combat != null:
+		dg.auto_btn.button_pressed = true
+		dg._on_auto()
+		for k in 400:
+			await get_tree().create_timer(0.1).timeout
+			if dg.combat == null:
+				break
+	if m.modal_open:
+		m._modal_done.emit(true)
+	await get_tree().create_timer(0.5).timeout
+	# The inn: leaving Enna there, with a found spell to study.
+	en.erase("spells_learned")
+	Game.location = "lehan"
+	m.goto("inn")
+	await get_tree().create_timer(0.6).timeout
+	var inn: Node = m.current
+	inn.member = Game.party.find(en)
+	inn._on_dismiss()
+	await get_tree().create_timer(0.3).timeout
+	await _shot("80j_inn_study")
+	m._modal_done.emit(0)
+	await get_tree().create_timer(0.4).timeout
+	print("magic: Enna at the inn: studying ", en.get("study", ""), " for ", Game.rest_left(en), " days, in party ", Game.party.has(en))
+	inn.refresh()
+	await _shot("80k_inn_studying")
+	print("magic part done")
+	get_tree().quit()
+
+
 ## The marsh: the road to Oggal, the village, the shrine grounds and the drowned temple.
 func _marsh_part() -> void:
 	await _marsh_road()
@@ -1625,7 +1833,7 @@ func _temple() -> void:
 	await _shot("50h_memory")
 	await _drive(m.current, [])
 	await get_tree().create_timer(0.6).timeout
-	print("temple: remnant ", LehanQuests.get_q("s_remnant"), " insight ", Game.has_insight(), " remnants ", Game.remnants(),
+	print("temple: cutscenes seen ", CutoutScene.seen(), " remnant ", LehanQuests.get_q("s_remnant"), " insight ", Game.has_insight(), " remnants ", Game.remnants(),
 		" marsh ", Journal.status("marsh"))
 	await _mine_at(2, Vector2i(7, 2), 2)
 	await get_tree().create_timer(0.4).timeout

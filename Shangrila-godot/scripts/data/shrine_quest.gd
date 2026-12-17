@@ -363,6 +363,7 @@ static func _basin(done: bool) -> Array:
 	if _host() != "":
 		out.append({"sp": "There. There you are."})
 	out.append({"n": "As the host leans over the water, the light rises to meet them, and for a moment the hall is somewhere else."})
+	out.append({"fx": "cutout:remnant", "wait": 0.3})
 	out.append({"n": "A hall of white stone, open to the sky, full of people. A crown of plain iron, heavy and cold. Banners from a dozen beaten armies hung along the walls, and the people below cheering, and meaning it. A king who was good at being king. The realm of Shangrila, and every road in it safe."})
 	out.append({"n": "And among the faces, one: a woman of the tall, pale people, nearly as bright as the light coming through the roof. She doesn't cheer. She looks at him the way you look at weather. Then she turns and walks out, and the memory goes with her."})
 	if _host() != "":

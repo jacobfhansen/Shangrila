@@ -173,6 +173,10 @@ func _next() -> void:
 				_journal_lines = Journal.begin(journal, journal_place)
 			_journal_lines.append(Journal.cutscene_link(st.fx.substr(7)))
 		effect.emit(st.fx)
+		# A spell found by what just happened (Spells): said at once, after it.
+		var found := Spells.news()
+		for k in found.size():
+			steps.insert(idx + 1 + k, {"n": found[k]})
 		timer.start(st.get("wait", 1.4))
 		return
 	if st.has("choice"):

@@ -344,7 +344,7 @@ func tactics() -> void:
 		for k in opts:
 			var label: String = Game.TACTICS[k]
 			if k == "spell":
-				label = Game.spell_for(c).name
+				label = "Cast spells"
 			ob.add_item(label)
 		ob.selected = opts.find(Game.tactic(c))
 		ob.item_selected.connect(func(idx: int): c.tactic = opts[idx])

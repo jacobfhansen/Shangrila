@@ -48,6 +48,7 @@ var auto_btn: Button
 var orders := {}
 var cur := -1          # party index being given orders
 var pending := ""      # action waiting for a target
+var pending_spell := "" # the spell chosen, while its target is picked
 var phase := ""        # "", "command", "target", "resolve"
 var auto := false
 var fast := false      # hurry the current round
@@ -834,9 +835,9 @@ func _show_command() -> void:
 	var av := combat.available(cur)
 	for k in act_buttons:
 		act_buttons[k].disabled = not av[k]
-	var sp := Game.spell_for(Game.party[cur])
-	act_buttons["spells"].tooltip_text = ("%s (%d mana): %s (S)" % [sp.name, sp.cost, sp.desc]) if not sp.is_empty() \
-		else "%s knows no spells" % Game.party[cur].name
+	var known := Spells.known(Game.party[cur], "fight")
+	act_buttons["spells"].tooltip_text = ("Cast a spell (S): %s" % ", ".join(known.map(func(sp): return "%s (%d)" % [sp.name, sp.cost]))) \
+		if not known.is_empty() else "%s knows no spells for a fight" % Game.party[cur].name
 	act_buttons["spells"].tooltip_text = Ui.tip(act_buttons["spells"].tooltip_text)
 	defaults_btn.disabled = false
 	tactics_btn.disabled = false
@@ -875,11 +876,29 @@ func _on_action(act: String) -> void:
 				return
 			_ask_target(act, "ally")
 		"attack", "spells", "turn":
-			var kind := combat.target_kind(cur, act)
+			var spell := ""
+			if act == "spells":
+				var can := combat.castable(cur)
+				if can.size() == 1:
+					spell = can[0].id
+				else:
+					var pick: int = await Game.main.choose("Which spell should %s cast? (mana %d)" % [c.name, c.magic],
+						can.map(func(sp): return "%s (%d)" % [sp.name, sp.cost]))
+					if pick < 0 or combat == null:
+						return
+					spell = can[pick].id
+				pending_spell = spell
+				if combat.target_kind(cur, act, spell) == "":
+					orders[cur] = {"act": act, "spell": spell}
+					_commit()
+					return
+			var kind := combat.target_kind(cur, act, spell)
 			if kind == "enemy":
 				var choices := combat.undead_groups() if act == "turn" else combat.alive_groups()
 				if choices.size() == 1:
 					orders[cur] = {"act": act, "target": choices[0]}
+					if act == "spells":
+						orders[cur]["spell"] = spell
 					_commit()
 					return
 				stage.filter = combat.is_undead if act == "turn" else Callable()
@@ -904,13 +923,16 @@ func _ask_target(act: String, kind: String) -> void:
 		status_label.text = "%s: click the one to rally. (Esc to go back)" % Game.party[cur].name
 	else:
 		stage.filter = func(i: int) -> bool: return not combat.dead.has(i) and not combat.gone.has(i)
-		status_label.text = "%s: click the one to heal. (Esc to go back)" % Game.party[cur].name
+		status_label.text = "%s: click the one to %s. (Esc to go back)" % [Game.party[cur].name,
+			"hide" if pending_spell == "fade" else "heal"]
 
 
 func _on_group_picked(gi: int) -> void:
 	if phase != "target":
 		return
 	orders[cur] = {"act": pending, "target": gi}
+	if pending == "spells":
+		orders[cur]["spell"] = pending_spell
 	stage.targeting = ""
 	_commit()
 
@@ -920,6 +942,8 @@ func _on_ally_picked(i: int) -> void:
 	if phase != "target" or stage.targeting != "ally":
 		return
 	orders[cur] = {"act": pending, "target": i, "ally": true}
+	if pending == "spells":
+		orders[cur]["spell"] = pending_spell
 	stage.targeting = ""
 	_commit()
 
@@ -947,6 +971,8 @@ func _on_portrait_input(e: InputEvent, i: int) -> void:
 	if pending != "rally" and (combat.dead.has(i) or combat.gone.has(i)):
 		return
 	orders[cur] = {"act": pending, "target": i, "ally": true}
+	if pending == "spells":
+		orders[cur]["spell"] = pending_spell
 	_commit()
 
 
