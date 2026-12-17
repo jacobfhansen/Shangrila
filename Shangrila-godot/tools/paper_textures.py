@@ -325,11 +325,15 @@ def gate_front():
     # The arch, and through it the road going off between green fields under the sky.
     c.arch(40, 230, 216, H + 2, shade(stone, 0.7))
     c.arch(54, 244, 202, H + 2, SKY, shadow=False)
-    c.rect(54, 470, 202, H + 2, (130, 160, 96), shadow=False)
+    c.rect(50, 470, 206, H + 2, (130, 160, 96), shadow=False)
     # Two hills, kept inside the opening (the arch's stone stands in front of the land beyond).
     c.ellipse(100, 470, 46, 18, (112, 146, 84), shadow=False, n=16, a0=np.pi, a1=2 * np.pi)
     c.ellipse(170, 474, 32, 14, (150, 176, 110), shadow=False, n=16, a0=np.pi, a1=2 * np.pi)
     c.cut([(116, 470), (140, 470), (196, H + 2), (60, H + 2)], (196, 176, 136), shadow=False)
+    # The fields are cut a little wide and the arch's stone sides laid back over them, so no
+    # sliver of sky shows down the sides below the horizon.
+    for x0, x1 in ((40, 55), (201, 216)):
+        c.rect(x0, 466, x1, H + 2, shade(stone, 0.7), shadow=False)
     for x in range(64, 200, 18):                                              # the portcullis, raised
         c.line((x, 246), (x, 300), 5, (50, 44, 40))
     c.line((54, 296), (202, 296), 6, (50, 44, 40))

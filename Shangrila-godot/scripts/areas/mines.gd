@@ -519,16 +519,18 @@ func _breach(root: Node3D, at: Vector3) -> void:
 
 
 ## A placed group standing guard where it is (MinesQuest.ON_GUARD): paper cut-outs that sway on
-## the spot but never walk, until beaten. Up to three figures, the biggest kind first.
+## the spot but never walk, until beaten. One figure per monster (up to five), the leader in front.
 func _guards(root: Node3D, at: Vector3, k: String) -> void:
-	var defs: Array = []
-	var n := 0
+	var each: Array = []   # the group's monsters in order, as many of each as there are
 	for f in MinesQuest.GROUPS[k].m:
-		defs.append(Combat.MONSTERS[f.key])
-		n += int(f.n)
+		for j in int(f.n):
+			each.append(Combat.MONSTERS[f.key])
+	var n := each.size()
 	var offs: Array = [[Vector3.ZERO], [Vector3(-0.4, 0, 0.15), Vector3(0.42, 0, -0.2)],
-		[Vector3(-0.5, 0, 0.25), Vector3(0.5, 0, 0.1), Vector3(0.0, 0, -0.35)]][clampi(n, 1, 3) - 1]
-	MonsterArt.stand_defs(root, defs, at, 1.95, offs)
+		[Vector3(-0.5, 0, 0.25), Vector3(0.5, 0, 0.1), Vector3(0.0, 0, -0.35)],
+		[Vector3(-0.15, 0, 0.35), Vector3(0.55, 0, 0.05), Vector3(-0.6, 0, -0.1), Vector3(0.15, 0, -0.45)],
+		[Vector3(0.0, 0, 0.4), Vector3(0.6, 0, 0.1), Vector3(-0.6, 0, 0.05), Vector3(0.35, 0, -0.45), Vector3(-0.35, 0, -0.5)]][clampi(n, 1, 5) - 1]
+	MonsterArt.stand_defs(root, each.slice(0, offs.size()), at, 1.95, offs)
 
 
 func _bones(root: Node3D, at: Vector3, n: int) -> void:

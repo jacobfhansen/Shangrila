@@ -693,6 +693,14 @@ func _draw_fighter(f: Fighter) -> void:
 	# Lying: turned on its side about the feet, the head toward the back of its own side.
 	var ang := f.tilt * PI * 0.5 * (-flip)
 	var lift := f.lift * (1.0 - f.tilt) + (sway * 2.0 if f.lift > 0 else 0.0)
+	if lift > 4.0:
+		# A flyer rides on a toy-theatre rod: a thin dark stick from its ring up to its body,
+		# so it reads as standing on that spot (and hit there), not loose in the air.
+		var top := feet - Vector2(0, lift)
+		var rod := Color(0.16, 0.11, 0.07, 0.85 * tint.a)
+		draw_line(feet + Vector2(1, 1), top + Vector2(1, 1), Color(0, 0, 0, 0.25 * tint.a), 2.0)
+		draw_line(feet, top, rod, 1.6)
+		draw_circle(feet, 2.0, rod)
 	draw_set_transform(feet - Vector2(0, lift), ang + sway * 0.02, Vector2(flip, 1.0))
 	if f.side == "p":
 		var hgt := f.box
