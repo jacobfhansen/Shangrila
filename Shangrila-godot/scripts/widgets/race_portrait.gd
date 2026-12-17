@@ -25,6 +25,7 @@ const INK := Color("#1a1008")
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clip_contents = true   # shoulders and shells stay inside the frame
 
 
 func _c(key: String, fallback: String) -> Color:
@@ -54,7 +55,8 @@ func _draw() -> void:
 	if dim:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.55))
 	var edge := Color("#e8c46a") if highlight else Color("#8a6a3a")
-	draw_rect(Rect2(Vector2.ZERO, size), edge, false, 2.0 if highlight else 1.0)
+	var ew := 2.0 if highlight else 1.0
+	draw_rect(Rect2(Vector2.ONE * ew / 2.0, size - Vector2.ONE * ew), edge, false, ew)   # wholly inside the box
 
 
 func _shoulders(col: Color, wide := 26.0) -> void:

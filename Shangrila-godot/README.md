@@ -275,7 +275,8 @@ Chests, levers, lifts and ladders sit in niches off the passages and are used fr
 they never block the way. Clicking a portrait opens that character's sheet; Leave comes back.
 The map (M) draws every square you have walked and marks what you have seen beside it (camps,
 chests, levers, lifts, ways up and down, blocked ways, people), with a legend underneath that
-lists only what has been found on that level.
+lists only what has been found on that level. Open squares beside walked ones that you have not
+walked yet are pencilled in (a faint wash, a dashed outline), so every way not yet taken shows.
 Thin mineral threads (helictites) hang from the ceilings here and there, twisting and branching
 like spider's legs; they are grown from each square's coordinates, so they never move.
 

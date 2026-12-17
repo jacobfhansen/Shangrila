@@ -43,6 +43,8 @@ func _draw() -> void:
 		return
 	var c: Color = it.col
 	draw_set_transform(Vector2.ZERO, 0.0, size / 32.0)
+	if _look(it.get("look", ""), c):
+		return
 	match it.shape:
 		"sword":
 			_poly([Vector2(10, 21), Vector2(25, 5), Vector2(27, 7), Vector2(12, 23)], c)
@@ -294,3 +296,105 @@ func _draw() -> void:
 		var o := star.duplicate()
 		o.append(star[0])
 		draw_polyline(o, DARK, 1.0, true)
+
+
+## Items that share a shape but should not look alike: each has its own drawing, picked by the
+## item's "look" (Game._make_items). Returns false when there is none, for the shape's drawing.
+func _look(look: String, c: Color) -> bool:
+	match look:
+		"steel_sword":
+			# Broad and plain: a wide blade with a fuller down it, a straight steel guard with
+			# knobbed ends, a leather-wrapped grip and a round steel pommel.
+			_poly([Vector2(9, 19), Vector2(23, 4), Vector2(28, 3), Vector2(27, 8), Vector2(13, 23)], c)
+			draw_line(Vector2(12, 20), Vector2(25, 6), c.darkened(0.3), 1.0)
+			draw_line(Vector2(5, 17), Vector2(15, 27), STEEL.darkened(0.15), 3.0)
+			draw_circle(Vector2(5, 17), 1.8, STEEL.darkened(0.15))
+			draw_circle(Vector2(15, 27), 1.8, STEEL.darkened(0.15))
+			draw_line(Vector2(10, 22), Vector2(5, 27), Color("#3a2414"), 3.5)
+			for k in 3:
+				var q := Vector2(9.2, 22.8) - Vector2(1.3, -1.3) * k
+				draw_line(q + Vector2(-1.4, -1.4), q + Vector2(1.4, 1.4), Color("#6a4a2a"), 0.8)
+			draw_circle(Vector2(4, 28), 2.4, STEEL)
+		"jailer_blade":
+			# Old and cold: a long narrow blade with a cold blue line down it, a black iron guard
+			# bent toward the blade, and a ring for a pommel, like a jailer's key ring.
+			_poly([Vector2(11, 20), Vector2(27, 3), Vector2(29, 3), Vector2(13, 22)], c)
+			draw_line(Vector2(13, 20), Vector2(27, 4.5), Color("#a8d8ff"), 0.8)
+			draw_polyline(PackedVector2Array([Vector2(7, 14), Vector2(8, 18), Vector2(11, 21), Vector2(14, 24),
+				Vector2(18, 25)]), Color("#2a2a30"), 2.4)
+			draw_line(Vector2(11, 21), Vector2(6, 26), Color("#2a2a30"), 3)
+			draw_arc(Vector2(4.5, 27.5), 2.6, 0, TAU, 14, Color("#2a2a30"), 1.6)
+		"steel_cap":
+			# A close, low cap of bright steel: no nose guard, a riveted band, a little brim.
+			var cap := [Vector2(6, 22)]
+			for i in 13:
+				cap.append(Vector2(16, 22) + Vector2.from_angle(PI + PI * i / 12.0) * Vector2(10, 8))
+			_poly(cap, c)
+			draw_arc(Vector2(13, 18), 4, PI * 1.1, PI * 1.5, 6, c.lightened(0.5), 1.2)   # shine
+			_poly([Vector2(3, 22), Vector2(29, 22), Vector2(27, 25), Vector2(5, 25)], c.darkened(0.2))
+			for x in [8, 12, 16, 20, 24]:
+				draw_circle(Vector2(x, 20.5), 0.9, c.darkened(0.5))
+		"round_shield":
+			# Oak planks in a round, an iron rim and an iron boss.
+			_poly(_ell(Vector2(16, 16), 13, 13, 24), c)
+			for x in [11, 16, 21]:
+				draw_line(Vector2(x, 4), Vector2(x, 28), c.darkened(0.35), 1.0)
+			draw_arc(Vector2(16, 16), 12.5, 0, TAU, 28, Color("#5a5a60"), 2.0)
+			draw_circle(Vector2(16, 16), 4, Color("#8a8f99"))
+			draw_circle(Vector2(15, 15), 1.4, Color("#c8ccd4"))
+		"ward_shield":
+			# The kite shield, its face etched with a ring of old warding lines.
+			_poly([Vector2(6, 4), Vector2(26, 4), Vector2(26, 15), Vector2(16, 29), Vector2(6, 15)], c)
+			var ink := Color("#cfe8ff")
+			draw_arc(Vector2(16, 13), 6, 0, TAU, 20, ink, 1.0)
+			for k in 6:
+				var d := Vector2.from_angle(TAU * k / 6.0 - PI / 2)
+				draw_line(Vector2(16, 13) + d * 6, Vector2(16, 13) + d * 8.5, ink, 1.0)
+			draw_line(Vector2(16, 9), Vector2(16, 17), ink, 1.0)
+			draw_line(Vector2(13, 11), Vector2(19, 15), ink, 1.0)
+			draw_line(Vector2(16, 21), Vector2(16, 26), ink, 1.0)
+		"shell_shield":
+			# Plates of river-turtle shell laid on a wicker oval.
+			_poly(_ell(Vector2(16, 16), 12, 14, 24), Color("#a08850"))
+			for i in 12:   # the wicker showing at the rim
+				var d := Vector2.from_angle(TAU * i / 12.0)
+				draw_line(Vector2(16, 16) + d * Vector2(10, 12), Vector2(16, 16) + d * Vector2(12, 14), Color("#6a5228"), 1.0)
+			var plates := [Vector2(16, 9), Vector2(11, 14), Vector2(21, 14), Vector2(16, 17), Vector2(11, 21), Vector2(21, 21), Vector2(16, 24)]
+			for q in plates:
+				var hexp := []
+				for k in 6:
+					hexp.append(q + Vector2.from_angle(TAU * k / 6.0) * 3.6)
+				_poly(hexp, c)
+		"hooded_robe":
+			# Heavy wool, long and plain, its hood thrown back over the shoulders; a cord belt.
+			_poly([Vector2(10, 5), Vector2(22, 5), Vector2(29, 15), Vector2(25, 18), Vector2(22, 14),
+				Vector2(27, 30), Vector2(5, 30), Vector2(10, 14), Vector2(7, 18), Vector2(3, 15)], c)
+			_poly(_ell(Vector2(16, 6), 7, 4.5, 16), c.darkened(0.3))   # the hood
+			draw_line(Vector2(13, 17), Vector2(12, 29), c.darkened(0.35), 1.0)   # folds
+			draw_line(Vector2(19, 17), Vector2(21, 29), c.darkened(0.35), 1.0)
+			draw_line(Vector2(9, 17), Vector2(23, 17), Color("#c0a070"), 1.2)
+			draw_line(Vector2(15, 17), Vector2(14, 23), Color("#c0a070"), 1.0)
+		"leather_pants":
+			# Boiled leather: stitched seams down the legs and a lace at the waist.
+			_poly([Vector2(9, 4), Vector2(23, 4), Vector2(25, 29), Vector2(18, 29), Vector2(16, 12), Vector2(14, 29), Vector2(7, 29)], c)
+			draw_rect(Rect2(9, 4, 14, 3), c.darkened(0.3))
+			draw_line(Vector2(14, 5.5), Vector2(18, 5.5), Color("#e0c890"), 1.0)
+			for k in 5:
+				draw_line(Vector2(9.5 + k * 0.4, 10 + k * 4), Vector2(9.7 + k * 0.4, 12 + k * 4), c.lightened(0.45), 0.8)
+				draw_line(Vector2(22.5 - k * 0.4 + 1, 10 + k * 4), Vector2(22.3 - k * 0.4 + 1, 12 + k * 4), c.lightened(0.45), 0.8)
+		"old_page":
+			# Brittle and old: a yellowed sheet crumbling at its edges, close lines of an old
+			# hand, and the tower-in-chain mark of the jailers.
+			_poly([Vector2(7, 5), Vector2(12, 4), Vector2(14, 6), Vector2(19, 3), Vector2(25, 5), Vector2(24, 11),
+				Vector2(26, 16), Vector2(24, 22), Vector2(25, 28), Vector2(17, 29), Vector2(14, 27), Vector2(8, 29),
+				Vector2(9, 22), Vector2(6, 16), Vector2(8, 10)], c.darkened(0.08))
+			for i in 4:
+				var pts := PackedVector2Array()
+				for k in 7:
+					pts.append(Vector2(10 + k * 2, 9 + i * 3.5 + (0.8 if k % 2 else 0.0)))
+				draw_polyline(pts, Color("#4a3018"), 0.8)
+			draw_arc(Vector2(17, 24), 3, 0, TAU, 12, Color("#5a3a20"), 0.9)
+			draw_rect(Rect2(16, 22.5, 2, 3), Color("#5a3a20"))
+		_:
+			return false
+	return true

@@ -35,6 +35,7 @@ const BG := [Color("#2a2018"), Color("#182028"), Color("#20281a"), Color("#281a2
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clip_contents = true   # shoulders and shells stay inside the frame
 
 
 ## Icons from Game.PORTRAIT_CAST on are the pre-made characters, drawn by RacePortrait.
@@ -78,7 +79,8 @@ func _draw() -> void:
 	else:
 		_draw_face()
 	var edge := Color("#ff6040") if highlight else Color("#8a6a3a")
-	draw_rect(r, edge, false, 2.0 if highlight else 1.0)
+	var ew := 2.0 if highlight else 1.0
+	draw_rect(Rect2(Vector2.ONE * ew / 2.0, size - Vector2.ONE * ew), edge, false, ew)   # wholly inside the box
 
 
 func _draw_face() -> void:

@@ -4,7 +4,9 @@ extends Control
 ## (MinesArea), with a pulsating marker for the party. Things you have seen are marked with a symbol:
 ## a thing is seen once you have stood on its square or beside it, so niches with a chest, lever or
 ## lift (never stood on) are drawn closed, with their symbol, instead of looking like open passage.
-## Under the map, a legend lists the symbols found so far on this level.
+## Under the map, a legend lists the symbols found so far on this level. An open square beside one
+## you have walked, not yet walked itself, is pencilled in (a faint wash, a dashed outline): the
+## way goes on there.
 
 const WAY := Color(0.12, 0.25, 0.55)
 const SAFE := Color(0.15, 0.42, 0.15)
@@ -110,10 +112,22 @@ func _draw() -> void:
 				marks[nb] = nm
 				if not _rock(lv, nb):
 					seen[nb] = true
+	# The ways on: open squares beside walked ones, not walked or seen themselves.
+	var ahead := {}   # cell -> true
+	for cell: Vector2i in seen:
+		if not Game.visited.has(Vector3i(cell.x, cell.y, Game.vz())):
+			continue
+		for d in 4:
+			var nb: Vector2i = cell + Game.DIR_VEC[d]
+			if nb.x < 0 or nb.y < 0 or nb.x >= n.x or nb.y >= n.y or seen.has(nb) or _rock(lv, nb):
+				continue
+			ahead[nb] = true
 	var found := []
 	for k in MARKS:
 		if k in marks.values():
 			found.append(k)
+	if not ahead.is_empty():
+		found.append("ahead")
 
 	# Room for the legend under the map: three columns.
 	var rows := ceili(found.size() / 3.0)
@@ -124,6 +138,8 @@ func _draw() -> void:
 	var floor_rects := []
 	for cell: Vector2i in seen:
 		floor_rects.append(Rect2(o + Vector2(cell.x * cs, cell.y * cs), Vector2(cs, cs)))
+	for cell: Vector2i in ahead:
+		_pencilled(Rect2(o + Vector2(cell.x * cs, cell.y * cs), Vector2(cs, cs)), cell, seen)
 	PaperDraw.blocks(self, floor_rects, Color("#c9a674"), 0.9)
 	for cell: Vector2i in marks:
 		var mk: Array = MARKS[marks[cell]]
@@ -143,7 +159,24 @@ func _draw() -> void:
 	var top := o.y + cs * n.y + 6
 	var colw := (size.x - 16) / 3.0
 	for i in found.size():
-		var mk: Array = MARKS[found[i]]
 		var at := Vector2(8 + (i % 3) * colw, top + (i / 3) * 13 + 10)
+		if found[i] == "ahead":
+			_pencilled(Rect2(at + Vector2(1.5, -9), Vector2(9, 9)), Vector2i(-9, -9), {})
+			draw_string(f, at + Vector2(14, 0), "Unexplored", HORIZONTAL_ALIGNMENT_LEFT, colw - 16, 10, INK)
+			continue
+		var mk: Array = MARKS[found[i]]
 		draw_string(f, at, mk[0], HORIZONTAL_ALIGNMENT_CENTER, 12, 11, mk[2])
 		draw_string(f, at + Vector2(14, 0), mk[1], HORIZONTAL_ALIGNMENT_LEFT, colw - 16, 10, INK)
+
+
+## A square pencilled in, not yet cut: a faint wash, and a dashed outline on the sides that do
+## not join a walked square in `seen` (`cell` is the square's place on the map).
+func _pencilled(r: Rect2, cell: Vector2i, seen: Dictionary) -> void:
+	draw_rect(r, Color(0.79, 0.65, 0.45, 0.32))
+	var pencil := Color(0.36, 0.3, 0.24, 0.75)
+	var dash := maxf(1.5, r.size.x / 5.0)
+	var corners := [r.position, r.position + Vector2(r.size.x, 0), r.end, r.position + Vector2(0, r.size.y)]
+	for d in 4:   # sides in Game.DIR_VEC order: north, east, south, west
+		if seen.has(cell + Game.DIR_VEC[d]):
+			continue
+		draw_dashed_line(corners[d], corners[(d + 1) % 4], pencil, 1.0, dash)
