@@ -20,7 +20,10 @@ Run it: open the folder in Godot 4.7 and press Play, or run `godot-4 --path .` f
   portrait to give it to them. The same items **stack** in a backpack slot, with the count in the
   lower right corner (quest items never stack, and worn or held slots hold one). Dragging moves
   the whole stack, except onto a body slot (one) or Eat (one); stacks merge when dropped on each
-  other, and older saves have their loose items gathered into stacks.
+  other, and older saves have their loose items gathered into stacks. Dropped on a slot that holds
+  something else, the two **swap**: a sword onto the hand that holds one trades places with it (the
+  old one goes where the new one came from, or into the pack when one is taken off a stack); a swap
+  that would put something where it can't go (a sword on the head) is refused.
 - **Shop:** the Lehan weapon smith stock (including the three duplicate longswords), plus the
   basket and money display. Prices are now in silver. *Sell* shows what the smith buys from the
   packs (weapons, bows, arrows, quivers, armour and shields, the ore): half the price, the ore
@@ -515,11 +518,17 @@ with simple choices (see `scripts/checkpoints.gd`).
 
 
 **The tour:** `tools/tour.sh` visits every screen, saves screenshots into `.tour/`, and runs a few
-rule checks (see `scripts/dev_tour.gd`). `tools/tour.sh quests` runs only the Lehan quests and the
-council, `tools/tour.sh mines` the mines job from the entrance to the report, and `tools/tour.sh
-lehan` views of Lehan's streets, inn, smith and council. The whole tour
-takes under a minute: the script turns vsync off (so a hidden window isn't slowed to a frame a
-second) and runs time 5x faster (`TOUR_TIME_SCALE` changes it). The log is `.tour/tour.log`, and
-the tour writes its own saves (`tour_save_*.json`), never the player's. By hand it is
-`godot-4 --path . -- --tour=$PWD/.tour [--part=quests|mines]`. It also simulates 200 auto-fights
-at several depths and prints the win rate, which is handy when tuning monsters in `scripts/combat.gd`.
+rule checks (see `scripts/dev_tour.gd`). It is split into parts, each its own copy of Godot, and
+runs them side by side: `start` (the title, the inn, a character, the shop, a first fight, saving),
+`road` (a new game to Lehan), `quests` (the Lehan quests and the council), `mines` (the mines job
+to the report; dying and saves), `marsh` (Oggal, the shrine and the temple), `north` (the road
+north, Aubermont and the drains), `lehan`, `oggal` and `aubermont` (views of the towns) and
+`battle` (the fight stage). `tools/tour.sh` runs them all (about a minute and a half), and
+`tools/tour.sh mines battle` just those. Each part throws its own fixed dice, so a run can be
+repeated and its log compared with the last one; the logs are `.tour/tour_<part>.log`, and the
+summary at the end lists each part's time and errors. The script turns vsync off, caps each copy
+at 60 frames a second (`TOUR_FPS`) so they don't crowd each other out, and runs time 5x faster
+(`TOUR_TIME_SCALE`). Each part writes its own saves (`tour_save_<part>_*.json`) and leaves the
+player's saves and settings alone. By hand it is `godot-4 --path . -- --tour=$PWD/.tour
+--part=mines`. It also simulates 200 auto-fights at several depths and prints the win rate,
+which is handy when tuning monsters in `scripts/combat.gd`.

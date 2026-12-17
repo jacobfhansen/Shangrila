@@ -17,7 +17,14 @@ func _ready() -> void:
 	var host := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--tour="):
-			Game.SAVE_PREFIX = "user://tour_save"   # never touch the player's own saves
+			# Never touch the player's own saves or settings; each part has saves of its own, so
+			# parts can run side by side (tools/tour.sh all).
+			var part := ""
+			for b in OS.get_cmdline_user_args():
+				if b.begins_with("--part="):
+					part = "_" + b.substr(7)
+			Game.SAVE_PREFIX = "user://tour_save" + part
+			BattleStage.keep_settings = false
 			var tour: GDScript = load("res://scripts/dev_tour.gd")
 			if tour == null or not tour.can_instantiate():
 				printerr("The tour script does not load (see the errors above).")

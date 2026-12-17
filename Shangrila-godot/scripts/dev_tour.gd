@@ -1,7 +1,9 @@
 extends Node
 ## Developer aid: `godot --path . -- --tour=<dir>` visits every screen and saves screenshots.
 ## Add `--part=quests` to run only the Lehan quests and the council (the whole tour is long), or
-## `--part=mines` for the mines job, from the entrance to the report at the council, or
+## `--part=mines` for the mines job, from the entrance to the report at the council, `--part=marsh`
+## for the marsh and the shrine, `--part=north` for Aubermont and the drains (tools/tour.sh lists
+## every part; it runs them side by side), or
 ## `--part=cutscenes` to play only the paper-cutout cutscenes, one after another (tools/cutscenes.sh).
 
 var out := ""
@@ -15,6 +17,10 @@ func _ready() -> void:
 			out = a.substr(7)
 		if a.begins_with("--part="):
 			part = a.substr(7)
+	# The same dice on every run of a part (and different ones for each part), so a run can be
+	# repeated and its log compared with the last one's.
+	Game.rng.seed = hash("tour:" + part)
+	seed(hash("tour:" + part))
 	if part == "quests":
 		_quests_only.call_deferred()
 	elif part == "mines":
@@ -29,6 +35,12 @@ func _ready() -> void:
 		_cutscenes_part.call_deferred()
 	elif part == "battle":
 		_battle_part.call_deferred()
+	elif part == "road":
+		_road_part.call_deferred()
+	elif part == "marsh":
+		_marsh_part.call_deferred()
+	elif part == "north":
+		_north_part.call_deferred()
 	else:
 		_run.call_deferred()
 
@@ -486,6 +498,18 @@ func _run() -> void:
 	print("fits boots on feet: ", vw.can_drop(vw.slots[Game.SLOT_FEET], {"from": "pack", "src": 15, "item": 7}), " helmet on feet: ", vw.can_drop(vw.slots[Game.SLOT_FEET], {"from": "pack", "src": 15, "item": 4}))
 	vw.drop(vw.slots[Game.SLOT_FEET], {"from": "pack", "src": 15, "item": c0.items[15]})
 	print("feet now ", c0.items[Game.SLOT_FEET], " pack15 ", c0.items[15])
+	# Swaps: a sword from the pack onto the hand that holds one trades places with it; a helmet
+	# onto the hand would send the sword to the head, so that is refused.
+	Game.set_slot(c0, 16, 44)
+	var rh: Slot = vw.slots[Game.SLOT_RHAND]
+	print("swap sword ok: ", vw.can_drop(rh, {"from": "pack", "src": 16, "item": 44}))
+	vw.drop(rh, {"from": "pack", "src": 16, "item": 44})
+	print("swap: hand ", c0.items[Game.SLOT_RHAND], " pack16 ", c0.items[16], " log: ", vw.log_label.text)
+	print("helmet from head onto hand: ", vw.can_drop(vw.slots[Game.SLOT_RHAND], {"from": "equip", "src": Game.SLOT_HEAD, "item": 4}))
+	Game.set_slot(c0, 17, 3, 2)   # two longswords in a stack: one goes to the hand, the steel one to the pack
+	vw.drop(vw.slots[Game.SLOT_RHAND], {"from": "pack", "src": 17, "item": 3})
+	print("swap from stack: hand ", c0.items[Game.SLOT_RHAND], " pack17 ", c0.items[17], "x", Game.qty(c0, 17),
+		" steel sword in pack: ", c0.items.slice(Game.PACK_FIRST).has(44))
 	c0.health = 1
 	var mouth: Slot = null
 	for ch in vw.get_children():
@@ -579,7 +603,15 @@ func _run() -> void:
 	var n := Game.party.size()
 	Game.new_game()
 	print("load -> ", Game.load_game(), " party ", Game.party.size(), "==", n, " pos ", Game.pos, " name ", Game.party[0].name, " items type ", typeof(Game.party[0].items[6]))
+	print("start part done")
+	get_tree().quit()
+
+
+## A new game: the prologue, the road to Lehan with the ambush, and Lehan.
+func _road_part() -> void:
+	await get_tree().create_timer(0.5).timeout
 	await _new_game_route()
+	print("road part done")
 	get_tree().quit()
 
 
@@ -1437,9 +1469,23 @@ func _mines_will() -> void:
 	print("will: after the host died: ", m.current.get_script().resource_path.get_file())
 	await _wounds_and_saves()
 	await _stacks_and_smith()
+	get_tree().quit()
+
+
+## The marsh: the road to Oggal, the village, the shrine grounds and the drowned temple.
+func _marsh_part() -> void:
 	await _marsh_road()
 	await _shrine()
+	print("marsh part done")
+	get_tree().quit()
+
+
+## North of Lehan: the road to Aubermont, its four districts, and down into the drains.
+func _north_part() -> void:
+	Checkpoints.start("north", "joss")
+	await get_tree().create_timer(1.0).timeout
 	await _north_road()
+	print("north part done")
 	get_tree().quit()
 
 
@@ -1471,7 +1517,7 @@ func _shrine() -> void:
 	await _mine_use(1, Vector2i(13, 5), 0, [0], "49b_carving")
 	await _mine_step(1, Vector2i(10, 5), 1)
 	await _drive(m.current, [])
-	for k in 6:
+	for k in 20:   # a Perception check: look again until it is found
 		if LehanQuests.get_q("s_sigil_2") != "":
 			break
 		await _mine_step(1, Vector2i(5, 4), 0)

@@ -276,8 +276,11 @@ func can_drop(s: Slot, data: Dictionary) -> bool:
 		"equip", "pack":
 			if s.slot_id == data.src or not Game.fits(id, s.slot_id):
 				return false
-			# Onto an empty slot, or onto a stack of the same thing in the pack (never in worn slots).
-			return s.item_id == 0 or (s.kind == "pack" and s.item_id == id and Game.stacks(id))
+			# Onto an empty slot, onto a stack of the same thing in the pack (never in worn slots),
+			# or onto something else, which then trades places with it (_swap_to).
+			if s.item_id == 0 or (s.kind == "pack" and s.item_id == id and Game.stacks(id)):
+				return true
+			return s.item_id != id and _swap_to(s, data) >= 0
 		"eye", "trash":
 			return true
 		"mouth":
@@ -299,6 +302,20 @@ func drop(s: Slot, data: Dictionary) -> void:
 			if s.item_id == id:
 				Game.take_from(c, src, n)
 				c.counts[s.slot_id] = Game.qty(c, s.slot_id) + n
+			elif s.item_id != 0:
+				# A swap: what was there goes where this came from (or into the pack).
+				var to := _swap_to(s, data)
+				var old: int = s.item_id
+				var m := Game.qty(c, s.slot_id)
+				Game.take_from(c, src, n)
+				Game.set_slot(c, s.slot_id, id, n)
+				if to == src:
+					Game.set_slot(c, src, old, m)
+				else:
+					Game.pack_add(c, old, m)
+				log_label.text = "%s: %s and %s swapped." % [c.name, _named(id, n), _named(old, m)]
+				refresh()
+				return
 			else:
 				Game.take_from(c, src, n)
 				Game.set_slot(c, s.slot_id, id, n)
@@ -328,6 +345,18 @@ func drop(s: Slot, data: Dictionary) -> void:
 				log_label.text = "%s gave %s to %s%s." % [c.name, _named(id, given, true), other.name,
 					"" if given == n else " (no room for more)"]
 	refresh()
+
+
+## Where the thing in slot `s` goes when the dragged item is dropped on it: the slot the drag
+## came from, if all of it is moved and the thing fits there; else a place in the pack (when only
+## one is taken off a stack to be held or worn). -1: no swap.
+func _swap_to(s: Slot, data: Dictionary) -> int:
+	var c := viewed()
+	var src: int = data.src
+	var whole: bool = s.kind == "pack" or Game.qty(c, src) <= 1
+	if whole:
+		return src if Game.fits(s.item_id, src) else -1
+	return Game.pack_slot_for(c, s.item_id)
 
 
 ## "the Bread" / "3 Bread", for the log.

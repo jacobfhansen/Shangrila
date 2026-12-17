@@ -1045,7 +1045,7 @@ func _resolve() -> void:
 	var list := combat.begin_round(orders)
 	await _pause(0.3)
 	for a in list:
-		if not is_inside_tree() or combat.outcome() != "":
+		if not is_inside_tree() or combat == null or combat.outcome() != "":   # (or ended meanwhile)
 			break
 		var lines := combat.act(a, orders)
 		if lines.is_empty():
@@ -1054,7 +1054,7 @@ func _resolve() -> void:
 			say(l)
 		_refresh_party()
 		await stage.play(combat.events.duplicate())
-	if not is_inside_tree():
+	if not is_inside_tree() or combat == null:
 		return
 	var after := combat.end_round()
 	for l in after:

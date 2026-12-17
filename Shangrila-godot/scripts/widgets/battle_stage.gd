@@ -20,6 +20,8 @@ const FOE_RING := Color("#c04428")
 const HOST_RING := Color("#e0b040")
 const STEP := 0.62   # seconds one action takes to play (before slowing, see _slow)
 const SETTINGS := "user://settings.cfg"
+## False under the dev tour: the speed is the default and the player's settings are left alone.
+static var keep_settings := true
 
 ## The fight speed the player picked with the slip on the stage: ×1 (slow enough to follow who
 ## does what) or ×2. Kept between games in SETTINGS.
@@ -47,6 +49,9 @@ var floaters: Array = []         # [{at, text, col, t, size}]
 var shots: Array = []            # [{from, to, t, len, col, kind}]
 var mourn := {}                  # a companion has died: {f, text, t, len}, the stage dims round them
 var orders := {}                 # party index -> order (for the icons over their heads)
+## The party as it stood when the fight began (party index -> character). The dead are buried
+## (Game.bury) as the fight ends, while the stage still shows; this keeps them on it till then.
+var party: Array = []
 var _rocks: Array = []           # [[centre, radius, seed]] round the edges
 
 
@@ -81,6 +86,7 @@ func _init() -> void:
 func setup(c: Combat, host := -1) -> void:
 	combat = c
 	host_index = host
+	party = Game.party.duplicate()
 	for ch in get_children():   # the last fight's figures
 		if ch is SubViewport:
 			ch.queue_free()
@@ -98,9 +104,9 @@ func setup(c: Combat, host := -1) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	# The party, in two staggered files on the left; the first three are the front rank.
-	var n := Game.party.size()
+	var n := party.size()
 	for i in n:
-		var c0: Dictionary = Game.party[i]
+		var c0: Dictionary = party[i]
 		var f := Fighter.new()
 		f.side = "p"
 		f.i = i
@@ -210,7 +216,7 @@ func sync(now := false) -> void:
 		var down := false
 		var away := false
 		if f.side == "p":
-			var c: Dictionary = Game.party[f.i]
+			var c: Dictionary = party[f.i]
 			down = c.hits <= 0 or combat.dead.has(f.i)
 			away = combat.gone.has(f.i)
 		else:
@@ -327,6 +333,8 @@ static func _load_speed() -> void:
 	if _speed_loaded:
 		return
 	_speed_loaded = true
+	if not keep_settings:
+		return
 	var cf := ConfigFile.new()
 	if cf.load(SETTINGS) == OK:
 		fast_speed = cf.get_value("combat", "fast", false)
@@ -335,6 +343,8 @@ static func _load_speed() -> void:
 static func set_fast(on: bool) -> void:
 	_load_speed()
 	fast_speed = on
+	if not keep_settings:
+		return
 	var cf := ConfigFile.new()
 	cf.load(SETTINGS)   # keep whatever else is in it
 	cf.set_value("combat", "fast", on)
@@ -511,7 +521,7 @@ func _death(f: Fighter) -> void:
 	if f == null:
 		return
 	sync()
-	var c: Dictionary = Game.party[f.i]
+	var c: Dictionary = party[f.i]
 	var len := 1.6 if pace < 0.5 else 1.4 * _slow()
 	mourn = {"f": f, "text": "%s is dead" % c.name, "sub": "the spirit's host" if f.i == host_index else "%s %s" % [Game.RACES[c.race], Game.CLASSES[c.cls]], "t": 0.0, "len": len}
 	f.flash = 1.0
@@ -570,7 +580,7 @@ func _draw_card(f: Fighter) -> void:
 ## What the card says about a figure: who or what it is, and how it is doing.
 func _info(f: Fighter) -> Array:
 	if f.side == "p":
-		var c: Dictionary = Game.party[f.i]
+		var c: Dictionary = party[f.i]
 		var out: Array = [c.name + ("  (the spirit's host)" if f.i == host_index else ""),
 			"%s %s" % [Game.RACES[c.race], Game.CLASSES[c.cls]],
 			"Hits %d/%d   Health %d/%d%s" % [c.hits, Game.full_hits(c), c.health, c.max_health,
@@ -722,7 +732,7 @@ func _draw_over(f: Fighter) -> void:
 	if f.tilt > 0.5 or f.fade < 0.3:
 		if f.side == "p":
 			var font := get_theme_default_font()
-			var c: Dictionary = Game.party[f.i]
+			var c: Dictionary = party[f.i]
 			var word := "dead" if combat.dead.has(f.i) else "lured away" if combat.lured.has(f.i) \
 				else "coming back" if combat.returning.has(f.i) else "fled" if combat.gone.has(f.i) else "down" if c.hits <= 0 else ""
 			var txt: String = c.name.split(" ")[0] + (" (%s)" % word if word != "" else "")
@@ -738,7 +748,7 @@ func _draw_over(f: Fighter) -> void:
 	var cur := 0.0
 	var mx := 1.0
 	if f.side == "p":
-		var c: Dictionary = Game.party[f.i]
+		var c: Dictionary = party[f.i]
 		cur = c.hits
 		mx = Game.full_hits(c)
 	else:
@@ -748,7 +758,7 @@ func _draw_over(f: Fighter) -> void:
 	draw_rect(Rect2(x - 1, y - 1, bw + 2, 6), Color(0.08, 0.05, 0.03, 0.85 * f.fade))
 	draw_rect(Rect2(x, y, bw * clampf(cur / maxf(1.0, mx), 0.0, 1.0), 4), Color("#d03424") if f.side == "m" else Color("#e04a34"))
 	if f.side == "p":
-		var c: Dictionary = Game.party[f.i]
+		var c: Dictionary = party[f.i]
 		draw_rect(Rect2(x - 1, y + 5, bw + 2, 5), Color(0.08, 0.05, 0.03, 0.85))
 		draw_rect(Rect2(x, y + 5, bw * clampf(float(c.health) / maxf(1, c.max_health), 0, 1), 2), Color("#40c040"))
 		if c.max_magic > 0:
@@ -757,7 +767,7 @@ func _draw_over(f: Fighter) -> void:
 			_icon(head + Vector2(bw / 2 + 10, 2), str(orders[f.i].get("act", "")))
 	if f.side == "p":
 		var font := get_theme_default_font()
-		var nm: String = Game.party[f.i].name.split(" ")[0]
+		var nm: String = party[f.i].name.split(" ")[0]
 		var tw := font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
 		var at := f.home + Vector2(-tw / 2, 16)
 		draw_string_outline(font, at, nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, 3, Color(0.1, 0.06, 0.03, 0.9))

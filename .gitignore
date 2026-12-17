@@ -7,7 +7,8 @@
 Shangrila-old-code/
 
 # The dev tour's log (tools/tour.sh)
-Shangrila-godot/.tour/tour.log
+Shangrila-godot/.tour/tour*.log
+Shangrila-godot/.tour/.result_*
 
 # Exported builds (Godot export, e.g. the Windows .exe)
 build/
