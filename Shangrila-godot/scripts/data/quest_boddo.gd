@@ -251,7 +251,8 @@ const LEAN_LINES := {
 
 
 ## Facing Gell with the proof: shaming him or leaning on him, one try each. Once nobody has a try
-## left at either, he burns the page.
+## left at either, he can't be moved until someone is raised (the page is kept; paying the widow
+## through Boddo is always open).
 static func _confront() -> Array:
 	var wary := LehanQuests.get_q("boddo_wary") != ""
 	var bonus := -1 if wary else 0
@@ -260,10 +261,10 @@ static func _confront() -> Array:
 		_why(["the porters are on Tam's side +1", "Gell is wary -1" if wary else ""]))
 	var lean := LehanQuests.attempt("boddo_lean", "combat", CHECK, bonus + (1 if tag != "" else 0),
 		_why([tag + " +1" if tag != "" else "", "Gell is wary -1" if wary else ""]))
+	var out: Array = []
 	if LehanQuests.triers(shame).is_empty() and LehanQuests.triers(lean).is_empty():
-		return [{"n": "Gell takes the page and holds it to a candle. \"What proof?\" The ash drifts to the floor."},
-			_fx("q:boddo=failed"),
-			{"n": "(The proof is gone. Boddo's debt can still be paid in silver: talk to Boddo.)"}]
+		out.append({"n": "Gell doesn't even look up. \"You again. Say it all once more, if you like. Nobody's listening.\""})
+		out.append({"n": "(None of you can move Gell now. Come back once someone is better at Talk or Combat, or pay the widow yourselves: talk to Boddo.)"})
 	var opts: Array = []
 	var paid: Array = [_fx("q:boddo=paid"), _fx("xp:%s" % LehanQuests.CHECK_XP), {"n": "(Go back to Boddo in the market square.)"}]
 	var budge := {"n": "(Gell won't budge for {who}. Someone else may try, or the other way, if you come back.)"}
@@ -288,7 +289,7 @@ static func _confront() -> Array:
 			{"n": "\"Fine,\" Gell says at last. \"Forty. To the widow. And then I never see you again.\""}] + paid,
 		"fail": lean_fail})
 	opts.append({"t": "Leave, and think about it.", "silent": true, "after": []})
-	return [{"choice": "gell", "options": opts, "prompt": "Choose (1-%d)" % opts.size()}]
+	return out + [{"choice": "gell", "options": opts, "prompt": "Choose (1-%d)" % opts.size()}]
 
 
 ## A scuffle (a last resort): the best fighter and the party's numbers against Gell's men.

@@ -1111,8 +1111,9 @@ seen blue lights in the old tunnels below the town and won't go back down alone.
 
 #### Boddo: a debt of honour (built)
 As built: the porter was Tam Reed, the widow Hanna, the merchant Master Gell; his warehouse is a new
-door where the smith's street meets the square. One way to the proof per visit; if both ways with
-Gell fail, he burns the page and only silver is left. Boddo's abilities: Combat 3, Toughness 3.
+door where the smith's street meets the square. Each way to the proof and with Gell is one try per
+character (see "One try each"); when nobody has a try left with Gell, he can't be moved until
+someone is raised, and paying the widow is always open (the page is no longer burned). Boddo's abilities: Combat 3, Toughness 3.
 The original suggestion:
 Boddo is a Thuug porter, Calm, Vengeful and Humble, and is won over by a task. A fellow porter
 once pulled him out of the harbour. That porter later died, cheated of his wages by a warehouse

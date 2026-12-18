@@ -201,7 +201,8 @@ Gell's Warehouse (a new door where the smith's street meets the square): talk yo
 at the wage book and spot the lie (Talk, then Perception or Lore), lift it (Thievery), come back
 after dark (Stealth, with a scuffle with the watchman if it goes wrong), or let the spirit look.
 Each way can be tried once, one per visit. Then Master Gell: shame him in front of his porters
-(Talk) or lean on him (Combat; a scuffle if he calls his men). If both fail he burns the page.
+(Talk) or lean on him (Combat; a scuffle if he calls his men). One try each: when nobody can try
+any more, Gell can't be moved until someone is raised.
 At any point the host can pay the forty silver themselves. Boddo joins for no fee. The checks use
 the best in the party, so a full company has more ways through than a lone host; a lost scuffle
 costs everyone a few hits.
