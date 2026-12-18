@@ -74,32 +74,77 @@ const DISTRICTS := {
 		"library": {"cell": Vector2i(7, 2), "dir": 0},
 		"temple": {"cell": Vector2i(13, 10), "dir": 0},
 	}},
-	# The hill, behind the iron gate: an avenue between the great houses. House Morvane is the
-	# black front in the north with its old tower behind; its servants' gate is in the side lane,
-	# which ends at a drain grate. The Lion house is across the avenue.
+	# The hill, behind the iron gate: a road that climbs in switchbacks, up steps, from the gate past
+	# the merchant houses (the Ship and the Wheel, with a lookout over the roofs at the turn), to
+	# Founders' Square halfway up (a fountain, the stands going up for Founders' Night, the Lion
+	# house on its north side, the Sheaf on its west), and on up to the avenue at the top, where
+	# House Morvane stands alone with its tower behind it and a second lookout at the end. Its
+	# servants' gate is in the side lane, which ends at a drain grate. Behind the houses run the
+	# garden lanes (,): kitchen doors (e) to listen at, and nobody watching but the gardeners.
+	# `levels`: how high each open square stands, in steps of STEP_H ("-" for walls).
 	"hill": {"name": "the Hill", "map": [
-		"######################",
-		"########mmmmmmmmD#####",
-		"########m######V.#####",
-		"########m######m.#####",
-		"#qqQqqqqmmmmMmmm.qqQq#",
-		"#....................#",
-		"#..........7.........#",
-		"#jjjjJjjjj.qqqqQqqqqq#",
-		"##########.###########",
-		"##########.###########",
-		"##########.###########",
-		"##########.###########",
-		"##########.###########",
-		"##########.###########",
-		"##########H###########",
-		"######################",
-	], "exits": {"H": "down", "M": "morvane", "V": "servants", "J": "lion", "Q": "noble"},
+		"##########################",
+		"##############V.D#########",
+		"###mmmmmmmMmmmm.##########",
+		"##b...7............#######",
+		"##b................#######",
+		"#################.########",
+		"######,,,,,,,,,,,.########",
+		"######,######e###.########",
+		"######,###jjJjjj#.########",
+		"######,#qL........########",
+		"######,#q.r.......########",
+		"######,eQ....o.........###",
+		"######,#q.........####.###",
+		"######,#q.....nttL####.###",
+		"######,###############.###",
+		"######,,,,,,,,,,,,,,,,.###",
+		"#########e###,###e####.###",
+		"#######qqQqq#,qqQqq###..b#",
+		"#####...................b#",
+		"#####.################..b#",
+		"#####.####################",
+		"#####.####################",
+		"#####.####################",
+		"#####H####################",
+	], "levels": [
+		"--------------------------",
+		"---------------e----------",
+		"---------------e----------",
+		"---eeeeeeeeeeeeeeee-------",
+		"---eeeeeeeeeeeeeeee-------",
+		"-----------------e--------",
+		"------cccccccccccd--------",
+		"------c----------c--------",
+		"------b----------b--------",
+		"------a--aaaaaaaaa--------",
+		"------a--aaaaaaaaa--------",
+		"------a--aaaaaaaaaaaaaa---",
+		"------9--aaaaaaaaa----9---",
+		"------8--aaaaaaaaa----8---",
+		"------7---------------7---",
+		"------66666666666666666---",
+		"-------------6--------5---",
+		"-------------5--------44--",
+		"-----4444444444444444444--",
+		"-----3----------------44--",
+		"-----2--------------------",
+		"-----1--------------------",
+		"-----0--------------------",
+		"--------------------------",
+	], "tower": Vector2i(10, 0),
+	"exits": {"H": "down", "M": "morvane", "V": "servants", "J": "lion", "Q": "noble"},
 	"entrances": {
-		"down": {"cell": Vector2i(10, 13), "dir": 2},
-		"morvane": {"cell": Vector2i(12, 5), "dir": 0},
-		"servants": {"cell": Vector2i(16, 2), "dir": 3},
-		"lion": {"cell": Vector2i(5, 6), "dir": 2},
+		"down": {"cell": Vector2i(5, 22), "dir": 2},
+		"shiphouse": {"cell": Vector2i(9, 18), "dir": 0},
+		"wheelhouse": {"cell": Vector2i(16, 18), "dir": 0},
+		"lookout": {"cell": Vector2i(23, 18), "dir": 1},
+		"square": {"cell": Vector2i(14, 10), "dir": 1},
+		"sheafhouse": {"cell": Vector2i(9, 11), "dir": 3},
+		"lion": {"cell": Vector2i(12, 9), "dir": 0},
+		"morvane": {"cell": Vector2i(10, 3), "dir": 0},
+		"servants": {"cell": Vector2i(15, 1), "dir": 3},
+		"top": {"cell": Vector2i(3, 4), "dir": 3},
 	}},
 	# The docks, down the steps from the river gate: a quay along the harbour, the sailors' tavern
 	# and a chained warehouse on it, two piers out into the water with a ship at each, and the open
@@ -129,25 +174,30 @@ const DISTRICTS := {
 	}},
 }
 ## Which great house each of the hill's other gates belongs to (AubermontData.noble_gate).
-const NOBLE := {Vector2i(3, 4): "ship", Vector2i(19, 4): "wheel", Vector2i(15, 7): "sheaf"}
+const NOBLE := {Vector2i(9, 17): "ship", Vector2i(16, 17): "wheel", Vector2i(8, 11): "sheaf"}
+## The hill's kitchen doors in the garden lanes, and whose kitchen is behind each (AubermontData.listen).
+const LISTEN := {Vector2i(9, 16): "ship", Vector2i(17, 16): "wheel", Vector2i(7, 11): "sheaf", Vector2i(13, 7): "lion"}
+## How high one level of `levels` is (a step).
+const STEP_H := 0.42
 ## The harbour: water, and the ships moored in it. No floor, no way through.
 const SEA := "~pPZ"
 ## Grand fronts: flat, tall stone, no jutting storeys (the library, the temple, the great houses).
-const FLAT := "yYuTmMVqQjJxX"
+const FLAT := "yYuTmMVqQjJxXe"
 const FLAT_TEX := {"y": ["aub_library", "aub_library_up"], "Y": ["aub_library_door", "aub_library_up"],
 	"u": ["aub_temple", "aub_temple_up"], "T": ["aub_temple_door", "aub_temple_up"],
 	"m": ["aub_morvane_wall", "aub_morvane_up"], "M": ["aub_morvane_gate", "aub_morvane_up"],
 	"V": ["aub_servants_gate", "aub_morvane_up"], "q": ["aub_noble", "aub_noble_up"],
 	"Q": ["aub_noble_gate", "aub_noble_up"], "j": ["aub_noble", "aub_noble_up"], "J": ["aub_lion_gate", "aub_noble_up"],
-	"x": ["aub_warehouse", "aub_warehouse_up"], "X": ["aub_warehouse_door", "aub_warehouse_up"]}
+	"x": ["aub_warehouse", "aub_warehouse_up"], "X": ["aub_warehouse_door", "aub_warehouse_up"],
+	"e": ["aub_hill_door", "aub_hill_wall"]}
 ## How many storeys a grand front stands (the rest: 4).
-const FLAT_STOREYS := {"m": 5, "M": 5, "V": 5, "x": 3, "X": 3}
+const FLAT_STOREYS := {"m": 5, "M": 5, "V": 5, "x": 3, "X": 3, "e": 3}
 const CELL := DungeonView.CELL
 const GROUND := 2.3      # the stone ground floor
 const UPPER := 1.9       # each storey above it
 const JUT := 0.26        # how much further out each storey sits than the one below...
 const MAX_JUT := 0.78    # ... up to this, so across a narrow street the eaves nearly meet
-const BUILDING := "#IGSOHAYyTumMVqQjJKRNxX"
+const BUILDING := "#IGSOHAYyTumMVqQjJKRNxXe"
 
 var district := "gate"
 var map: Array = DISTRICTS.gate.map
@@ -186,7 +236,7 @@ func size() -> Vector2i:
 
 
 func is_open(cell: Vector2i) -> bool:
-	return _char(cell) in [".", "="] or _gone(_char(cell))
+	return _char(cell) in [".", "=", ","] or _gone(_char(cell))
 
 
 func can_move(from: Vector2i, dir: int) -> bool:
@@ -202,8 +252,10 @@ func _gone(ch: String) -> bool:
 ## / {"kind": "wall"} / {} for open cobbles.
 func thing_at(cell: Vector2i) -> Dictionary:
 	var ch := _char(cell)
-	if ch in [".", "="] or _gone(ch):
+	if ch in [".", "=", ","] or _gone(ch):
 		return {}
+	if ch == "e":
+		return {"kind": "prop", "what": "listen"}
 	if ch == "~":
 		return {"kind": "water"}
 	if ch == "p" and (_char(cell + Vector2i(0, 1)) == "Z" or _char(cell + Vector2i(0, -1)) == "Z"):
@@ -217,7 +269,28 @@ func thing_at(cell: Vector2i) -> Dictionary:
 	if FLAT.contains(ch):
 		return {"kind": "wall"}
 	return {"kind": "prop", "what": {"F": "founders", "L": "lamp", "s": "stall", "B": "barrels", "+": "grave",
-		"w": "yew", "W": "well", "D": "drain", "c": "crates", "P": "ship", "p": "ship", "Z": "black_ship"}.get(ch, "")}
+		"w": "yew", "W": "well", "D": "drain", "c": "crates", "P": "ship", "p": "ship", "Z": "black_ship",
+		"o": "fountain", "t": "stands", "b": "lookout"}.get(ch, "")}
+
+
+## How high the ground stands in a square (the hill climbs; elsewhere 0).
+func ground(cell: Vector2i) -> float:
+	var lv: Array = DISTRICTS[district].get("levels", [])
+	if lv.is_empty() or cell.y < 0 or cell.y >= lv.size() or cell.x < 0 or cell.x >= lv[cell.y].length():
+		return 0.0
+	var k: int = "0123456789abcdefghijklmnop".find(lv[cell.y][cell.x])
+	if k < 0:   # a prop or a person standing in the street: as high as the open square beside it
+		for d in 4:
+			var n: Vector2i = cell + Game.DIR_VEC[d]
+			if n.y >= 0 and n.y < lv.size() and n.x >= 0 and n.x < lv[n.y].length() and lv[n.y][n.x] != "-":
+				return ground(n)
+		return 0.0
+	return k * STEP_H
+
+
+## A lane behind the houses (the hill's garden lanes).
+func in_lane(cell: Vector2i) -> bool:
+	return _char(cell) == ","
 
 
 func ahead() -> Vector2i:
@@ -278,7 +351,7 @@ func build(root: Node3D, cam: Camera3D) -> void:
 			var here := _char(cell)
 			if BUILDING.contains(here):
 				continue
-			var c := Vector3(x * CELL, 0, y * CELL)
+			var c := Vector3(x * CELL, ground(cell), y * CELL)
 			if SEA.contains(here):
 				_quay(by_tex, cell, c, h)   # no floor: the stone (or a pier's edge) where the water starts
 			elif here == "=":
@@ -286,11 +359,14 @@ func build(root: Node3D, cam: Camera3D) -> void:
 				_quad(by_tex["aub_planks"], c, Vector3.UP, Vector3.FORWARD, h, h)
 				for corner in [Vector3(-0.9, 0, -0.9), Vector3(0.9, 0, -0.9), Vector3(-0.9, 0, 0.9), Vector3(0.9, 0, 0.9)]:
 					_cyl(root, c + corner + Vector3(0, -0.75, 0), 0.1, 1.7, _plain(Color(0.14, 0.11, 0.09)))
-			elif district == "oldtown" and x >= 16 and y <= 9:
+			elif (district == "oldtown" and x >= 16 and y <= 9) or here == ",":
 				_tool(by_tex, "aub_grass")
 				_quad(by_tex["aub_grass"], c, Vector3.UP, Vector3.FORWARD, h, h)   # the graveyard
 			else:
 				_quad(floors, c, Vector3.UP, Vector3.FORWARD, h, h)
+			_risers(by_tex, cell, c, h)
+			if here == "b":
+				continue   # a lookout's balustrade: open to the city beyond, no wall behind it
 			for d in 4:
 				var n: Vector2i = cell + Game.DIR_VEC[d]
 				var ch := _char(n)
@@ -394,6 +470,8 @@ func build(root: Node3D, cam: Camera3D) -> void:
 		root.add_child(mi)
 	if district == "hill":
 		_morvane_tower(root)
+		if AubermontData.days_left() <= 6:
+			_bunting(root)
 	if DISTRICTS[district].has("sea_row"):
 		_harbour(root)
 	for ln in lanterns:
@@ -401,7 +479,7 @@ func build(root: Node3D, cam: Camera3D) -> void:
 
 	for y in map.size():
 		for x in map[y].length():
-			var at := Vector3(x * CELL, 0, y * CELL)
+			var at := Vector3(x * CELL, ground(Vector2i(x, y)), y * CELL)
 			match map[y][x]:
 				"F": _founders(root, at)
 				"L": _lamp_post(root, at)
@@ -414,6 +492,9 @@ func build(root: Node3D, cam: Camera3D) -> void:
 				"c": _crates(root, at)
 				"P": _ship(root, at, false)
 				"Z": _ship(root, at, true)
+				"o": _prop(root, at, "paper_aub_fountain", 2.6)
+				"t": _prop(root, at, "paper_aub_stand_done" if AubermontData.days_left() <= 3 else "paper_aub_stand", 2.0)
+				"b": _balustrade(root, Vector2i(x, y), at)
 				var ch:
 					if AubermontData.PEOPLE.has(ch) and not _gone(ch):
 						_person(root, at, AubermontData.PEOPLE[ch])
@@ -493,7 +574,8 @@ func _well(root: Node3D, at: Vector3) -> void:
 ## The Morvanes' old tower, rising black behind their house, with one window lit near the top.
 func _morvane_tower(root: Node3D) -> void:
 	var stone := _mat("aub_morvane_wall", Color(0.7, 0.7, 0.75))
-	var at := Vector3(12 * CELL, 0, 2 * CELL)
+	var tc: Vector2i = DISTRICTS.hill.tower
+	var at := Vector3(tc.x * CELL, ground(tc + Vector2i(0, 3)), tc.y * CELL)
 	_box(root, at + Vector3(0, 10.0, 0), Vector3(3.6, 20.0, 3.6), stone)
 	var slate := _mat("aub_slate", Color(0.7, 0.7, 0.75))
 	var cm := CylinderMesh.new()
@@ -508,6 +590,48 @@ func _morvane_tower(root: Node3D) -> void:
 	mi.rotation = Vector3(0, PI / 4, 0)
 	root.add_child(mi)
 	_box(root, at + Vector3(0, 17.5, 1.81), Vector3(0.5, 1.2, 0.05), _plain(Color(0.96, 0.6, 0.3)))
+
+
+## Where the ground steps up to a neighbouring square: the stone face of the step, facing down.
+func _risers(by_tex: Dictionary, cell: Vector2i, c: Vector3, h: float) -> void:
+	for d in 4:
+		var n: Vector2i = cell + Game.DIR_VEC[d]
+		if BUILDING.contains(_char(n)):
+			continue
+		var up := ground(n) - c.y
+		if up <= 0.01:
+			continue
+		var dv := Vector3(Game.DIR_VEC[d].x, 0, Game.DIR_VEC[d].y)
+		_tool(by_tex, "aub_hill_wall")
+		_quad(by_tex["aub_hill_wall"], c + dv * h + Vector3(0, up / 2.0, 0), -dv, Vector3.UP, h, up / 2.0)
+
+
+## A lookout's stone balustrade at the edge of the hill: posts and a rail, the city beyond.
+func _balustrade(root: Node3D, cell: Vector2i, at: Vector3) -> void:
+	var stone := _mat("aub_hill_wall", Color(0.95, 0.95, 1.0))
+	var g := ground(cell)
+	var across := Vector3(0, 0, 1) if _char(cell + Vector2i(-1, 0)) in [".", ","] or _char(cell + Vector2i(1, 0)) in [".", ","] else Vector3(1, 0, 0)
+	var base := Vector3(at.x, g, at.z)
+	_box(root, base + Vector3(0, 0.95, 0), across * CELL + Vector3(0.22, 0.12, 0.22) - across * 0.22, stone)
+	_box(root, base + Vector3(0, 0.1, 0), across * CELL + Vector3(0.26, 0.2, 0.26) - across * 0.26, stone)
+	for k in 5:
+		_cyl(root, base + across * (-0.8 + k * 0.4) + Vector3(0, 0.5, 0), 0.07, 0.8, stone)
+
+
+## Founders' Night coming: strings of lanterns and pennants across the square.
+func _bunting(root: Node3D) -> void:
+	var cloth := [_plain(Color(0.62, 0.18, 0.14)), _plain(Color(0.78, 0.62, 0.22)), _plain(Color(0.2, 0.3, 0.5)), _plain(Color(0.85, 0.82, 0.74))]
+	var g := ground(Vector2i(13, 11))
+	for row in 3:
+		var z := (9.4 + row * 1.6) * CELL
+		var x0 := 9.0 * CELL - 0.8
+		var x1 := 17.0 * CELL + 0.8
+		var n := 18
+		for k in n:
+			var t := (k + 0.5) / n
+			var sag := 0.9 * 4.0 * t * (1.0 - t)
+			var p := Vector3(lerpf(x0, x1, t), g + 4.6 - sag, z)
+			_box(root, p, Vector3(0.28, 0.36, 0.02), cloth[(k + row) % 4], Vector3(0, 0, PI / 4))
 
 
 # ---------------------------------------------------------------- the docks

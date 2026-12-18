@@ -2301,6 +2301,16 @@ Within*, where the party doesn't know which respectable family to trust or blame
     days left if not yet told, the Lions armed at 6, the Sheaf shut at 4, no more porters at 2,
     and on the day Wat saw the carts go in at the Morvanes' back (if the party weren't porters).
     The day stays "tonight" until the heist is built.
+- **The hill made more of** (Jacob: "the Hill is a little boring, just one long road and a few
+  doors"; built: the winding climb, the square and the garden lanes): the road climbs in
+  switchbacks up steps, the houses by rank (the Ship and the Wheel low, the Lion and the Sheaf on
+  Founders' Square halfway up, the Morvanes alone at the top), two lookouts over the city (the
+  black ship from the first; carts at the pier in the last days), the square filling up as the
+  countdown runs (stands, then pennants), Master Tobbs and Fennick's Players with gossip, and the
+  garden lanes behind the houses: no watch, but gardeners and dogs (Heat if caught), and kitchen
+  doors to listen at (each house's secret, overheard). Still open from the same talk: more people
+  on the hill (a nursemaid, chair bearers, a wine merchant, a watch-house), and a neutral place,
+  a Founders' Hall shared by all five houses.
 - **Open:** whether the Sheaf's mourners are a later ally (and the Lions' plot a scene of its own
   on Founders' Night); what Founders' Night itself does with the porters, the Lions and the
   heist (step 6).

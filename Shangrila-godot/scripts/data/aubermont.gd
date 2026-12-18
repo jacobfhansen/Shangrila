@@ -44,6 +44,10 @@ const PEOPLE := {
 	# The hill.
 	"7": {"key": "watchman", "name": "A hill watchman", "race": "Human", "height": 1.85,
 		"look": {"skin": "#d8b494", "hair": "#4a3a2a", "cloth": "#3a4458", "legs": "#22262e"}},
+	"n": {"key": "joiner", "name": "Master Tobbs", "race": "Human", "height": 1.7,
+		"look": {"skin": "#d8a880", "hair": "#a89a88", "cloth": "#6a5a3a", "legs": "#3a3022", "apron": true, "beard": true}},
+	"r": {"key": "fennick", "name": "Master Fennick", "race": "Human", "height": 1.72,
+		"look": {"skin": "#e8c0a0", "hair": "#a03a2a", "cloth": "#7a2a4a", "legs": "#3a1a2a", "hat": true}},
 	# The docks.
 	"d": {"key": "wat", "name": "Wat Finney", "race": "Human", "height": 1.85,
 		"look": {"skin": "#d8a880", "hair": "#6a4a2a", "cloth": "#4a4a3a", "legs": "#2e2c26"}},
@@ -56,6 +60,8 @@ const STEWARD := {"name": "Steward Hallam", "race": "Human",
 	"look": {"skin": "#d8c4b0", "hair": "#8a8a8a", "cloth": "#141418", "legs": "#0e0e10"}}
 const GATEKEEPER := {"name": "The Morvane gatekeeper", "race": "Human",
 	"look": {"skin": "#c8a888", "hair": "#2a2420", "cloth": "#2a2a30", "legs": "#1a1a1e", "beard": true}}
+const GARDENER := {"name": "A gardener", "race": "Human",
+	"look": {"skin": "#c89a74", "hair": "#6a5a4a", "cloth": "#4a5a3a", "legs": "#3a3022", "hat": true}}
 const BETT := {"name": "Bett", "race": "Human",
 	"look": {"skin": "#e8c0a0", "hair": "#a0602a", "cloth": "#5a4a3a", "legs": "#3a3028", "apron": true}}
 const YSOLDE := {"name": "Ysolde Marrin", "race": "Human",
@@ -110,6 +116,8 @@ static func cast() -> Dictionary:
 	c["clerk"] = WHEEL_CLERK
 	c["almoner"] = ALMONER
 	c["sergeant"] = SERGEANT
+	c["fennick"] = RoadEncounters.FENNICK
+	c["gardener"] = GARDENER
 	return c
 
 
@@ -303,6 +311,8 @@ static func talk(id: String) -> Array:
 		"odo": return _odo()
 		"grey": return _grey()
 		"watchman": return _watchman()
+		"joiner": return _joiner()
+		"fennick": return _fennick()
 		"wat": return _wat()
 		"grell": return _grell()
 		"henne": return _henne()
@@ -702,11 +712,11 @@ static func _grey() -> Array:
 
 static func hill_arrival() -> Array:
 	var out: Array = [
-		{"n": "Above the gate the city changes. The street is wide and swept, the houses stand back behind iron, and the quiet is so complete you can hear the river far below. Five great houses face each other across an avenue: four of pale stone with their crests over their gates, and one that is black."},
-		{"n": "Behind the black house an old tower rises, far older than the house, with one window lit near the top."},
+		{"n": "Above the gate the city changes. The street is swept, and climbs in steps between high garden walls, turning back on itself as it goes up. The quiet is so complete you can hear the river far below."},
+		{"n": "The merchant houses stand lowest, the Ship and the Wheel. Halfway up, a square with a fountain, where carpenters are hammering. And at the very top, above everything, one house that is black, with an old tower behind it and one window lit near the top."},
 	]
 	if _host() != "":
-		out.append({"sp": "There. In there. I can feel it the way you feel heat on your face with your eyes shut. So close. A wall and a door and an iron lock, and then me."})
+		out.append({"sp": "There. Up there. I can feel it the way you feel heat on your face with your eyes shut. So close. A climb, a wall and a door and an iron lock, and then me."})
 	return out
 
 
@@ -985,6 +995,147 @@ static func _watchman() -> Array:
 	if q("aub_drain") != "":
 		out.append({"s": "watchman", "t": "Rats in the drains up here, big as dogs. Don't go poking at the grates."})
 	return out
+
+
+# ---------------------------------------------------------------- the hill's square, lookouts and lanes
+
+## Founders' Square, halfway up the hill: the fountain.
+static func fountain() -> Array:
+	var out: Array = [
+		{"n": "A round basin under a stone column, water running into it from two lions' mouths. Coins glint on the bottom: copper, mostly, and one gold crown that nobody has dared to fish out."},
+		{"n": "Round the rim, in letters worn nearly smooth: FIVE HANDS, ONE CITY."},
+	]
+	if days_left() <= 1:
+		out.append({"n": "Tomorrow night, they say, somebody important will fall in. Somebody always does."})
+	if _host() != "":
+		out.append({"sp": "Five hands. There were six once, at the table. Nobody carves that."})
+	return out
+
+
+## The stands going up on the square for the Founders' procession.
+static func stands() -> Array:
+	var d := days_left()
+	if d <= 3:
+		return [{"n": "The stands are finished: three tiers of benches under red cloth and pennants, each section chalked with a house's mark. The Ship, the Wheel, the Lion, the Sheaf. None for the Morvanes."}]
+	return [{"n": "Scaffolding, half planked, and a smell of fresh-cut pine. Chalk marks on the uprights share out the seats: a section for the Ship, the Wheel, the Lion, the Sheaf. None for the Morvanes."}]
+
+
+## Master Tobbs, the joiner building the stands: gossip about who ordered what.
+static func _joiner() -> Array:
+	var d := days_left()
+	var out: Array = [
+		{"s": "joiner", "t": "Mind the planks. Tobbs, master joiner, and the stands for Founders' Night, and four days' work to do in two, as ever."
+			if d > 3 else "Done, near enough. Tomorrow they hang the lanterns and I go home and sleep for a week."},
+	]
+	out.append({"choice": "joiner", "options": [
+		{"t": "Ask whose seats are whose.", "silent": true, "after": [
+			{"s": "joiner", "t": "The Ship pays on the nail. The Wheel hasn't paid for last year's yet, and wants gilt on theirs. The Sheaf asked for theirs plain, grey cloth. The Lions ordered seats for forty. Forty! For a family of six."},
+			{"s": "joiner", "t": "And the Morvanes order nothing. They never come out on the night. They shut their gate and keep their own feast behind it, same as always."}]},
+		{"t": "Ask about the hill.", "silent": true, "after": [
+			{"s": "joiner", "t": "Swept every morning, watched every night. Keep to the steps. The lanes behind the houses are the gardeners', and the gardeners have dogs, and the dogs have opinions."}]},
+		{"t": "Leave him to it.", "silent": true, "after": []},
+	]})
+	return out
+
+
+## Fennick's Players, rehearsing on the square (met on the north road, or not).
+static func _fennick() -> Array:
+	var met := q("road_players")
+	var out: Array = []
+	match met:
+		"told":
+			out.append({"s": "fennick", "a": "flinging his arms wide", "t": "The historian! Come and see: we play it your way now, with his own keys. At rehearsal the whole square went quiet. One gentleman in grey got up and walked out. That's a notice, in my trade."})
+		"paid", "clapped":
+			out.append({"s": "fennick", "t": "Our audience from the north road! Front row on the night, I promised, and Fennick keeps his promises, mostly."})
+		_:
+			out.append({"n": "On a cart by the fountain four players in tin crowns are rehearsing a fat tyrant's downfall. The tyrant has a chicken."})
+			out.append({"s": "fennick", "t": "Fennick's Players. The Tyrant's Fall, on Founders' Night, by leave of the five houses. Well. Four."})
+	out.append({"choice": "fennick", "options": [
+		{"t": "Ask who's paying for the play.", "silent": true, "after": [
+			{"s": "fennick", "t": "That's the strange part. The Sheaf sent a man in grey to pay us not to play it. Politely. Then the Lions heard, and paid us double to play it after all. Louder."},
+			{"s": "fennick", "t": "I took both. I'm an artist, not a fool."}]},
+		{"t": "Ask what the tyrant was really like.", "silent": true, "after": [
+			{"s": "fennick", "t": "Who knows? Fat sells. Kind doesn't. Nobody ever paid a copper to watch a good king die."}]
+			+ ([{"sp": "No. They paid in other coin."}] if _host() != "" else [])},
+		{"t": "Leave them to their rehearsal.", "silent": true, "after": []},
+	]})
+	return out
+
+
+## A lookout over the city: at the first turn of the road (`top` false), or at the very top.
+static func lookout(top: bool) -> Array:
+	var d := days_left()
+	var out: Array = []
+	if not top:
+		out.append({"n": "A stone balustrade at the turn of the road, and below it the whole lower city: roofs stacked on roofs, smoke, spires, the river gate, the wet slate going down and down to the harbour."})
+		out.append({"n": "From here the black ship is a splinter at the end of the long pier. Nobody seems to go near her."
+			if d > 2 else "At the end of the long pier the black ship is low in the water now. Carts stand on the quay beside her, and a line of men carries crates along the pier."})
+	else:
+		out.append({"n": "The end of the avenue, and a balustrade over nothing: the whole city at your feet, four hills of roofs going down to the sea, the river a grey ribbon through them. The wind up here is clean."})
+		out.append({"n": "Behind you, the Morvane tower. From here you can see what you can't from the street: there's a second, lower door at its foot, on the garden side, with no path leading to it."})
+		if _host() != "":
+			out.append({"sp": "They built the city on my bones and called it a view. Still. It is beautiful. I never saw it from up here. I never came up here at all."})
+	return out
+
+
+## Listening at a kitchen door in the garden lanes: what the servants say about their house.
+static func listen(house: String) -> Array:
+	var key := "aub_ear_" + house
+	var sneak := LehanQuests.best("stealth")
+	var ok := Game.check(sneak, "stealth", Game.NORMAL)
+	if q(key) != "":
+		return [{"n": "The kitchen door is shut, and behind it only pots and a kettle."}]
+	var heard: Dictionary = {
+		"ship": [{"n": "Two porters, on a bench in the kitchen yard, with their boots off."},
+			{"n": "\"Chalk comes off with spit. Master says if anyone asks, it's wool. It is wool.\" \"Mostly.\" \"Mostly.\""},
+			{"n": "\"And the black one at the pier?\" \"Ours on paper. The charter's ours. The cargo's not, and we don't ask. Master says what we don't know can't hang us.\""},
+			{"n": "(The Ship holds the black ship's charter, but not her cargo. Somebody else loads her.)"}],
+		"wheel": [{"n": "A maid and the cook, peeling something."},
+			{"n": "\"They've sold the plate and hired it back for the feast. Hired! Our own plate.\" \"If the Lion match goes through we'll eat meat again. If it doesn't, we'll be eating the dog.\""},
+			{"n": "\"And the Morvanes still owe us from the old lord's time, and nobody dares ask them for it.\""},
+			{"n": "(The Wheel is ruined, and everything rides on the match with the Lions.)"}],
+		"sheaf": [{"n": "Through the door, a slow hymn, very soft, many voices: the one the pilgrims sang on the road. Then a woman's voice, low, close to the door."},
+			{"n": "\"...grey cloaks at the old tower again last night. Not ours. Ours don't go near that tower. Ours never have.\""},
+			{"n": "\"Then whose?\" \"Hush. Sing.\""},
+			{"n": "(The Sheaf's people wear grey. But other men in grey go to the old tower at night, and they're not the Sheaf's.)"}],
+		"lion": [{"n": "Through the yard wall, the clash of drill and a captain's voice over it."},
+			{"n": "\"On the night, at the second bell: the doors, not the people. Nobody's hurt who stands aside. Her ladyship's orders, and she'll have the hide off any man who draws on a servant.\""},
+			{"n": "\"Which doors, captain?\" \"You'll know when the bell goes.\""},
+			{"n": "(The Lions mean to break in somewhere on Founders' Night, at the second bell.)"}],
+	}
+	var out: Array = [{"n": "A kitchen door in the garden wall, a lit window above it. Voices."}]
+	out.append({"choice": "listen_" + house, "options": [
+		{"t": "Listen at the door.", "silent": true, "ok": ok, "checks": [LehanQuests.chk(sneak, "stealth", Game.NORMAL)],
+			"after": (heard[house] + [_fx("q:%s=1" % key), _fx("xp:%s" % LehanQuests.CHECK_XP)]) if ok
+				else [{"n": "%s leans close, and the door opens on a girl with a slop bucket, who screams." % _first(sneak)},
+					{"n": "You're three gardens away before anyone comes out, but somebody saw faces."}, _fx("heat:1")]},
+		{"t": "Leave it.", "silent": true, "after": []},
+	]})
+	return out
+
+
+## Caught in the garden lanes by a gardener with a dog (once a day at most).
+static func lane_caught() -> Array:
+	var sneak := LehanQuests.best("stealth")
+	var talker := LehanQuests.best("talk")
+	var host := _host()
+	var ok_s := Game.check(sneak, "stealth", Game.NORMAL)
+	var ok_t := Game.check(talker, "talk", Game.NORMAL)
+	return [
+		_fx("q:aub_lane_day=%d" % Game.day),
+		{"n": "A dog starts barking on the other side of a wall, and a gate opens: a gardener with a rake and a lantern, and the dog, straining at its rope."},
+		{"s": "gardener", "t": "Here! These are the houses' gardens. Who let you in?"},
+		{"choice": "lane", "options": [
+			{"t": "Slip away over the wall.", "silent": true, "ok": ok_s, "checks": [LehanQuests.chk(sneak, "stealth", Game.NORMAL)],
+				"after": [{"n": "Over the wall and down the next lane before he's done shouting. The dog is not pleased."}] if ok_s
+					else [{"n": "%s goes over the wall and straight into a cold frame, with a crash of glass that wakes the whole hill." % _first(sneak)}, _fx("heat:1")]},
+			{"t": "Say you're delivering for the feast, and lost.", "silent": true, "say": host, "ok": ok_t, "checks": [LehanQuests.chk(talker, "talk", Game.NORMAL)],
+				"after": [{"s": host, "t": "Deliveries for the feast. We were told the back way. Nobody told us about the dog."},
+					{"s": "gardener", "t": "Nobody ever does. Kitchen gates are the green ones. Go on, and keep off the beds."}] if ok_t
+					else [{"s": host, "t": "Deliveries. For the feast."},
+						{"s": "gardener", "t": "With no cart? I'll tell the watch, and they can deliver you."}, _fx("heat:1")]},
+		]},
+	]
 
 
 # ---------------------------------------------------------------- the docks

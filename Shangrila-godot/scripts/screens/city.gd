@@ -23,7 +23,12 @@ const PLACE_NAMES := {"gate": "River Gate", "inn": "The Lamplighter", "shop": "C
 	"library": "The Great Library", "temple": "Temple of the Hours", "down": "Down to the River Gate",
 	"morvane": "House Morvane", "servants": "Servants' Gate", "lion": "The Lion House",
 	"docks": "Down to the Docks", "up": "Up to the River Gate", "tavern": "The Gull and Anchor",
-	"warehouse": "Grell's Warehouse", "ship": "The black ship"}
+	"warehouse": "Grell's Warehouse", "ship": "The black ship",
+	"shiphouse": "The Ship", "wheelhouse": "The Wheel", "sheafhouse": "The Sheaf",
+	"lookout": "Lookout", "square": "Founders' Square", "top": "The top"}
+
+
+const LANE_CATCH := 0.12   # each step in the hill's garden lanes: a gardener and his dog (once a day)
 
 
 func _ready() -> void:
@@ -112,6 +117,9 @@ func _arrival() -> void:
 
 func _after_move() -> void:
 	compass.queue_redraw()
+	if area.district == "hill" and area.in_lane(area.pos) and not talking \
+			and LehanQuests.get_q("aub_lane_day") != str(Game.day) and Game.rng.randf() < LANE_CATCH:
+		_dialog.call_deferred("The garden lanes", AubermontData.lane_caught())
 	var t := area.thing_at(area.ahead())
 	match t.get("kind", ""):
 		"person":
@@ -144,7 +152,11 @@ func _after_move() -> void:
 				"drain": "Ahead: an iron grate over the drains.  Space to look.",
 				"crates": "Crates stencilled with the marks of a dozen ports.",
 				"ship": "Ahead: a merchant ship from the south, the Patient Gull.  Space to look.",
-				"black_ship": "Ahead: a black ship, with a black pennant and no name you can see.  Space to look."}.get(t.what, "")
+				"black_ship": "Ahead: a black ship, with a black pennant and no name you can see.  Space to look.",
+				"fountain": "Ahead: the fountain of Founders' Square.  Space to look.",
+				"stands": "Ahead: the stands for Founders' Night.  Space to look.",
+				"lookout": "Ahead: a stone balustrade, and the city below.  Space to look.",
+				"listen": "Ahead: a kitchen door in the garden wall, voices behind it.  Space to listen."}.get(t.what, "")
 		"water":
 			hint.text = "The harbour: black water slapping at the piles, and the sea beyond, lost in mist."
 		_:
@@ -160,11 +172,17 @@ func _where() -> String:
 			return "Steps down from the river gate, steep and wet, between the backs of houses."
 		return "The quay. Ropes, nets, fish scales, gulls fighting over guts. Out past the piers, the grey sea."
 	if area.district == "hill":
-		if p.x == 16 and p.y <= 4:
+		if area.in_lane(p):
+			return "A garden lane behind the great houses: gravel, high walls, fruit trees nailed flat against them. Nobody watching. Yet."
+		if p.x == 15 and p.y <= 2:
 			return "A side lane along the Morvane wall. It smells of coal smoke and the drains."
-		if p.y >= 8:
-			return "The street up from the hill gate, between blind walls."
-		return "The avenue of the great houses. Swept, silent, watched."
+		if p.y <= 4:
+			return "The top of the hill: the avenue before House Morvane. Swept, silent, watched."
+		if p.x >= 9 and p.x <= 17 and p.y >= 9 and p.y <= 13:
+			return "Founders' Square, halfway up the hill: the fountain, the stands going up, the Lion house and the Sheaf."
+		if p.y == 18 or p.x >= 22 and p.y >= 17:
+			return "Merchants' Row: the houses of the Ship and the Wheel, and a lookout at the turn."
+		return "Steps climbing between high garden walls, turning back on themselves as they go up."
 	if area.district == "oldtown":
 		if p.x >= 16 and p.y <= 9:
 			return "The graveyard behind the Temple of the Hours. Crooked stones, wet grass, a dead yew."
@@ -261,6 +279,15 @@ func _use(t: Dictionary) -> void:
 				await _dialog("The Patient Gull", AubermontData.ship())
 			elif t.what == "black_ship":
 				await _dialog("The black ship", AubermontData.black_ship())
+			elif t.what == "fountain":
+				await _dialog("Founders' Square", AubermontData.fountain())
+			elif t.what == "stands":
+				await _dialog("The stands", AubermontData.stands())
+			elif t.what == "lookout":
+				await _dialog("The lookout", AubermontData.lookout(area.pos.y < 10))
+			elif t.what == "listen":
+				var house: String = AubermontStreets.LISTEN.get(area.ahead(), "ship")
+				await _dialog("A kitchen door", AubermontData.listen(house))
 		"exit":
 			match t.to:
 				"gate":
@@ -275,9 +302,9 @@ func _use(t: Dictionary) -> void:
 				"rivergate":
 					Game.main.goto("city", {"district": "gate", "at": "oldtown"})
 				"library":
-					await _dialog("The Great Library", AubermontData.library())
+					await _dialog("The Great Library", AubermontData.library(), "aubermont", "library")
 				"temple":
-					await _dialog("The Temple of the Hours", AubermontData.temple())
+					await _dialog("The Temple of the Hours", AubermontData.temple(), "aubermont", "temple")
 				"hill":
 					if not _hill_open():
 						await _dialog("The hill gate", AubermontData.talk("2"))
@@ -286,14 +313,15 @@ func _use(t: Dictionary) -> void:
 				"down":
 					Game.main.goto("city", {"district": "gate", "at": "hill"})
 				"morvane":
-					await _dialog("House Morvane", AubermontData.morvane_gate())
+					await _dialog("House Morvane", AubermontData.morvane_gate(), "aubermont", "morvane")
 				"servants":
-					await _dialog("The servants' gate", AubermontData.servants_gate())
+					await _dialog("The servants' gate", AubermontData.servants_gate(), "aubermont", "servants")
 				"lion":
-					await _dialog("The Lion house", AubermontData.lion_gate())
+					await _dialog("The Lion house", AubermontData.lion_gate(), "aubermont", "lion")
 				"noble":
 					var house: String = AubermontStreets.NOBLE.get(area.ahead(), "ship")
-					await _dialog(AubermontData.HOUSES[house], AubermontData.noble_gate(house))
+					var pic := "sheaf_shut" if house == "sheaf" and AubermontData.sheaf_shut() else house
+					await _dialog(AubermontData.HOUSES[house], AubermontData.noble_gate(house), "aubermont", pic)
 				"docks":
 					Game.main.goto("city", {"district": "docks", "at": "up"})
 				"up":
@@ -301,7 +329,9 @@ func _use(t: Dictionary) -> void:
 				"tavern":
 					Game.main.goto("inn")
 				"warehouse":
-					await _dialog("The warehouse", AubermontData.warehouse(), "aub_thing")
+					var st := LehanQuests.get_q("aub_thing")
+					await _dialog("The warehouse", AubermontData.warehouse(), "aub_thing",
+						"warehouse_in" if st != "" and st != "taken" else "warehouse")
 
 
 ## The hill gate lets the party through: they have a way up, and aren't Watched (or paid today).
@@ -311,7 +341,9 @@ func _hill_open() -> bool:
 
 # ---------------------------------------------------------------- talking
 
-func _dialog(title: String, lines: Array, quest := "aubermont") -> void:
+## `place`: going into a place (the library, a house's gate): a picture of it (paper_place_*) over
+## the talk, to show where the party is.
+func _dialog(title: String, lines: Array, quest := "aubermont", place := "") -> void:
 	if lines.is_empty():
 		return
 	talking = true
@@ -324,8 +356,12 @@ func _dialog(title: String, lines: Array, quest := "aubermont") -> void:
 	var ov := Control.new()
 	add_child(ov)
 	Ui.place(ov, Rect2(0, 0, 640, 480))
-	Ui.frame(ov, Rect2(10, 150, 620, 322), Color("#1a120a"), Color("#a07a40"), 2)
-	Ui.label(ov, title, Vector2(22, 156), 15, Ui.GOLD)
+	var top := 10 if place != "" else 150
+	Ui.frame(ov, Rect2(10, top, 620, 472 - top), Color("#1a120a"), Color("#a07a40"), 2)
+	Ui.label(ov, title, Vector2(22, top + 6), 15, Ui.GOLD)
+	if place != "":
+		Ui.image(ov, "paper_place_" + place, Rect2(20, 36, 600, 136))
+		Ui.frame(ov, Rect2(19, 35, 602, 138), Color(0, 0, 0, 0), Color("#a07a40"), 1)
 	var box := DialogueBox.new()
 	box.cast = AubermontData.cast()
 	box.host = host
@@ -454,6 +490,7 @@ class _Plan:
 		var roofs := []
 		var grand := []
 		var streets := []   # where one can walk: warm stone card, apart from the bare sheet
+		var lanes := []     # the hill's garden lanes: green
 		for y in n.y:
 			for x in n.x:
 				var c := Vector2i(x, y)
@@ -461,6 +498,8 @@ class _Plan:
 				var kind: String = area.thing_at(c).get("kind", "")
 				if kind == "water" or (kind == "prop" and area.map[y][x] in "pPZ"):
 					water.append(r)
+				elif area.map[y][x] == ",":
+					lanes.append(r)
 				elif kind in ["", "person", "prop"]:
 					streets.append(r)
 				elif not kind in ["", "person", "prop"]:
@@ -474,6 +513,7 @@ class _Plan:
 								roofs.append(r.grow(-cs * 0.24))
 							break
 		PaperDraw.blocks(self, streets, Color("#b8a888"), 0.5)
+		PaperDraw.blocks(self, lanes, Color("#8a9a6a"), 0.5)
 		PaperDraw.blocks(self, water, Color("#7a9298"), 0.0)
 		PaperDraw.blocks(self, houses, Color("#5e5c62"))
 		PaperDraw.blocks(self, roofs, Color("#3c4048"), 0.6)

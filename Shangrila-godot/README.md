@@ -438,7 +438,9 @@ and the status line names them; the others lie in ambush and are only met by ste
   dismiss, rest, provisions, save; the city's checkpoint). Each inn keeps its own followers:
   those left at one inn wait there, out of reach from the other. Map (M) shows a plan of the
   district; click a place to walk there. The inn screen shows the inn's own room, with a fire
-  burning in the hearth.
+  burning in the hearth. Going into a place (the library, the temple, a noble house's gate, the
+  warehouse) shows a paper picture of it over the talk (`paper_place_*`, from
+  `tools/paper_textures.py places`), so it's clear the party has gone in.
 - **Aubermont, the old town:** west through the arch, a second district (each district is its
   own street map in `AubermontStreets.DISTRICTS`). The Great Library, where the Founders' roll
   gives each house its oath and names House Morvane keepers of the key, though a later hand says
@@ -449,8 +451,18 @@ and the status line names them; the others lie in ambush and are only met by ste
   Hesk (the runaway's mother: an iron door with no keyhole under an old tower, in one of the two
   houses he served), and a man in grey watching from an alley.
 - **Aubermont, the hill:** past Sergeant Voss (a bribe, a story about hired swords for the Lion
-  house, or Aldric's scholar's seal), an avenue between the great houses, pale stone and iron
-  gates, and House Morvane in black with its old tower behind. The Morvane gate (turned away;
+  house, or Aldric's scholar's seal), the road climbs in switchbacks, up real steps (the hill has
+  height: `levels` in its district map, `AubermontStreets.ground`), between high garden walls. The
+  houses stand by rank: the Ship and the Wheel lowest on Merchants' Row, with a lookout over the
+  lower city at the turn; halfway up, **Founders' Square** (a fountain, the stands going up for
+  Founders' Night, finished and hung with pennants as the night nears, Master Tobbs the joiner and
+  his gossip about who ordered which seats, Fennick's Players rehearsing *The Tyrant's Fall*, who
+  remember the party from the north road), with the Lion house on its north side and the Sheaf on
+  its west; at the top, House Morvane alone in black with its old tower behind, and a second
+  lookout at the avenue's end. Behind the houses run the **garden lanes** (green on the plan):
+  nobody watching but the gardeners, who catch the party now and then (Stealth over the wall, or
+  Talk; otherwise Heat), and kitchen doors where a Stealth check overhears the Ship's porters, the
+  Wheel's cook, the Sheaf's mourners and the Lions' drill captain. The Morvane gate (turned away;
   watch it and see the steward's chain: a ward-stone disc, the vault's key), Bett at the
   servants' gate (the feast night: the choir at the second bell, the guards' cider at midnight,
   the vault under the old tower and a grating to the drains), a drain grate with Sasska's chalk

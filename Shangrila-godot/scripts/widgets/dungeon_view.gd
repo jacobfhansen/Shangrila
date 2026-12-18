@@ -32,7 +32,8 @@ func _ready() -> void:
 
 
 func _cell_pos(cell: Vector2i) -> Vector3:
-	return Vector3(cell.x * CELL, area.eye, cell.y * CELL)
+	var g: float = area.ground(cell) if area.has_method("ground") else 0.0   # Aubermont's hill climbs
+	return Vector3(cell.x * CELL, area.eye + g, cell.y * CELL)
 
 
 func get_pos() -> Vector2i:

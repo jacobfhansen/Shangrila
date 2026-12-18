@@ -205,8 +205,8 @@ func _aubermont_part() -> void:
 	var views := [["gate", Vector2i(7, 13), 0, "73a_gate_street"], ["gate", Vector2i(10, 8), 0, "73b_founders"],
 		["gate", Vector2i(16, 6), 1, "73c_to_inn"], ["gate", Vector2i(8, 6), 3, "73d_to_oldtown"],
 		["oldtown", Vector2i(7, 4), 0, "73e_library"], ["oldtown", Vector2i(9, 10), 1, "73f_temple"],
-		["oldtown", Vector2i(18, 10), 0, "73g_graveyard"], ["hill", Vector2i(10, 7), 0, "73h_morvane"],
-		["hill", Vector2i(3, 6), 1, "73i_avenue"], ["docks", Vector2i(9, 5), 2, "73j_harbour"],
+		["oldtown", Vector2i(18, 10), 0, "73g_graveyard"], ["hill", Vector2i(10, 4), 0, "73h_morvane"],
+		["hill", Vector2i(5, 21), 0, "73i_hill_steps"], ["hill", Vector2i(20, 11), 3, "73n_hill_square"], ["docks", Vector2i(9, 5), 2, "73j_harbour"],
 		["docks", Vector2i(5, 6), 2, "73k_black_ship"], ["docks", Vector2i(14, 6), 0, "73l_warehouse"],
 		["docks", Vector2i(9, 4), 0, "73m_steps_up"]]
 	for v in views:
@@ -2228,8 +2228,12 @@ func _hill() -> void:
 	print("hill: way up ", LehanQuests.get_q("aub_hill"), " screen ", m.current_name, " district ", m.current.area.district)
 	await _drive(m.current, [])
 	await _shot("54b_hill")
-	var views := [[Vector2i(12, 6), 0, "54c_morvane"], [Vector2i(16, 4), 0, "54d_lane"], [Vector2i(3, 5), 1, "54e_avenue"],
-		[Vector2i(10, 9), 0, "54f_up_street"]]
+	LehanQuests.state()["aub_lane_day"] = str(Game.day)   # no gardener in the lanes while the tour looks round
+	var views := [[Vector2i(10, 4), 0, "54c_morvane"], [Vector2i(15, 3), 0, "54d_lane"], [Vector2i(3, 4), 1, "54e_avenue"],
+		[Vector2i(5, 21), 0, "54f_up_street"], [Vector2i(6, 18), 1, "54f2_merchants"], [Vector2i(22, 18), 1, "54f3_lookout"],
+		[Vector2i(22, 16), 0, "54f4_steps"], [Vector2i(20, 11), 3, "54f5_square"], [Vector2i(9, 13), 1, "54f6_square_east"],
+		[Vector2i(6, 15), 0, "54f7_lane"], [Vector2i(7, 15), 1, "54f8_lane_row"], [Vector2i(17, 9), 0, "54f9_up_to_top"],
+		[Vector2i(17, 5), 2, "54fa_down_to_square"]]
 	for v in views:
 		var cc: Node = m.current
 		cc.area.pos = v[0]
@@ -2238,9 +2242,12 @@ func _hill() -> void:
 		cc._after_move()
 		await get_tree().create_timer(0.5).timeout
 		await _shot(v[2])
-	for stop in [[Vector2i(12, 5), 0, [0], "54g_morvane_gate"], [Vector2i(16, 2), 3, [1], "54h_bett"], [Vector2i(16, 2), 0, [], ""],
-			[Vector2i(5, 6), 2, [], ""], [Vector2i(15, 6), 2, [], "54j_sheaf"], [Vector2i(3, 5), 0, [0], "54k_ship_house"],
-			[Vector2i(19, 5), 0, [0, 0], "54l_wheel"], [Vector2i(11, 5), 2, [], ""]]:
+	for stop in [[Vector2i(10, 3), 0, [0], "54g_morvane_gate"], [Vector2i(15, 1), 3, [1], "54h_bett"], [Vector2i(15, 1), 1, [], ""],
+			[Vector2i(12, 9), 0, [], ""], [Vector2i(9, 11), 3, [], "54j_sheaf"], [Vector2i(9, 18), 0, [0], "54k_ship_house"],
+			[Vector2i(16, 18), 0, [0, 0], "54l_wheel"], [Vector2i(6, 4), 0, [], ""],
+			[Vector2i(13, 12), 0, [], "54m_fountain"], [Vector2i(15, 12), 2, [], "54n_stands"], [Vector2i(14, 12), 2, [0], "54o_joiner"],
+			[Vector2i(10, 11), 0, [0], "54p_fennick"], [Vector2i(23, 18), 1, [], "54q_lookout"], [Vector2i(3, 4), 3, [], "54r_top"],
+			[Vector2i(9, 15), 2, [0], "54s_listen_ship"], [Vector2i(13, 6), 2, [0], "54t_listen_lion"], [Vector2i(13, 6), 2, [], "54t2_listen_again"]]:
 		var cc: Node = m.current
 		cc.area.pos = stop[0]
 		cc.area.facing = stop[1]
@@ -2255,6 +2262,17 @@ func _hill() -> void:
 	print("hill: sheaf ", LehanQuests.get_q("aub_sheaf"), " ship house ", LehanQuests.get_q("aub_shiphouse"), " wheel ", LehanQuests.get_q("aub_wheel"),
 		" insight told ", LehanQuests.get_q("aub_insight"), " heat ", AubermontData.heat(), " (", AubermontData.HEAT_LEVELS[AubermontData.heat_level()], ") day ", Game.day,
 		" founders in ", AubermontData.days_left())
+	print("hill: ears ship ", LehanQuests.get_q("aub_ear_ship"), " lion ", LehanQuests.get_q("aub_ear_lion"), " heat ", AubermontData.heat())
+	# Caught in the garden lanes.
+	LehanQuests.state().erase("aub_lane_day")
+	var cl: Node = m.current
+	cl.area.pos = Vector2i(10, 15)
+	cl.area.facing = 1
+	cl.view.snap()
+	cl._dialog("The garden lanes", AubermontData.lane_caught())
+	await get_tree().create_timer(1.0).timeout
+	await _drive(m.current, [1], "54u_caught")
+	print("hill: caught in the lanes, day ", LehanQuests.get_q("aub_lane_day"), " heat ", AubermontData.heat())
 	var cm: Node = m.current
 	cm.map_btn.button_pressed = true
 	cm._on_map()

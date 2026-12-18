@@ -5,7 +5,7 @@ Every texture is built from flat pieces of coloured paper, cut by hand (edges a 
 each laid on the last with a soft card shadow, and finished with paper grain. House fronts are
 stage flats: transparent around their gables and chimneys, so the sky shows behind them.
 
-Run from the Shangrila-godot folder:  python3 tools/paper_textures.py [lehan] [screens] [oggal] [aubermont] [world] [dungeons] [dungeon_props] [inns_and_shops] [title_and_faces]
+Run from the Shangrila-godot folder:  python3 tools/paper_textures.py [lehan] [screens] [oggal] [aubermont] [world] [dungeons] [dungeon_props] [inns_and_shops] [title_and_faces] [places]
 Requires numpy and Pillow. Output is deterministic (fixed seeds).
 """
 from pathlib import Path
@@ -1508,6 +1508,19 @@ def aub_hill_wall():
     return c.finish(0.05).convert("RGB")
 
 
+def aub_hill_door():
+    """A kitchen door in a hill garden wall, a lit window over it: somewhere to listen."""
+    c, rng = _a_card(4028, base=shade(A_GRAND, 0.85), rows=5, cols=2)
+    c.arch(84, 110, 172, 256, (40, 30, 24))
+    c.rect(92, 126, 164, 256, A_DOOR)
+    c.rect(122, 126, 134, 256, shade(A_DOOR, 0.7), shadow=False)
+    c.rect(96, 36, 160, 84, (40, 30, 24))
+    c.rect(102, 42, 154, 78, A_LIT, shadow=False)
+    c.line((128, 42), (128, 78), 3, (40, 30, 24), shadow=False)
+    c.ellipse(80, 240, 14, 10, (110, 90, 60), n=12)   # a pail by the door
+    return c.finish(0.05).convert("RGB")
+
+
 def _pilasters(c, col):
     for x in (0, 240):
         c.rect(x - 4, -4, x + 20, 260, shade(col, 1.15))
@@ -1841,6 +1854,34 @@ def aub_prop(kind):
                 c.cut([(x - sp / 2 + 6, y + 4), (x + sp / 2 - 6, y + 4), (x + sp / 2 - 16, y + 26), (x - sp / 2 + 16, y + 26)], sail)
             c.line((x, top), (20, 470) if x == 260 else (740, 380), 2, wood, shadow=False)
         c.cut([(260, 40), (260, 70), (320, 56)], (14, 14, 16) if black else (150, 40, 34))     # the pennant
+    elif kind == "fountain":   # the hill's fountain: a round basin, a column, water running from a lion's mouth
+        c = Card(384, 416, 4093)
+        stone = (150, 146, 150)
+        c.cut([(10, 416), (24, 340), (360, 340), (374, 416)], shade(stone, 0.85), clip=False)
+        c.cut([(30, 352), (354, 352), (350, 364), (34, 364)], (80, 110, 130), shadow=False)
+        c.rect(160, 150, 224, 346, shade(stone, 0.95), clip=False)
+        c.cut([(120, 150), (264, 150), (240, 126), (144, 126)], stone, clip=False)
+        c.ellipse(192, 96, 34, 34, shade(stone, 1.05), n=20, clip=False)   # a ball on top
+        for dx in (-1, 1):   # two jets of water falling into the basin
+            c.cut([(192 + dx * 50, 140), (192 + dx * 58, 140), (192 + dx * 120, 350), (192 + dx * 108, 350)], (170, 200, 220), shadow=False)
+        c.ellipse(192, 140, 60, 10, shade(stone, 0.8), n=16, shadow=False)
+    elif kind in ("stand", "stand_done"):   # the stands for Founders' Night: scaffolding, then seats and cloth
+        c = Card(320, 256, 4094 + (kind == "stand_done"))
+        wood = (150, 116, 74)
+        for x in (20, 110, 200, 290):
+            c.rect(x, 40, x + 10, 256, wood, clip=False)
+        for k in range(4):
+            y = 80 + k * 44
+            c.rect(10, y, 310, y + 10, shade(wood, 1.1), clip=False)
+        c.line((20, 250), (300, 50), 6, shade(wood, 0.8), clip=False)
+        if kind == "stand_done":
+            c.cut([(6, 40), (314, 40), (314, 110), (6, 110)], (130, 34, 30), clip=False)
+            for k in range(8):
+                c.cut([(10 + k * 38, 110), (48 + k * 38, 110), (29 + k * 38, 140)], [(200, 160, 60), (240, 230, 210), (60, 80, 130)][k % 3], clip=False)
+            c.line((6, 40), (314, 40), 4, (200, 160, 60), clip=False)
+        else:
+            c.rect(40, 200, 120, 214, shade(wood, 1.2), clip=False)   # planks waiting to go up
+            c.rect(60, 214, 150, 228, shade(wood, 1.15), clip=False)
     elif kind == "gull":
         c = Card(128, 64, 4092)
         c.cut([(4, 30), (40, 14), (64, 34), (88, 14), (124, 30), (88, 24), (64, 44), (40, 24)], (230, 230, 226), clip=False, dark=0.15)
@@ -1852,7 +1893,7 @@ def aubermont():
         aub_low(i).save(OUT / f"paper_aub_low_{i}.png")
         aub_up(i).save(OUT / f"paper_aub_up_{i}.png")
     for name, fn in (("gate", aub_gate), ("arch", aub_arch), ("docks_arch", aub_docks_arch), ("inn", aub_inn), ("shop", aub_shop),
-                     ("tavern", aub_tavern), ("hill_gate", aub_hill_gate), ("hill_wall", aub_hill_wall), ("side", aub_side),
+                     ("tavern", aub_tavern), ("hill_gate", aub_hill_gate), ("hill_wall", aub_hill_wall), ("hill_door", aub_hill_door), ("side", aub_side),
                      ("slate", aub_slate), ("cobbles", aub_cobbles), ("planks", aub_planks), ("grass", aub_grass), ("quay", aub_quay)):
         fn().save(OUT / f"paper_aub_{name}.png")
     for kind in ("library", "library_door", "library_up", "temple", "temple_door", "temple_up", "morvane_wall", "morvane_gate",
@@ -1860,7 +1901,7 @@ def aubermont():
         aub_grand(kind).save(OUT / f"paper_aub_{kind}.png")
     aub_backdrop().save(OUT / "paper_aub_backdrop.png")
     aub_backdrop(sea=True).save(OUT / "paper_aub_sea.png")
-    for kind in ("lamp", "lantern", "founders", "stall", "barrels", "crates", "grave", "yew", "well", "ship", "black_ship", "gull"):
+    for kind in ("lamp", "lantern", "founders", "stall", "barrels", "crates", "grave", "yew", "well", "ship", "black_ship", "gull", "fountain", "stand", "stand_done"):
         aub_prop(kind).save(OUT / f"paper_aub_{kind}.png")
 
 
@@ -3328,9 +3369,272 @@ def title_and_faces():
     face_renegade().save(OUT / "paper_face_renegade.png")
 
 
+# ---------------------------------------------------------------- Aubermont's places (a strip over the talk)
+
+PW, PH = 600, 136   # a wide strip over the dialogue when the party goes into a place
+
+
+def _figure(c, x, y, col, s=1.0, hood=False, skirt=False):
+    """A small standing figure seen across the room: a cut silhouette, `y` the feet."""
+    c.cut([(x - 7 * s, y), (x - 6 * s, y - 26 * s), (x - 8 * s if skirt else x - 5 * s, y - 2 * s) if False else (x - 5 * s, y - 30 * s),
+           (x + 5 * s, y - 30 * s), (x + 6 * s, y - 26 * s), (x + (9 if skirt else 7) * s, y)], col)
+    c.ellipse(x, y - 35 * s, 4.6 * s, 5.4 * s, shade(col, 1.25) if not hood else col, n=12)
+    if hood:
+        c.cut([(x - 6 * s, y - 32 * s), (x, y - 43 * s), (x + 6 * s, y - 32 * s)], col)
+
+
+def _floor(c, y, col, lines=3):
+    c.rect(0, y, PW, PH, col)
+    for k in range(lines):
+        yy = y + 6 + k * (PH - y) / lines
+        c.rect(0, yy, PW, yy + 1.5, shade(col, 0.8), shadow=False)
+
+
+def place_library():
+    """The Great Library: a vaulted hall of chained books, lamps on long chains, desks."""
+    rng = np.random.default_rng(5100)
+    c = Card(PW, PH, 5100, bg=(40, 34, 32))
+    for k in range(7):   # bays of shelves under pointed vaults
+        x0 = k * 88 - 10
+        c.cut(_pointed(x0, 8, x0 + 80, 110), (58, 46, 38))
+        for y in range(34, 108, 13):
+            c.rect(x0 + 6, y, x0 + 74, y + 2.5, (34, 24, 20), off=(0.4, 0.6))
+            x = x0 + 8
+            while x < x0 + 72:
+                bw = rng.uniform(3, 6)
+                c.rect(x, y - 10, x + bw, y, shade([(120, 50, 40), (60, 80, 60), (70, 60, 110), (150, 120, 70), (90, 60, 40)][int(rng.integers(5))], rng.uniform(0.8, 1.1)),
+                       shadow=False)
+                x += bw + 0.6
+        c.line((x0 + 40, 0), (x0 + 40, 44 + (k % 2) * 10), 1.2, (30, 28, 30), shadow=False)   # a lamp on its chain
+        c.cut([(x0 + 35, 44 + (k % 2) * 10), (x0 + 45, 44 + (k % 2) * 10), (x0 + 43, 54 + (k % 2) * 10), (x0 + 37, 54 + (k % 2) * 10)], A_LIT)
+    c.rect(0, 0, PW, 8, (30, 24, 22))
+    _floor(c, 108, (78, 66, 56))
+    for x in (90, 300, 500):   # long desks, a reader, a chained book open
+        c.rect(x - 50, 104, x + 50, 110, (70, 46, 32))
+        c.rect(x - 46, 110, x - 42, 128, (50, 34, 24))
+        c.rect(x + 42, 110, x + 46, 128, (50, 34, 24))
+        c.cut([(x - 12, 104), (x, 100), (x + 12, 104)], (226, 214, 184))
+        c.line((x, 104), (x + 20, 110), 1, (110, 108, 110), shadow=False)
+    _figure(c, 330, 122, (24, 22, 24), 1.0)   # the scholar in black
+    _figure(c, 520, 124, (60, 50, 44), 0.9, hood=True)
+    return c.finish()
+
+
+def place_temple():
+    """The Temple of the Hours: height and shadow, the great clock over the altar, candles."""
+    c = Card(PW, PH, 5110, bg=(30, 26, 30))
+    for x in (40, 160, 440, 560):   # pillars into the dark
+        c.rect(x - 14, 0, x + 14, PH, (74, 70, 72))
+        c.rect(x - 18, 112, x + 18, 120, (84, 80, 82))
+    c.cut(_pointed(250, 2, 350, 100), (50, 44, 52))   # the window behind the clock
+    c.cut(_pointed(258, 10, 342, 98), (60, 70, 110), shadow=False)
+    c.ellipse(300, 54, 40, 40, (150, 120, 60), n=36)   # the clock
+    c.ellipse(300, 54, 33, 33, (226, 214, 180), n=36, shadow=False)
+    for i in range(12):
+        a = i * np.pi / 6
+        c.line((300 + np.cos(a) * 27, 54 + np.sin(a) * 27), (300 + np.cos(a) * 31, 54 + np.sin(a) * 31), 2, (60, 40, 30), shadow=False)
+    c.line((300, 54), (300, 30), 3, (40, 30, 24))
+    c.line((300, 54), (318, 62), 3, (40, 30, 24))
+    _floor(c, 112, (70, 62, 58))
+    c.rect(240, 96, 360, 116, (110, 90, 60))   # the altar
+    c.rect(236, 92, 364, 98, (140, 120, 80))
+    for k, x in enumerate((180, 196, 212, 388, 404, 420)):   # candles
+        hh = 10 + (k % 3) * 5
+        c.rect(x - 2, 112 - hh, x + 2, 112, (230, 220, 190))
+        c.cut([(x - 2.5, 112 - hh), (x, 104 - hh), (x + 2.5, 112 - hh)], A_LIT, shadow=False)
+    _figure(c, 210, 124, (170, 110, 40), 1.0, skirt=True)   # the priestess in ochre
+    return c.finish()
+
+
+def place_lion():
+    """The Lion house's yard: raked sand behind bars, the house beyond, a woman at sword forms."""
+    c = Card(PW, PH, 5120, bg=(150, 160, 170))
+    c.rect(60, 10, 540, 90, (120, 70, 50))   # the house: red stone, a lion over the door
+    for x in range(90, 520, 60):
+        _a_window(c, x, 26, x + 22, 56, lit=False)
+    c.rect(270, 50, 330, 92, A_DOOR)
+    c.ellipse(300, 30, 16, 14, (196, 160, 90), n=16)
+    c.cut([(286, 18), (300, 8), (314, 18)], (196, 160, 90))
+    c.rect(0, 88, PW, PH, (210, 190, 150))   # the raked sand
+    for k in range(8):
+        c.rect(0, 94 + k * 5, PW, 95 + k * 5, (190, 170, 130), shadow=False)
+    for x in (120, 140, 160, 470, 486, 502, 518):   # hired swords drilling by the stables
+        _figure(c, x, 106, (150, 40, 34), 0.7)
+    _figure(c, 300, 124, (220, 220, 220), 1.0)   # Ysolde, in white, at her forms
+    c.line((306, 96), (330, 84), 2, (220, 220, 230))
+    for x in range(0, PW + 1, 22):   # the bars of the gate, in front
+        c.line((x, 0), (x, PH), 3, A_IRON)
+    c.rect(0, 4, PW, 9, A_IRON)
+    return c.finish()
+
+
+def place_morvane():
+    """House Morvane's gate: black iron in a black wall, the tower and the key carved over it."""
+    c = Card(PW, PH, 5130, bg=(90, 96, 110))
+    c.rect(400, 0, 470, PH, (40, 38, 44))   # the old tower behind
+    c.rect(412, 20, 424, 40, A_LIT)
+    _stone_wall(c, 0, 30, PW, PH, A_BLACK, np.random.default_rng(5131), rows=5, cols=12)
+    c.cut(_pointed(240, 26, 360, PH), (30, 28, 32))   # the deep gate
+    for x in range(250, 352, 14):
+        c.line((x, 40), (x, PH), 4, A_IRON)
+    for y in (70, 100):
+        c.line((240, y), (360, y), 4, A_IRON)
+    for x in range(254, 350, 14):   # studs
+        for y in (56, 86, 116):
+            c.ellipse(x + 7, y, 2, 2, (80, 76, 80), n=6, shadow=False)
+    c.rect(286, 60, 314, 74, (20, 18, 22))   # the grille
+    c.rect(282, 4, 318, 22, (60, 58, 64))   # the tower and key, carved
+    c.rect(292, 6, 300, 20, (40, 38, 44), shadow=False)
+    c.ellipse(308, 10, 3, 3, (40, 38, 44), n=8, shadow=False)
+    c.line((308, 13), (308, 20), 2, (40, 38, 44), shadow=False)
+    for x in (120, 150, 176):   # the bread line
+        _figure(c, x, 132, (70, 64, 60), 0.9, hood=True)
+    return c.finish()
+
+
+def place_servants():
+    """The servants' gate: a low wooden door in the black wall, coal, a girl with a bucket."""
+    c = Card(PW, PH, 5140, bg=(90, 96, 110))
+    _stone_wall(c, 0, 0, PW, PH, A_BLACK, np.random.default_rng(5141), rows=6, cols=12)
+    c.rect(250, 44, 330, PH, (24, 20, 18))
+    c.rect(256, 50, 296, PH, A_DOOR)   # the door, half open
+    for y in (64, 104):
+        c.rect(256, y, 296, y + 4, A_IRON)
+    c.cut([(380, PH), (400, 110), (440, 104), (470, 116), (480, PH)], (30, 30, 32))   # a heap of coal
+    c.rect(150, 100, 210, 126, (80, 60, 40))   # a cart
+    c.ellipse(160, 128, 8, 8, (50, 36, 26), n=12)
+    c.ellipse(200, 128, 8, 8, (50, 36, 26), n=12)
+    _figure(c, 318, 130, (120, 100, 80), 0.95, skirt=True)   # the girl with the ashes
+    c.rect(326, 108, 336, 120, (110, 110, 110))
+    return c.finish()
+
+
+def _noble_front(c, wall, crest):
+    """A noble house behind its gate: the front, the gate pillars, the crest over the gate."""
+    c.rect(40, 8, 560, 96, wall)
+    for x in range(70, 540, 56):
+        _a_window(c, x, 22, x + 22, 54, lit=False)
+    c.rect(0, 90, PW, PH, (150, 140, 124))   # the drive
+    for x in (220, 380):   # gate pillars
+        c.rect(x - 12, 40, x + 12, PH, (130, 124, 116))
+        c.rect(x - 15, 36, x + 15, 42, (150, 144, 136))
+    c.rect(210, 18, 390, 38, (110, 100, 80))   # the crest board
+    crest(c)
+
+
+def place_ship():
+    c = Card(PW, PH, 5150, bg=(150, 170, 190))
+    def crest(c):   # a ship in full sail, gilt nearly gone
+        c.cut([(270, 32), (330, 32), (320, 37), (280, 37)], (170, 140, 80))
+        c.line((300, 32), (300, 19), 1.5, (170, 140, 80), shadow=False)
+        c.cut([(290, 30), (300, 20), (310, 30)], (210, 200, 170), shadow=False)
+    _noble_front(c, (160, 140, 110), crest)
+    c.rect(420, 92, 520, 118, (100, 74, 48))   # the cart, bales
+    for k in range(4):
+        c.rect(424 + k * 24, 74, 444 + k * 24, 92, (190, 176, 140))
+    c.ellipse(440, 120, 9, 9, (60, 44, 30), n=12)
+    c.ellipse(500, 120, 9, 9, (60, 44, 30), n=12)
+    _figure(c, 400, 128, (70, 50, 40), 1.0)   # Quayle in his fur collar
+    c.ellipse(400, 98, 7, 3, (150, 120, 90), n=10)
+    _figure(c, 540, 126, (90, 80, 70), 0.9)
+    return c.finish()
+
+
+def place_wheel():
+    c = Card(PW, PH, 5160, bg=(150, 160, 175))
+    def crest(c):   # a wheel
+        c.ellipse(300, 28, 9, 9, (170, 150, 100), n=16)
+        c.ellipse(300, 28, 6, 6, (110, 100, 80), n=16, shadow=False)
+        for i in range(4):
+            a = i * np.pi / 4
+            c.line((300 - np.cos(a) * 8, 28 - np.sin(a) * 8), (300 + np.cos(a) * 8, 28 + np.sin(a) * 8), 1.2, (170, 150, 100), shadow=False)
+    _noble_front(c, (150, 150, 156), crest)
+    c.rect(120, 60, 170, 100, (70, 66, 64))   # the barred window with the ledger
+    c.rect(124, 64, 166, 96, (40, 34, 30), shadow=False)
+    _figure(c, 145, 100, (100, 70, 40), 0.9)   # the clerk in brown, behind it
+    for x in range(126, 166, 8):
+        c.line((x, 64), (x, 96), 2, A_IRON, shadow=False)
+    c.cut([(116, 100), (174, 100), (170, 106), (120, 106)], (226, 216, 186))
+    return c.finish()
+
+
+def place_sheaf(shut):
+    c = Card(PW, PH, 5170 + shut, bg=(160, 170, 170))
+    def crest(c):   # a sheaf of wheat
+        for dx in (-6, -3, 0, 3, 6):
+            c.line((300, 34), (300 + dx * 1.6, 20), 1.4, (200, 170, 90), shadow=False)
+            c.ellipse(300 + dx * 1.6, 20, 1.8, 3.2, (220, 190, 100), n=8, shadow=False)
+        c.rect(296, 27, 304, 29, (140, 110, 60), shadow=False)
+    _noble_front(c, (190, 170, 140), crest)
+    if shut:   # the gate shut and hung with grey cloth, a notice
+        c.rect(232, 44, 368, PH, (60, 58, 56))
+        for x in range(232, 368, 17):
+            c.cut([(x, 44), (x + 17, 44), (x + 14, 120), (x + 3, 118)], (150, 150, 152), off=(0.8, 1))
+        c.rect(386, 70, 404, 92, (226, 216, 190))
+    else:   # standing open, the almoner in grey handing out loaves to a line
+        c.rect(232, 44, 244, PH, (60, 58, 56))
+        c.rect(356, 44, 368, PH, (60, 58, 56))
+        _figure(c, 300, 126, (130, 130, 134), 1.0, hood=True)
+        c.ellipse(312, 100, 5, 3, (200, 160, 100), n=8)
+        for x in (340, 364, 390, 414, 440):
+            _figure(c, x, 130, (90, 76, 64), 0.85)
+    return c.finish()
+
+
+def place_warehouse(inside):
+    """Grell's warehouse: the chained doors on the quay, or inside, barrels and the grating."""
+    rng = np.random.default_rng(5180 + inside)
+    c = Card(PW, PH, 5180 + inside, bg=(30, 28, 28))
+    if not inside:
+        for x in range(0, PW, 20):
+            c.rect(x, 0, x + 18, PH, shade((40, 34, 30), rng.uniform(0.85, 1.15)), off=(0.5, 0.7))
+        c.rect(200, 20, 400, PH, (46, 36, 28))
+        c.line((300, 20), (300, PH), 4, (16, 14, 14))
+        for y in (50, 90):
+            c.line((204, y), (396, y), 6, (22, 22, 24))
+        for k in range(9):   # the chain and the padlock
+            c.ellipse(276 + k * 6, 70 + (k % 2) * 3, 4, 3, (110, 104, 96), n=10)
+        c.rect(290, 74, 310, 96, (70, 66, 60))
+        for k in range(5):   # something grey-green dragged in under the doors
+            x = 240 + k * 28
+            c.line((x, 126), (x + rng.uniform(-14, 14), PH), 4, (40, 62, 54), shadow=False)
+        c.rect(0, 126, PW, PH, (56, 48, 40))
+    else:
+        for x in range(0, PW, 20):
+            c.rect(x, 0, x + 18, PH, shade((44, 38, 34), rng.uniform(0.85, 1.15)), off=(0.5, 0.7))
+        for x in (60, 300, 540):
+            c.rect(x - 8, 0, x + 8, PH, (30, 24, 20))
+        c.rect(0, 100, PW, PH, (60, 50, 42))
+        for k in range(10):   # barrels, stacked
+            x = 40 + (k % 5) * 34 + (k // 5) * 17
+            y = 112 - (k // 5) * 26
+            c.ellipse(x, y, 15, 14, (100, 66, 36), n=16)
+            c.rect(x - 15, y - 2, x + 15, y + 2, (40, 30, 24), shadow=False)
+        c.cut([(380, 118), (500, 118), (520, 132), (360, 132)], (20, 18, 18))   # the grating
+        for x in range(380, 504, 12):
+            c.line((x, 118), (x - 8, 132), 2, A_IRON, shadow=False)
+        c.line((300, 0), (300, 30), 1.2, (30, 28, 30), shadow=False)
+        c.cut([(295, 30), (305, 30), (303, 40), (297, 40)], A_LIT)
+    return c.finish()
+
+
+def places():
+    place_library().save(OUT / "paper_place_library.png")
+    place_temple().save(OUT / "paper_place_temple.png")
+    place_lion().save(OUT / "paper_place_lion.png")
+    place_morvane().save(OUT / "paper_place_morvane.png")
+    place_servants().save(OUT / "paper_place_servants.png")
+    place_ship().save(OUT / "paper_place_ship.png")
+    place_wheel().save(OUT / "paper_place_wheel.png")
+    place_sheaf(0).save(OUT / "paper_place_sheaf.png")
+    place_sheaf(1).save(OUT / "paper_place_sheaf_shut.png")
+    place_warehouse(0).save(OUT / "paper_place_warehouse.png")
+    place_warehouse(1).save(OUT / "paper_place_warehouse_in.png")
+
+
 if __name__ == "__main__":
     import sys
-    parts = sys.argv[1:] or ["lehan", "screens", "oggal", "aubermont", "world", "dungeons", "dungeon_props", "inns_and_shops", "title_and_faces"]
+    parts = sys.argv[1:] or ["lehan", "screens", "oggal", "aubermont", "world", "dungeons", "dungeon_props", "inns_and_shops", "title_and_faces", "places"]
     for part in parts:
         globals()[part]()
     print("wrote paper textures to", OUT)
