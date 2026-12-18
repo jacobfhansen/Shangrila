@@ -1728,6 +1728,66 @@ camp, the toll bridge, Odo).
 - **Open:** more scenes as the world grows (the Aeldroe valley road); a scene or two that only
   happens after something in the story (e.g. once the Lions' plot is known).
 
+### The forest, the hut and the cave (Jacob's idea; not built)
+A map of a new kind: first a forest, walked outdoors, with two ways in. A hut, which opens on a
+small map of its inside, and a cave entrance, which leads down into a larger dungeon of several
+levels.
+
+**Decided**
+- **Where:** on the road to the Aeldroe valley, the chapter after Aubermont.
+- **The forest is walked in first person, like Aubermont's streets:** an outdoor map with trees as
+  paper flats, paths and clearings, and the hut and the cave mouth as its entrances.
+- **The hut is abandoned, with clues:** nobody is home. What is left tells what happened, and
+  points at the cave.
+- **The cave is all four kinds at once, going down:** a beasts' lair near the top, natural caves
+  going deep below it, old ruins under those, and puzzles and secrets on the way, not only
+  fights.
+- **It is the second way into the Aeldroe valley, and the only one open to the party.** The other
+  is the walled and guarded mountain pass, which needs a special pass the party can't get.
+- **The hut's owner was a stranger:** a hermit who lived in the forest and stumbled on the secret
+  way into the valley.
+- **The ruins are Aeldroe.** The way was sealed by the Aeldroe themselves after the king's wrath
+  (the burning of the tall ones). Sealed and left, it was invaded by monsters and forgotten.
+- **Some puzzles need an Aeldroe in the party.** Among them, an impassable barrier that only an
+  Aeldroe can open; once one does, the whole party goes through. So this way needs Ithrae, or
+  another Aeldroe follower, along.
+- **In the valley, a heat system like Aubermont's.** Outsiders are not welcome: the party must
+  pass as Aeldroe, or not be seen for what they are. Non-Aeldroe keep the heat down by:
+  - **dressing as Aeldroe:** Aeldroe clothes hide what they are at a glance; close up, a check;
+  - **lying (Talk)** when questioned: from a far settlement, a servant, someone's guest;
+  - **magic:** Glamour for the lie, and Fade (the Aeldroe spell found in Aubermont's library) to
+    slip past unseen.
+
+**Proposals (to settle)**
+- **The forest:** old and dark, the trees getting paler and stranger toward the valley (the
+  Aeldroe's land beginning). A path from the road, a stream, a clearing with the hut, and the cave
+  mouth in a rocky slope beyond. Wolves and spiders about (`Wanderers`, seen before they reach you,
+  as in the dungeons). Maybe a ring-carved stone of the king's time in a clearing.
+- **The hermit's hut:** he lived alone in the forest for years, found the cave and, deep in it,
+  the way through, and didn't come back from it. Inside: a cold hearth, a bed, a table with a journal (the forest, the
+  pale lights he followed, the cave as a way past the Aeldroe border, his last entry going in), a
+  locked chest (Thievery, or the key found later in the cave, on him), a map scratched on the wall.
+  The hut can also be a safe place to rest, a camp with a roof.
+- **The cave, level by level:**
+  1. **The den:** the mouth and the first chambers, the beasts' lair: wolves or giant spiders,
+     bones, and what they dragged in. The forest's trouble comes from here.
+  2. **The deep caves:** natural passages going down, an underground river (Thuug swim; others
+     need a rope or a way round), narrow squeezes, dark water. The hermit, found where he fell,
+     with the chest's key and his last page.
+  3. **The ruins:** the cave opens into worked Aeldroe stone, pale and fine: a forgotten border
+     post or sealed way, with doors that open only one way and puzzles of light and mirrors. Its
+     far door opens into the valley.
+- **What it gives:** the way into the valley, Aeldroe things, and a first look at the valley's
+  secret before the elders can hide it.
+- **Proposed, the valley's heat:** the same strip on the quest log as Aubermont's. It rises for
+  an undisguised Human, Thuug or Nisk being seen, a failed lie, a disguise seen through, being
+  where outsiders can't be; it cools as days pass. At the top, the elders' wardens come, and the
+  spirit is in danger of being recognised. Aeldroe clothes from the ruins (old, a little out of
+  fashion: a Lore or Talk check to carry off) or bought or taken in the valley.
+- **Open:** whether anyone in the valley notices the party came in by the sealed way; what
+  Ithrae (or Miraen) does in the valley; whether a Thuug or a Nisk can pass as Aeldroe at all
+  (dressed, but too short, too broad), or only Humans can.
+
 ### Wandering monsters you can see (agreed; built in the dungeons and the tunnels)
 
 Today a wandering encounter is a dice roll on a step: the combat screen just pops up. Instead the
@@ -1854,7 +1914,10 @@ the chapter where the truth about the spirit gets darker, a hidden Aeldroe city.
 - **The northern city is walked in districts:** several street maps like Lehan's, joined by
   gates, so it feels far bigger than Lehan without one enormous map.
 - **The Aeldroe city is hidden, and holds the beloved's tomb:** a secret valley city of pale
-  stone and light, closed to outsiders. Getting in needs Ithrae (or Miraen's help). The elders,
+  stone and light, closed to outsiders. The front way in is a walled, guarded mountain pass that
+  needs a special pass the party can't get; the way in is the forest's cave (see "The forest, the
+  hut and the cave"). (Earlier: "getting in needs Ithrae, or Miraen's help"; what they do now is
+  open.) The elders,
   Liraeth among them, would recognise the spirit at once, so the host must hide what it is. A
   remnant lies at the tomb of the woman the king loved: the big test of redemption or relapse.
 
