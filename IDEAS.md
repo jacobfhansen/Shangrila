@@ -1797,12 +1797,18 @@ levels.
   must move into a Human or Aeldroe companion first. That is what free travel, the third
   remnant's power (Aubermont's), is for. **So the valley comes after the third remnant.**
 - **The old host, left behind, feels empty:** like an addict without his fix. They miss the
-  spirit, the voice, the strength it lent, and it shows: in what they say when mustered again,
-  maybe in their mood or abilities for a while, maybe in begging the spirit to come back.
+  spirit, the voice, the strength it lent.
+  - **A penalty for some days** (decided): weaker for a while after the spirit leaves.
+  - **How they take it depends on who they are** (decided; traits): some get jealous of the new
+    host, others see it differently. Ommuk, Pious, takes it as a divine punishment. Proposed for
+    the others: Maera, angry, jealous and bitter; Tikkat, frightened, relieved and ashamed of
+    being relieved; Joss, the soldier, takes it like a dismissal; Ithrae, bookish, wants to
+    understand what she lost. It shows in what they say when mustered again, and in their talk
+    with the new host.
 - **Open:** whether anyone in the valley notices the party came in by the sealed way; what
-  Ithrae (or Miraen) does in the valley; how the old host's emptiness shows in play
-  (a penalty for some days, a scene at the inn, a craving that could make them a danger), and
-  whether it ever fades.
+  Ithrae (or Miraen) does in the valley; what the penalty is (abilities, Endurance, nerve)
+  and how many days; whether a jealous old host can turn on the new one (a nature change, or
+  leaving for good).
 
 ### Wandering monsters you can see (agreed; built in the dungeons and the tunnels)
 
