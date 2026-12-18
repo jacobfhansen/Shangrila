@@ -239,9 +239,6 @@ static func _beasts(key: String) -> Array:
 
 ## A tinker with a donkey: herbs to buy (or haggle for), and the news.
 static func _tinker() -> Array:
-	var host := _host()
-	var talker := LehanQuests.best("talk")
-	var ok := Game.check(talker, "talk", Game.NORMAL)
 	var news := [
 		"They say the Lehan council's got debts up north it can't pay. The Wheel, in Aubermont, it's owed to. Bankers. They never forget a copper.",
 		"There's something moving in the marshes past Oggal, they say. The Thuug won't fish the far pools any more.",
@@ -256,15 +253,13 @@ static func _tinker() -> Array:
 			{"t": "Buy herbs: an Alnon Leaf and an Alman Root (2 silver).", "silent": true, "tip": "Needs 2 silver in the party purse",
 				"after": [_fx("pay:2"), _fx("item:28"), _fx("item:29"), {"s": "pim", "t": "Chew the leaf, put the root on the cut. Not the other way round. People do."},
 					{"n": "(You get an Alnon Leaf and an Alman Root.)"}]},
-			{"t": "Haggle for the lot.", "silent": true, "say": host, "ok": ok, "checks": [LehanQuests.chk(talker, "talk", Game.NORMAL)],
-				"tip": "Two silver, if it works, for more than that",
-				"after": ([{"s": host, "t": "Two silver for all of those herbs, and you throw in the news."},
-					{"s": "pim", "a": "clutching his chest", "t": "Robbery, on the open road! ...Oh, take them. You've a face I'd hate to argue with."},
+			{"t": "Two silver for all of those herbs, and you throw in the news.", "try": LehanQuests.attempt("road_tinker_haggle", "talk", Game.NORMAL),
+				"tip": "Haggle for the lot: two silver, if it works, for more than that",
+				"pass": [{"s": "pim", "a": "clutching his chest", "t": "Robbery, on the open road! ...Oh, take them. You've a face I'd hate to argue with."},
 					_fx("pay:2"), _fx("item:28"), _fx("item:28"), _fx("item:29"), _fx("item:29"),
 					{"s": "pim", "t": news[Game.rng.randi() % news.size()]},
-					{"n": "(You get two Alnon Leaves and two Alman Roots.)"}]) if ok
-					else [{"s": host, "t": "Two silver for all of those herbs."},
-						{"s": "pim", "t": "Two silver for two herbs, and I'm being generous already. Good day to you."}]},
+					{"n": "(You get two Alnon Leaves and two Alman Roots.)"}],
+				"fail": [{"s": "pim", "t": "Two silver for two herbs, and I'm being generous already. Good day to you."}]},
 			{"t": "Ask for the news.", "silent": true, "after": [{"s": "pim", "t": news[Game.rng.randi() % news.size()]}]},
 			{"t": "Go on.", "silent": true, "after": [{"s": "pim", "t": "Mind the potholes. And the wolves."}]},
 		]},
@@ -273,10 +268,6 @@ static func _tinker() -> Array:
 
 ## A farmer's boy gone after a strayed goat: tracking him down.
 static func _lost_child() -> Array:
-	var tracker := LehanQuests.best("survival")
-	var looker := LehanQuests.best("perception")
-	var ok_t := Game.ability(tracker, "survival") > 0 and Game.check(tracker, "survival", Game.NORMAL)
-	var ok_l := Game.check(looker, "perception", Game.HARD)
 	var found := [{"s": "mother", "t": "Tobin! You- I'll- oh, come here."},
 		{"n": "She makes you take a cheese and half a loaf, and won't hear a word against it."},
 		_fx("item:30"), _fx("item:50"), _fx("xp:%s" % LehanQuests.CHECK_XP), {"n": "(You get a Cheese and a Bread.)"}]
@@ -286,11 +277,13 @@ static func _lost_child() -> Array:
 		{"n": "A woman runs out of a field toward you, skirts muddy to the knee, calling a name: Tobin."},
 		{"s": "mother", "t": "My boy. He went after the goat at first light, and it's past noon. Have you seen him? Seven, with a red cap. Please."},
 		{"choice": "lost_child", "options": [
-			{"t": "Follow his tracks from the field gate.", "silent": true, "ok": ok_t,
-				"checks": [LehanQuests.chk(tracker, "survival", Game.NORMAL).merged({"needs_skill": true})],
-				"after": ([{"n": "%s finds small boot prints in the mud by the gate, and goat prints, and follows both through two hedges and up a brook to a hollow where a boy in a red cap lies fast asleep against a goat." % _first(tracker)}] + found) if ok_t else lost},
-			{"t": "Climb the hill and look for the red cap.", "silent": true, "ok": ok_l, "checks": [LehanQuests.chk(looker, "perception", Game.HARD)],
-				"after": ([{"n": "From the hilltop %s spots a speck of red far down by the brook, not moving. It turns out to be asleep." % _first(looker)}] + found) if ok_l else lost},
+			{"t": "Follow his tracks from the field gate.", "silent": true,
+				"try": LehanQuests.attempt("road_lost_child_track", "survival", Game.NORMAL, 0, "", true),
+				"pass": [{"n": "{who} finds small boot prints in the mud by the gate, and goat prints, and follows both through two hedges and up a brook to a hollow where a boy in a red cap lies fast asleep against a goat."}] + found,
+				"fail": lost},
+			{"t": "Climb the hill and look for the red cap.", "silent": true, "try": LehanQuests.attempt("road_lost_child_look", "perception", Game.HARD),
+				"pass": [{"n": "From the hilltop {who} spots a speck of red far down by the brook, not moving. It turns out to be asleep."}] + found,
+				"fail": lost},
 			{"t": "We can't stop. Wish her luck.", "silent": true,
 				"after": [{"n": "She doesn't hear you. She's already running on, calling."}]},
 		]},
@@ -299,17 +292,15 @@ static func _lost_child() -> Array:
 
 ## A storm on the road: shelter, or soaked through.
 static func _storm() -> Array:
-	var woods := LehanQuests.best("survival")
-	var ok := Game.ability(woods, "survival") > 0 and Game.check(woods, "survival", Game.NORMAL)
 	return [
 		{"n": "By afternoon the sky has gone the colour of a bruise. The first drops are as big as coins, and then the wind gets up and the world goes grey and loud."},
 		{"choice": "storm", "options": [
-			{"t": "Find shelter before it breaks.", "silent": true, "ok": ok,
-				"checks": [LehanQuests.chk(woods, "survival", Game.NORMAL).merged({"needs_skill": true})],
-				"after": [{"n": "%s leads you off the road at a run to a hollow under an overhang, dry as a cupboard. You sit out the storm with your backs to the rock, listening to it miss you." % _first(woods)},
-					_fx("xp:%s" % LehanQuests.CHECK_XP)] if ok
-					else [{"n": "The barn %s was sure of turns out to have no roof. You're soaked to the skin, and the wind is cold." % _first(woods)},
-						_fx("tired:15"), {"n": "(Soaked and chilled: −15 Endurance each.)"}]},
+			{"t": "Find shelter before it breaks.", "silent": true,
+				"try": LehanQuests.attempt("road_storm_shelter", "survival", Game.NORMAL, 0, "", true), "tip": "Whoever tries leads the way.",
+				"pass": [{"n": "{who} leads you off the road at a run to a hollow under an overhang, dry as a cupboard. You sit out the storm with your backs to the rock, listening to it miss you."},
+					_fx("xp:%s" % LehanQuests.CHECK_XP)],
+				"fail": [{"n": "The barn {who} was sure of turns out to have no roof. You're soaked to the skin, and the wind is cold."},
+					_fx("tired:15"), {"n": "(Soaked and chilled: −15 Endurance each.)"}]},
 			{"t": "Heads down, and push on through it.", "silent": true,
 				"after": [{"n": "You walk into it, heads down, for three hours. Nobody says anything; there's nothing to say that the rain wouldn't drown."},
 					_fx("tired:10"), {"n": "(−10 Endurance each.)"}]},
@@ -343,18 +334,16 @@ static func _fortune() -> Array:
 ## An old ring-carved stone in a field: a little shrine of the spirit's own time.
 static func _old_stone() -> Array:
 	var host := _host()
-	var reader := LehanQuests.best("lore")
-	var ok := Game.ability(reader, "lore") > 0 and Game.check(reader, "lore", Game.NORMAL)
 	var out: Array = [
 		{"n": "In a field off the road a stone stands at a slant, half swallowed by brambles: grey, carved in rings of lines, older than any farm. Like the roadside shrine where the spirit woke, only small, no higher than a child."},
 	]
 	if host != "":
 		out.append({"sp": "I know these. They put one up wherever I stopped on a journey. There were hundreds. I thought they'd all be gone."})
 	var opts: Array = [
-		{"t": "Read the carving.", "silent": true, "ok": ok, "checks": [LehanQuests.chk(reader, "lore", Game.NORMAL).merged({"needs_skill": true})],
-			"after": [{"n": "%s clears the brambles and traces the rings: an old way of writing, letters set in circles. \"Here the king drank, and the water was sweet ever after.\"" % _first(reader)},
-				_fx("xp:%s" % LehanQuests.CHECK_XP)] + ([{"sp": "A well. There was a well. I was thirsty, and someone brought me water in a wooden cup, and knelt."}] if host != "" else []) if ok
-				else [{"n": "%s clears the brambles, but the rings are worn past reading." % _first(reader)}]},
+		{"t": "Read the carving.", "silent": true, "try": LehanQuests.attempt("road_old_stone_read", "lore", Game.NORMAL, 0, "", true),
+			"pass": [{"n": "{who} clears the brambles and traces the rings: an old way of writing, letters set in circles. \"Here the king drank, and the water was sweet ever after.\""},
+				_fx("xp:%s" % LehanQuests.CHECK_XP)] + ([{"sp": "A well. There was a well. I was thirsty, and someone brought me water in a wooden cup, and knelt."}] if host != "" else []),
+			"fail": [{"n": "{who} clears the brambles, but the rings are worn past reading."}]},
 	]
 	if host != "":
 		opts.append({"t": "Let %s lay a hand on it." % LehanQuests.host_first(), "silent": true,
@@ -369,15 +358,13 @@ static func _old_stone() -> Array:
 
 ## A goblin camp, just left: a look round it, or an ambush for when they come back.
 static func _goblin_camp() -> Array:
-	var looker := LehanQuests.best("perception")
-	var ok := Game.check(looker, "perception", Game.NORMAL)
 	return [
 		{"n": "In a hollow just off the road a campfire is still smoking, ringed with gnawed bones and a smell that is all goblin. Whoever made it can't be far."},
 		{"choice": "goblin_camp", "options": [
-			{"t": "Search the camp, quickly.", "silent": true, "ok": ok, "checks": [LehanQuests.chk(looker, "perception", Game.NORMAL)],
-				"after": [{"n": "Under a flat stone by the fire %s finds what goblins hide under flat stones: a greasy pouch of somebody else's coins." % _first(looker)},
-					_fx("silver:5"), _fx("xp:%s" % LehanQuests.CHECK_XP), {"n": "(You get 5 silver.)"}] if ok
-					else [{"n": "Bones, rags, a broken knife. And then a shriek from the scrub: they're back."}, _fx("fight:goblin:3")]},
+			{"t": "Search the camp, quickly.", "silent": true, "try": LehanQuests.attempt("road_goblin_camp_search", "perception", Game.NORMAL),
+				"pass": [{"n": "Under a flat stone by the fire {who} finds what goblins hide under flat stones: a greasy pouch of somebody else's coins."},
+					_fx("silver:5"), _fx("xp:%s" % LehanQuests.CHECK_XP), {"n": "(You get 5 silver.)"}],
+				"fail": [{"n": "Bones, rags, a broken knife. And then a shriek from the scrub: they're back."}, _fx("fight:goblin:3")]},
 			{"t": "Wait for them in the bushes.", "silent": true,
 				"after": [{"n": "You don't wait long. Three goblins come back over the rise arguing about a chicken, and walk straight into you."}, _fx("fight:goblin:3")]},
 			{"t": "Leave quietly.", "silent": true, "after": [{"n": "You leave the fire smoking and walk faster for a mile."}]},
@@ -387,11 +374,8 @@ static func _goblin_camp() -> Array:
 
 ## A rope across the causeway and two men with clubs: "Oggal toll".
 static func _false_toll() -> Array:
-	var host := _host()
-	var talker := LehanQuests.best("talk")
 	var thuug := _of_race(Game.THUUG)
 	var diff := Game.EASY if not thuug.is_empty() else Game.NORMAL
-	var ok := Game.check(talker, "talk", diff)
 	var fee := 3 * Game.party.size()
 	var out: Array = [
 		{"n": "Halfway along the causeway a rope is stretched across the road at knee height, and two men sit on a log beside it with clubs across their knees."},
@@ -402,12 +386,11 @@ static func _false_toll() -> Array:
 	out.append({"choice": "false_toll", "options": [
 		{"t": "Pay them (%d silver)." % fee, "silent": true, "tip": "Needs %d silver in the party purse" % fee,
 			"after": [_fx("pay:%d" % fee), {"s": "tollman", "a": "dropping the rope", "t": "Pleasure doing business."}]},
-		{"t": "Call their bluff.", "silent": true, "say": host, "ok": ok, "checks": [LehanQuests.chk(talker, "talk", diff)],
-			"after": ([{"s": host, "t": "Toll for Oggal. Fine. We'll pay it at Oggal, to Orrun, and mention your names. What are your names?"},
-				{"n": "The two look at each other, and at your weapons, and remember somewhere else they ought to be."},
-				_fx("xp:%s" % LehanQuests.CHECK_XP)]) if ok
-				else [{"s": host, "t": "There's no toll on this road."},
-					{"s": "tollman", "a": "getting up", "t": "There is today."}, _fx("fight:brigand:2")]},
+		{"t": "Toll for Oggal. Fine. We'll pay it at Oggal, to Orrun, and mention your names. What are your names?",
+			"try": LehanQuests.attempt("road_false_toll_bluff", "talk", diff), "tip": "Call their bluff. Easier with a Thuug along, who knows there's no toll.",
+			"pass": [{"n": "The two look at each other, and at your weapons, and remember somewhere else they ought to be."},
+				_fx("xp:%s" % LehanQuests.CHECK_XP)],
+			"fail": [{"s": "tollman", "a": "getting up", "t": "Names? Here's one: Trouble."}, _fx("fight:brigand:2")]},
 		{"t": "Step over the rope.", "silent": true, "after": [{"s": "tollman", "t": "Wrong answer."}, _fx("fight:brigand:2")]},
 	]})
 	return out
@@ -415,8 +398,6 @@ static func _false_toll() -> Array:
 
 ## Two Thuug fishers whose net has caught on something sunk.
 static func _eel_net() -> Array:
-	var strong := LehanQuests.best("toughness")
-	var ok := Game.check(strong, "toughness", Game.NORMAL)
 	var thuug := _of_race(Game.THUUG)
 	var out: Array = [
 		{"n": "Out on the black water beside the causeway, two Thuug in a punt are fighting a net that has caught on something sunk. The punt tips further with every heave."},
@@ -424,12 +405,12 @@ static func _eel_net() -> Array:
 	if not thuug.is_empty():
 		out.append({"s": _speaker(thuug), "t": "They're saying the old pile has the net. There's a drowned post down there from a house nobody remembers."})
 	out.append({"choice": "eel_net", "options": [
-		{"t": "Wade in and free the net.", "silent": true, "ok": ok, "checks": [LehanQuests.chk(strong, "toughness", Game.NORMAL)],
-			"after": [{"n": "%s wades in to the chest, finds the snag by feel, and heaves. The net comes free, heavy and writhing with eels." % _first(strong)},
+		{"t": "Wade in and free the net.", "silent": true, "try": LehanQuests.attempt("road_eel_net", "toughness", Game.NORMAL),
+			"pass": [{"n": "{who} wades in to the chest, finds the snag by feel, and heaves. The net comes free, heavy and writhing with eels."},
 				{"s": "fisher", "t": "Hoo. Good arms. Take some. No, take more. We've had a better morning than we deserve."},
-				_fx("item:51"), _fx("item:51"), _fx("item:51"), _fx("xp:%s" % LehanQuests.CHECK_XP), {"n": "(You get 3 Dried Fish.)"}] if ok
-				else [{"n": "%s wades in, slips on something soft, and goes under. The net comes free in the end, mostly because the Thuug cut it." % _first(strong)},
-					_fx("hurtone:3"), {"s": "fisher", "t": "Kind. Wet, but kind. Here."}, _fx("item:51"), {"n": "(You get a Dried Fish.)"}]},
+				_fx("item:51"), _fx("item:51"), _fx("item:51"), _fx("xp:%s" % LehanQuests.CHECK_XP), {"n": "(You get 3 Dried Fish.)"}],
+			"fail": [{"n": "{who} wades in, slips on something soft, and goes under. The net comes free in the end, mostly because the Thuug cut it."},
+				_fx("hurtone:3"), {"s": "fisher", "t": "Kind. Wet, but kind. Here."}, _fx("item:51"), {"n": "(You get a Dried Fish.)"}]},
 		{"t": "Wave, and go on.", "silent": true, "after": [{"s": "fisher", "t": "Hoo! Hoo! ...No, never mind."}]},
 	]})
 	return out
@@ -438,8 +419,6 @@ static func _eel_net() -> Array:
 ## A troupe of players rehearsing "The Tyrant's Fall" for Founders' Night.
 static func _players() -> Array:
 	var host := _host()
-	var reader := LehanQuests.best("lore")
-	var ok := Game.check(reader, "lore", Game.NORMAL)
 	var out: Array = [
 		{"n": "In a meadow by the road a painted cart has let one side down into a stage. A banner across it: THE TYRANT'S FALL, OR, THE FIVE GOOD LORDS. Four players in tin crowns and rope beards are rehearsing to nobody."},
 		{"s": "fennick", "t": "An audience! Sit, sit, it's free, we need the practice. Fennick's Players, bound for Founders' Night in Aubermont, where the money is."},
@@ -451,14 +430,14 @@ static func _players() -> Array:
 		{"t": "Laugh and clap.", "silent": true,
 			"after": [{"s": "fennick", "a": "bowing to the grass", "t": "Thank you, thank you! The chicken's real, you know. We eat it after."}, _fx("q:road_players=clapped")]
 				+ ([{"sp": "You clapped."}] if host != "" else [])},
-		{"t": "Tell him it didn't happen like that.", "silent": true, "say": host, "ok": ok, "checks": [LehanQuests.chk(reader, "lore", Game.NORMAL)],
-			"after": ([{"s": host, "t": "The crown was plain iron, not gold. He had no dog. And the lords didn't use a box. They used his own keys."},
+		{"t": "It didn't happen like that.", "try": LehanQuests.attempt("road_players_tell", "lore", Game.NORMAL),
+			"tip": "Tell him how it really went, if you know the old stories.",
+			"pass": [{"n": "\"The crown was plain iron, not gold,\" {who} goes on. \"He had no dog. And the lords didn't use a box. They used his own keys.\""},
 				{"s": "fennick", "a": "staring", "t": "His own keys. Oh, that's good. That's horribly good. Where did you read that?"},
 				{"n": "He writes it down on the back of a playbill."},
 				_fx("q:road_players=told"), _fx("xp:%s" % LehanQuests.CHECK_XP)]
-				+ ([{"sp": "Somebody, somewhere, will see it right. Once."}] if host != "" else [])) if ok
-				else [{"s": host, "t": "It didn't happen like that."},
-					{"s": "fennick", "t": "Nothing in a play happened like that, friend. That's why people pay."}]},
+				+ ([{"sp": "Somebody, somewhere, will see it right. Once."}] if host != "" else []),
+			"fail": [{"s": "fennick", "t": "Nothing in a play happened like that, friend. That's why people pay."}]},
 		{"t": "Leave a silver in the hat.", "silent": true, "tip": "Needs 1 silver in the party purse",
 			"after": [_fx("pay:1"), {"s": "fennick", "t": "A patron! Come and find us on Founders' Night. Front row."}, _fx("q:road_players=paid")]},
 	]})
@@ -527,18 +506,16 @@ static func _deserter() -> Array:
 
 ## A courier with a lame horse, carrying letters for the Wheel.
 static func _courier() -> Array:
-	var woods := LehanQuests.best("survival")
-	var ok := Game.ability(woods, "survival") > 0 and Game.check(woods, "survival", Game.NORMAL)
 	return [
 		{"n": "A courier in a mud-spattered coat stands in the road holding the bridle of a horse that won't put its off forefoot down."},
 		{"s": "courier", "t": "Stone in the hoof, and I've letters for Aubermont that should have been there yesterday. Anyone know horses?"},
 		{"choice": "courier", "options": [
-			{"t": "Look at the hoof.", "silent": true, "ok": ok, "checks": [LehanQuests.chk(woods, "survival", Game.NORMAL).merged({"needs_skill": true})],
-				"after": [{"n": "%s lifts the hoof, finds the stone wedged against the frog, and levers it out with a knife point. The horse puts its foot down and sighs." % _first(woods)},
+			{"t": "Look at the hoof.", "silent": true, "try": LehanQuests.attempt("road_courier_hoof", "survival", Game.NORMAL, 0, "", true),
+				"pass": [{"n": "{who} lifts the hoof, finds the stone wedged against the frog, and levers it out with a knife point. The horse puts its foot down and sighs."},
 					{"s": "courier", "t": "You've saved my hide. Here: three silver, and the news free. These are dunning letters for the Wheel, if you want to know. Half the hill owes the Wheel, and the Wheel owes the other half. Somebody's going to fall."},
-					_fx("silver:3"), _fx("xp:%s" % LehanQuests.CHECK_XP), {"n": "(You get 3 silver.)"}] if ok
-					else [{"n": "%s pokes at the hoof until the horse objects, firmly." % _first(woods)},
-						{"s": "courier", "t": "Thanks for trying. I'll walk her. It'll be a long walk."}]},
+					_fx("silver:3"), _fx("xp:%s" % LehanQuests.CHECK_XP), {"n": "(You get 3 silver.)"}],
+				"fail": [{"n": "{who} pokes at the hoof until the horse objects, firmly."},
+					{"s": "courier", "t": "Thanks for trying. I'll walk her. It'll be a long walk."}]},
 			{"t": "Wish him luck.", "silent": true, "after": [{"s": "courier", "t": "Luck. I'll need a cartload."}]},
 		]},
 	]
@@ -547,20 +524,19 @@ static func _courier() -> Array:
 ## Grey men digging up an old ring-carved stone, a cart waiting to take it north.
 static func _grey_diggers() -> Array:
 	var host := _host()
-	var sneak := LehanQuests.best("stealth")
-	var ok := Game.check(sneak, "stealth", Game.NORMAL)
 	var out: Array = [
 		{"n": "In a field off the road three men in grey cloaks are digging round the foot of an old standing stone, carved in rings. A cart waits by the hedge with straw in the back."},
 	]
 	if host != "":
 		out.append({"sp": "Another of mine. They're pulling them up, one by one, like teeth."})
 	out.append({"choice": "grey_diggers", "options": [
-		{"t": "Creep close and listen.", "silent": true, "ok": ok, "checks": [LehanQuests.chk(sneak, "stealth", Game.NORMAL)],
-			"after": [{"n": "%s crawls along the ditch to within a few yards of them." % _first(sneak)},
+		{"t": "Creep close and listen.", "silent": true, "try": LehanQuests.attempt("road_grey_diggers_listen", "stealth", Game.NORMAL),
+			"tip": "Whoever tries goes alone.",
+			"pass": [{"n": "{who} crawls along the ditch to within a few yards of them."},
 				{"n": "\"...on the hill by Founders' Night, he says, every one we can find. All of them under the one roof, and the door shut on the lot.\" \"Whose roof?\" \"You don't ask that. Dig.\""},
 				_fx("q:road_diggers=heard"), _fx("xp:%s" % LehanQuests.CHECK_XP),
-				{"n": "(The grey men are gathering the old stones on the hill in Aubermont, under one roof, by Founders' Night.)"}] if ok
-				else [{"n": "A twig breaks under %s. Three grey hoods come up at once." % _first(sneak)}, _fx("fight:brigand:3")]},
+				{"n": "(The grey men are gathering the old stones on the hill in Aubermont, under one roof, by Founders' Night.)"}],
+			"fail": [{"n": "A twig breaks under {who}. Three grey hoods come up at once."}, _fx("fight:brigand:3")]},
 		{"t": "Drive them off.", "silent": true, "after": [{"n": "They see you coming and don't run. They put down their spades and pick up something else."}, _fx("fight:brigand:3")]},
 		{"t": "Let them be.", "silent": true, "after": [{"n": "By the time you look back from the next rise, the stone is on the cart."}]},
 	]})

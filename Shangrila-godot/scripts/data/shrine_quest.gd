@@ -117,18 +117,15 @@ static func scene(lv: int, t: Dictionary) -> Array:
 
 
 static func _carving() -> Array:
-	var reader := LehanQuests.best("lore")
 	if q("s_order") == "known":
 		return [{"n": "Three panels: the crown, the chain, the waves. A king crowned, a king bound, a king drowned."}]
-	var ok := Game.ability(reader, "lore") > 0 and Game.check(reader, "lore", Game.NORMAL)
 	return [
 		{"n": "Panels carved into the wall, half hidden under ivy: a crown, a chain, waves. Under each, small figures, the last of them under a line of water."},
 		{"choice": "carving", "options": [
-			{"t": "Read the panels as a story.", "silent": true, "ok": ok,
-				"checks": [LehanQuests.chk(reader, "lore", Game.NORMAL).merged({"needs_skill": true})],
-				"after": [{"n": "%s traces the old lines. \"It's an order. First the crown: a king made. Then the chain: the king bound by his own lords. Then the water: the king drowned. Crown, chain, wave.\"" % _first(reader)},
-					_fx("q:s_order=known"), _fx("xp:%s" % LehanQuests.CHECK_XP)] if ok
-					else [{"n": "%s stares at the panels until the ivy seems to move. Old, worn, and whatever they mean, it won't come." % _first(reader)}]},
+			{"t": "Read the panels as a story.", "silent": true, "try": LehanQuests.attempt("shrine_carving_read", "lore", Game.NORMAL, 0, "", true),
+				"pass": [{"n": "{who} traces the old lines. \"It's an order. First the crown: a king made. Then the chain: the king bound by his own lords. Then the water: the king drowned. Crown, chain, wave.\""},
+					_fx("q:s_order=known"), _fx("xp:%s" % LehanQuests.CHECK_XP)],
+				"fail": [{"n": "{who} stares at the panels until the ivy seems to move. Old, worn, and whatever they mean, it won't come."}]},
 			{"t": "Leave it.", "silent": true, "after": []},
 		]},
 	]
@@ -144,9 +141,9 @@ static func _sigil(ch: String) -> Array:
 		"2":
 			var looker := LehanQuests.best("perception")
 			if Game.check(looker, "perception", Game.NORMAL):
-				return [{"n": "%s stops, knee-deep. Something round and dark under the water, too regular for a stone. A disc, carved with a chain." % _first(looker)},
+				return [{"result": true, "who": _first(looker)}, {"n": "%s stops, knee-deep. Something round and dark under the water, too regular for a stone. A disc, carved with a chain." % _first(looker)},
 					_fx("item:%d" % id), _fx("q:s_sigil_2=1"), _fx("xp:%s" % LehanQuests.CHECK_XP), {"n": "(You take the %s.)" % nm}]
-			return [{"n": "Something glints under the shallow water, and then the mud swirls up and it's gone."},
+			return [{"result": false, "who": _first(looker)}, {"n": "Something glints under the shallow water, and then the mud swirls up and it's gone."},
 				{"n": "(Perception: %s didn't find it this time. Step back here, or search with Examine, to look again.)" % _first(looker)}]
 		"3":
 			return [{"n": "In the trampled nest, among fish bones and a broken spear, lies a disc of dark stone carved with waves."},
@@ -155,17 +152,14 @@ static func _sigil(ch: String) -> Array:
 
 
 static func _pens() -> Array:
-	var woods := LehanQuests.best("survival")
-	var ok := Game.ability(woods, "survival") > 0 and Game.check(woods, "survival", Game.NORMAL)
 	var out: Array = [{"n": "Old Moss's fish pens: rings of wicker fencing in warm, still water against the wall. Dead fish float belly-up. Between them slide leeches as long as your arm."}]
 	out.append({"choice": "pens", "options": [
 		{"t": "Wade in and kill them.", "silent": true, "after": [_fx("fight:pens")]},
-		{"t": "Smoke them out with burning reeds.", "silent": true, "ok": ok,
-			"checks": [LehanQuests.chk(woods, "survival", Game.NORMAL).merged({"needs_skill": true})],
-			"after": [{"n": "%s builds a smudge of green reeds upwind and fans it low over the water. The leeches writhe, let go of the fish, and slither away over the wall into the marsh." % _first(woods)},
+		{"t": "Smoke them out with burning reeds.", "silent": true, "try": LehanQuests.attempt("shrine_pens_smoke", "survival", Game.NORMAL, 0, "", true),
+			"pass": [{"n": "{who} builds a smudge of green reeds upwind and fans it low over the water. The leeches writhe, let go of the fish, and slither away over the wall into the marsh."},
 				_fx("q:marsh_leeches=done"), _fx("xp:%s" % LehanQuests.CHECK_XP),
-				{"n": "(The pens are clear. Old Moss and Ubba will want to hear.)"}] if ok
-				else [{"n": "The reeds are too wet. They smoulder, the smoke goes everywhere but over the water, and the leeches don't care."}]},
+				{"n": "(The pens are clear. Old Moss and Ubba will want to hear.)"}],
+			"fail": [{"n": "The reeds {who} gathers are too wet. They smoulder, the smoke goes everywhere but over the water, and the leeches don't care."}]},
 		{"t": "Leave them.", "silent": true, "after": []},
 	]})
 	return out
@@ -185,10 +179,6 @@ static func _door() -> Array:
 			{"choice": "down", "options": [{"t": "Go down.", "silent": true, "after": [_fx("travel:2:down")]},
 				{"t": "Not yet.", "silent": true, "after": []}]}]
 	var has_all := SIGILS.values().all(func(id): return has_item(id))
-	var strong := LehanQuests.best("toughness")
-	var deft := LehanQuests.best("thievery")
-	var ok_force := Game.check(strong, "toughness", Game.HARD)
-	var ok_pick := Game.ability(deft, "thievery") > 0 and Game.check(deft, "thievery", Game.NORMAL)
 	var opened := [_fx("q:s_door=open"), {"n": "(The way down is open: walk into the door to go down.)"}]
 	if _host() != "":
 		opened.append({"sp": "Down there. I can feel it, like a tooth that aches. Another piece of me."})
@@ -214,18 +204,18 @@ static func _door() -> Array:
 	if q("marsh_chant") != "":
 		opts.append({"t": "Sing Ubba's chant.", "silent": true,
 			"after": [{"n": "The old words come out strange in a stranger's mouth, but the door knows them. The sockets fill with a pale light, and the door sinks into the floor without a sound."}] + opened})
-	opts.append({"t": "Force it open.", "silent": true, "ok": ok_force, "checks": [LehanQuests.chk(strong, "toughness", Game.HARD)],
+	# Forcing and picking are one try each; the sigils (and Ubba's chant) always remain.
+	opts.append({"t": "Force it open.", "silent": true, "try": LehanQuests.attempt("shrine_door_force", "toughness", Game.HARD),
 		"tip": "It would open, but not quietly.",
-		"after": ([{"n": "%s wedges a spear shaft into the seam and heaves. Stone grinds on stone with a scream that sends birds up from every reed bed, and the door lurches down a hand's width, then another, and drops." % _first(strong)},
-			_fx("q:s_loud=1"), {"n": "(Whatever waits below heard that.)"}] + opened) if ok_force
-			else [{"n": "%s heaves until something in the shoulder pops. The door doesn't move." % _first(strong)}, _fx("hurtone:3")]})
-	if Game.ability(deft, "thievery") > 0:
-		opts.append({"t": "Work the old lock.", "silent": true, "ok": ok_pick,
-			"checks": [LehanQuests.chk(deft, "thievery", Game.NORMAL).merged({"needs_skill": true})],
+		"pass": [{"n": "{who} wedges a spear shaft into the seam and heaves. Stone grinds on stone with a scream that sends birds up from every reed bed, and the door lurches down a hand's width, then another, and drops."},
+			_fx("q:s_loud=1"), {"n": "(Whatever waits below heard that.)"}] + opened,
+		"fail": [{"n": "{who} heaves until something in the shoulder pops. The door doesn't move."}, _fx("hurtone:3")]})
+	if Game.party.any(func(c): return Game.ability(c, "thievery") > 0):
+		opts.append({"t": "Work the old lock.", "silent": true, "try": LehanQuests.attempt("shrine_door_pick", "thievery", Game.NORMAL, 0, "", true),
 			"tip": "Old locks complain.",
-			"after": ([{"n": "%s finds the keyhole under the green and feels for the wards. The mechanism gives with a shriek of old bronze that echoes off the walls, and the door sinks." % _first(deft)},
-				_fx("q:s_loud=1"), {"n": "(Loud. Whatever waits below heard that.)"}] + opened) if ok_pick
-				else [{"n": "The lock is choked with silt. %s's pick bends and comes out empty." % _first(deft)}]})
+			"pass": [{"n": "{who} finds the keyhole under the green and feels for the wards. The mechanism gives with a shriek of old bronze that echoes off the walls, and the door sinks."},
+				_fx("q:s_loud=1"), {"n": "(Loud. Whatever waits below heard that.)"}] + opened,
+			"fail": [{"n": "The lock is choked with silt. {who}'s pick bends and comes out empty."}]})
 	if not has_all and q("marsh_chant") == "":
 		out.append({"n": "(Three sockets: something must fit them. Or someone might know another way.)"})
 	opts.append({"t": "Leave it.", "silent": true, "after": []})
@@ -251,16 +241,14 @@ static func _temple_arrival() -> Array:
 ## east wall: his fall (the fire, the chain, the water). Both read: the stones' order is known.
 static func _reign(ch: String) -> Array:
 	var west := ch == "K"
-	var reader := LehanQuests.best("lore")
 	var looks := [{"n": "Panels cut deep into the wall: a crown over a crowd of kneeling figures; then a rose, and a woman turned away from a man who holds it out."}] if west \
 		else [{"n": "Panels cut deep into the wall: flames over a city of thin, tall people; then a chain, a crowned man bound by men in mail; then water, and the man under it."}]
 	if q("s_reign_" + ch) != "":
 		var out: Array = [looks[0]]
 		out.append({"n": "(Read already: %s.)" % ("first the crown, then the rose" if west else "then the fire, then the chain, and last the water")})
 		return out
-	var ok := Game.ability(reader, "lore") > 0 and Game.check(reader, "lore", Game.NORMAL)
-	var read_line := "%s follows the panels with a finger. \"The king crowned, and everyone on their knees. Then the rose: he loved someone, and she would not have him. It reads left to right, like the door upstairs.\"" % _first(reader) if west \
-		else "%s reads it slowly. \"After the rose, fire. He burned her people, the tall ones. Then his own lords put him in chains. Then the water.\" A pause. \"It's the same story as the panels upstairs, only more of it.\"" % _first(reader)
+	var read_line := "{who} follows the panels with a finger. \"The king crowned, and everyone on their knees. Then the rose: he loved someone, and she would not have him. It reads left to right, like the door upstairs.\"" if west \
+		else "{who} reads it slowly. \"After the rose, fire. He burned her people, the tall ones. Then his own lords put him in chains. Then the water.\" A pause. \"It's the same story as the panels upstairs, only more of it.\""
 	var after: Array = [{"n": read_line}, _fx("q:s_reign_%s=read" % ch), _fx("xp:%s" % LehanQuests.CHECK_XP)]
 	var other := "J" if west else "K"
 	if q("s_reign_" + other) != "":
@@ -272,9 +260,9 @@ static func _reign(ch: String) -> Array:
 		after.append({"sp": "That isn't how it was. It can't be how it was. I don't remember any fire."})
 	var out: Array = looks.duplicate()
 	out.append({"choice": "reign", "options": [
-		{"t": "Read the carvings as a story.", "silent": true, "ok": ok,
-			"checks": [LehanQuests.chk(reader, "lore", Game.NORMAL).merged({"needs_skill": true})],
-			"after": after if ok else [{"n": "%s squints at the worn figures. Something about a king. The rest has gone soft under the green." % _first(reader)}]},
+		{"t": "Read the carvings as a story.", "silent": true, "try": LehanQuests.attempt("shrine_reign_" + ch, "lore", Game.NORMAL, 0, "", true),
+			"pass": after,
+			"fail": [{"n": "{who} squints at the worn figures. Something about a king. The rest has gone soft under the green."}]},
 		{"t": "Leave it.", "silent": true, "after": []},
 	]})
 	return out

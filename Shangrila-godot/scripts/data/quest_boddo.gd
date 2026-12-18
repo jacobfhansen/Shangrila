@@ -9,12 +9,13 @@ extends RefCounted
 ## lift the book, or come back after dark). Then Gell himself: shame him in front of his porters
 ## or lean on him. Or skip all that and pay Hanna yourself.
 ##
-## Quest values: boddo = proof / found / failed / paid / self / done; boddo_tried_<way>;
-## boddo_wary (Gell is on guard); boddo_nudge.
+## Each way in, and each way with Gell, is a try (LehanQuests.attempt): one go per character, again
+## after a raise. Quest values: boddo = proof / found / failed / paid / self / done; boddo_look
+## (the clerk has shown the ledger); boddo_wary (Gell is on guard); boddo_tried_spirit; boddo_nudge.
 
 const OWED := 40      # what Tam was owed, if the host pays it
 const CHECK := 9       # Game.NORMAL
-const TRY_AGAIN := {"n": "(That didn't work. Go into the warehouse again to try another way.)"}
+const TRY_AGAIN := {"n": "(That didn't work. Go into the warehouse again: someone else may try, or another way.)"}
 
 
 static func _host() -> String:
@@ -134,62 +135,39 @@ static func _look_for_proof() -> Array:
 	var out: Array = [{"n": "Sacks, barrels and the smell of tar. A clerk with ink to his elbows sits at a high desk. Beside him lies a fat ledger: the wage book."}]
 	out.append_array(LehanQuests.errand_comment())
 	var opts: Array = []
-	var talker := LehanQuests.best("talk")
 	var eye := LehanQuests.best("perception")
-	var thief := LehanQuests.best("thievery")
-	var sneak := LehanQuests.best("stealth")
-	if not _tried("talk"):
-		var got_look := Game.check(talker, "talk", Game.EASY)
-		var scholar := LehanQuests.best("lore")
-		var spotted := Game.check(eye, "perception", CHECK) or Game.check(scholar, "lore", CHECK)
-		var after: Array = [_fx("q:boddo_tried_talk=1")]
-		if not got_look:
-			after.append({"n": "The clerk looks %s up and down, and sniffs. \"Gell deals with merchants, not with whatever you are.\"" % _first(talker)})
-			after.append(TRY_AGAIN)
-		elif spotted:
-			after.append({"n": "The clerk turns the ledger round, proud of his neat columns. %s reads down the porters' wages..." % _first(eye)})
-			after.append(_fx("xp:%s" % LehanQuests.CHECK_XP))
-			after.append_array(_found(false))
-		else:
-			after.append({"n": "The clerk turns the ledger round. Columns of names and figures. If there's a lie in them, it hides well."})
-			after.append(TRY_AGAIN)
-		opts.append(_spoken(talker, {"t": "We're looking to store goods. Can we see what you keep, and what it costs?",
-			"ok": got_look and spotted, "checks": [LehanQuests.chk(talker, "talk", Game.EASY), LehanQuests.chk(eye, "perception", CHECK),
-				LehanQuests.chk(scholar, "lore", CHECK).merged({"or": true})],
-			"tip": "Talk gets a look at the ledger; Perception or Lore spots the lie in it.", "after": after}))
-	if not _tried("lift"):
-		var ok := Game.check(thief, "thievery", CHECK)
-		var after: Array = [_fx("q:boddo_tried_lift=1")]
-		if ok:
-			after.append({"n": "A cart backs into the door with a crash. While the clerk shouts at the carter, the wage book goes under %s's coat." % _first(thief)})
-			after.append(_fx("xp:%s" % LehanQuests.CHECK_XP))
-			after.append_array(_found(true))
-		else:
-			after.append({"n": "%s's hand is on the ledger when the clerk turns round. \"Thief! Out! Out!\" Two porters see you to the street." % _first(thief)})
-			after.append(_fx("q:boddo_wary=1"))
-			after.append(TRY_AGAIN)
-		opts.append({"t": "Wait for the clerk to look away, and lift the wage book.", "silent": true,
-			"ok": ok, "checks": [LehanQuests.chk(thief, "thievery", CHECK)], "tip": "If it fails, Gell's men are wary of you.", "after": after})
-	if not _tried("night"):
-		var ok := Game.check(sneak, "stealth", CHECK)
-		var after: Array = [_fx("q:boddo_tried_night=1")]
-		if ok:
-			after.append({"n": "After dark, the loading door gives to a shoulder. Inside, a watchman snores on a sack of grain. The wage book is where the clerk left it."})
-			after.append(_fx("xp:%s" % LehanQuests.CHECK_XP))
-			after.append_array(_found(true))
-		else:
-			after.append({"n": "After dark, the loading door creaks. The watchman isn't asleep. He's big, and he has a cudgel."})
-			var fight := _scuffle()
-			after.append_array(fight.steps)
-			if fight.won:
-				after.append({"n": "The watchman sits down hard among the sacks. Nobody stops you taking the wage book."})
-				after.append(_fx("q:boddo_wary=1"))
-				after.append_array(_found(true))
-			else:
-				after.append(TRY_AGAIN)
-		opts.append({"t": "Come back after dark, and in through the loading door.", "silent": true,
-			"ok": ok, "checks": [LehanQuests.chk(sneak, "stealth", CHECK)],
-			"tip": "If it fails: a scuffle with the watchman (Combat, helped by the rest of the party).", "after": after})
+	if LehanQuests.get_q("boddo_look") == "":
+		opts.append({"t": "We're looking to store goods. Can we see what you keep, and what it costs?",
+			"try": LehanQuests.attempt("boddo_ask", "talk", Game.EASY),
+			"tip": "Talk gets a look at the ledger; then Perception or Lore may spot the lie in it.",
+			"pass": [{"n": "The clerk turns the ledger round, proud of his neat columns. Names and figures, page after page."},
+				_fx("q:boddo_look=1"), {"choice": "ledger", "options": _ledger_options() + [{"t": "Leave for now.", "silent": true, "after": []}],
+					"prompt": "Choose (1-3)"}],
+			"fail": [{"n": "The clerk looks {who} up and down, and sniffs. \"Gell deals with merchants, not with whatever you are.\""}, TRY_AGAIN]})
+	else:
+		out.append({"n": "The clerk remembers you, and lets you look at the wage book again while he writes."})
+		opts.append_array(_ledger_options())
+	opts.append({"t": "Wait for the clerk to look away, and lift the wage book.", "silent": true,
+		"try": LehanQuests.attempt("boddo_lift", "thievery", CHECK), "tip": "If it fails, Gell's men are wary of you.",
+		"pass": [{"n": "A cart backs into the door with a crash. While the clerk shouts at the carter, the wage book goes under {who}'s coat."},
+			_fx("xp:%s" % LehanQuests.CHECK_XP)] + _found(true),
+		"fail": [{"n": "{who}'s hand is on the ledger when the clerk turns round. \"Thief! Out! Out!\" Two porters see you to the street."},
+			_fx("q:boddo_wary=1"), TRY_AGAIN]})
+	var night_fail: Array = [{"n": "After dark, the loading door creaks. The watchman isn't asleep. He's big, and he has a cudgel."}]
+	var fight := _scuffle()
+	night_fail.append_array(fight.steps)
+	if fight.won:
+		night_fail.append({"n": "The watchman sits down hard among the sacks. Nobody stops you taking the wage book."})
+		night_fail.append(_fx("q:boddo_wary=1"))
+		night_fail.append_array(_found(true))
+	else:
+		night_fail.append(TRY_AGAIN)
+	opts.append({"t": "Come back after dark, and in through the loading door.", "silent": true,
+		"try": LehanQuests.attempt("boddo_night", "stealth", CHECK),
+		"tip": "Whoever tries goes first. If it fails: a scuffle with the watchman (Combat, helped by the rest of the party).",
+		"pass": [{"n": "After dark, the loading door gives to {who}'s shoulder. Inside, a watchman snores on a sack of grain. The wage book is where the clerk left it."},
+			_fx("xp:%s" % LehanQuests.CHECK_XP)] + _found(true),
+		"fail": night_fail})
 	if LehanQuests.can_nudge("boddo") and not _tried("spirit"):
 		var ok := Game.check(eye, "perception", CHECK, 4)
 		var after: Array = [_fx("q:boddo_tried_spirit=1"), _fx("q:boddo_nudge=used"), LehanQuests.nudge_line()]
@@ -205,6 +183,21 @@ static func _look_for_proof() -> Array:
 	opts.append({"t": "Leave for now.", "silent": true, "after": []})
 	out.append({"choice": "proof", "options": opts, "prompt": "Choose (1-%d)" % opts.size()})
 	return out
+
+
+## With the ledger in front of you: spotting the lie in it (Perception or Lore, one try each).
+static func _ledger_options() -> Array:
+	var hidden := [{"n": "Columns of names and figures. If there's a lie in them, it hides from {who}."}, TRY_AGAIN]
+	return [
+		{"t": "Read down the porters' wages, line by line.", "silent": true,
+			"try": LehanQuests.attempt("boddo_ledger_eye", "perception", CHECK),
+			"pass": [{"n": "{who} reads down the porters' wages..."}, _fx("xp:%s" % LehanQuests.CHECK_XP)] + _found(false),
+			"fail": hidden},
+		{"t": "Go through the sums, the way a scholar checks an old account.", "silent": true,
+			"try": LehanQuests.attempt("boddo_ledger_sums", "lore", CHECK),
+			"pass": [{"n": "{who} runs a finger down the sums, and stops where they stop adding up..."}, _fx("xp:%s" % LehanQuests.CHECK_XP)] + _found(false),
+			"fail": hidden},
+	]
 
 
 ## The proof, read out; then Gell (at once, or on another visit if the book was taken).
@@ -223,67 +216,45 @@ static func _found(taken: bool) -> Array:
 	return out
 
 
-## Facing Gell with the proof. Each way can be tried once; if both fail, he burns the page.
+## Facing Gell with the proof: shaming him or leaning on him, one try each. Once nobody has a try
+## left at either, he burns the page.
 static func _confront() -> Array:
 	var wary := LehanQuests.get_q("boddo_wary") != ""
 	var bonus := -1 if wary else 0
-	var opts: Array = []
-	var both_tried := _tried("shame") and _tried("lean")
-	if both_tried:
-		return [{"n": "Gell won't see you."}]
-	var talker := LehanQuests.best("talk")
-	if not _tried("shame"):
-		var ok := Game.check(talker, "talk", CHECK, bonus + 1)   # the porters are on Tam's side
-		var after: Array = [_fx("q:boddo_tried_shame=1")]
-		if ok:
-			after.append({"n": "%s reads Tam's line out loud. The porters stop working. One by one, they turn to look at Gell." % _first(talker)})
-			after.append({"n": "\"A mistake,\" says Gell, too loudly. \"A clerk's mistake. The widow will be paid. Today.\""})
-			after.append(_fx("q:boddo=paid"))
-			after.append(_fx("xp:%s" % LehanQuests.CHECK_XP))
-			after.append({"n": "(Go back to Boddo in the market square.)"})
-		else:
-			after.append({"n": "%s reads Tam's line out loud. Gell laughs. \"Porters can't read, friend. And they know who pays them.\" The porters look at their feet." % _first(talker)})
-			after.append(_fx("q:boddo_wary=1"))
-			after.append_array(_after_failed_confront("shame"))
-		opts.append(_spoken(talker, {"t": "Read it out, so every porter in here can hear what you did to Tam.",
-			"ok": ok, "checks": [LehanQuests.chk(talker, "talk", CHECK, bonus + 1, _why(["the porters are on Tam's side +1", "Gell is wary -1" if wary else ""]))],
-			"after": after}))
-	if not _tried("lean"):
-		var tag := LehanQuests.host_trait(["Proud", "Hot-tempered", "Brave", "Vengeful", "Greedy"])
-		var heavy := LehanQuests.best("combat")
-		var ok := Game.check(heavy, "combat", CHECK, bonus + (1 if tag != "" else 0))
-		var after: Array = [_fx("q:boddo_tried_lean=1")]
-		if ok:
-			after.append({"n": "%s leans over the desk until Gell has to lean back. Nobody says anything for a while." % _first(heavy)})
-			after.append({"n": "\"Fine,\" Gell says at last. \"Forty. To the widow. And then I never see you again.\""})
-			after.append(_fx("q:boddo=paid"))
-			after.append(_fx("xp:%s" % LehanQuests.CHECK_XP))
-			after.append({"n": "(Go back to Boddo in the market square.)"})
-		else:
-			after.append({"n": "Gell snaps his fingers. Two of his biggest porters step up behind you."})
-			var fight := _scuffle()
-			after.append_array(fight.steps)
-			if fight.won:
-				after.append({"n": "Gell looks at his porters, groaning among the barrels, and goes pale. \"All right! Forty, to the widow. Just go.\""})
-				after.append(_fx("q:boddo=paid"))
-				after.append({"n": "(Go back to Boddo in the market square.)"})
-			else:
-				after.append_array(_after_failed_confront("lean"))
-		opts.append({"t": "Pay her, or the next time you lean on a porter, someone leans back.", "say": _host(),
-			"tags": [tag] if tag != "" else [],
-			"ok": ok, "checks": [LehanQuests.chk(heavy, "combat", CHECK, bonus + (1 if tag != "" else 0), _why([tag + " +1" if tag != "" else "", "Gell is wary -1" if wary else ""]))],
-			"tip": "Looking dangerous. If it fails: a scuffle with his porters.", "after": after})
-	opts.append({"t": "Leave, and think about it.", "silent": true, "after": []})
-	return [{"choice": "gell", "options": opts, "prompt": "Choose (1-%d)" % opts.size()}]
-
-
-static func _after_failed_confront(way: String) -> Array:
-	var other := "lean" if way == "shame" else "shame"
-	if _tried(other):
+	var tag := LehanQuests.host_trait(["Proud", "Hot-tempered", "Brave", "Vengeful", "Greedy"])
+	var shame := LehanQuests.attempt("boddo_shame", "talk", CHECK, bonus + 1,   # the porters are on Tam's side
+		_why(["the porters are on Tam's side +1", "Gell is wary -1" if wary else ""]))
+	var lean := LehanQuests.attempt("boddo_lean", "combat", CHECK, bonus + (1 if tag != "" else 0),
+		_why([tag + " +1" if tag != "" else "", "Gell is wary -1" if wary else ""]))
+	if LehanQuests.triers(shame).is_empty() and LehanQuests.triers(lean).is_empty():
 		return [{"n": "Gell takes the page and holds it to a candle. \"What proof?\" The ash drifts to the floor."},
 			_fx("q:boddo=failed"),
 			{"n": "(The proof is gone. Boddo's debt can still be paid in silver: talk to Boddo.)"}]
-	return [{"n": "(Gell won't budge this way. There is still the other way, if you come back.)"}]
+	var opts: Array = []
+	var paid: Array = [_fx("q:boddo=paid"), _fx("xp:%s" % LehanQuests.CHECK_XP), {"n": "(Go back to Boddo in the market square.)"}]
+	var budge := {"n": "(Gell won't budge for {who}. Someone else may try, or the other way, if you come back.)"}
+	opts.append({"t": "Read it out, so every porter in here can hear what you did to Tam.", "try": shame,
+		"pass": [{"n": "{who} reads Tam's line out loud. The porters stop working. One by one, they turn to look at Gell."},
+			{"n": "\"A mistake,\" says Gell, too loudly. \"A clerk's mistake. The widow will be paid. Today.\""}] + paid,
+		"fail": [{"n": "{who} reads Tam's line out loud. Gell laughs. \"Porters can't read, friend. And they know who pays them.\" The porters look at their feet."},
+			_fx("q:boddo_wary=1"), budge]})
+	var lean_fail: Array = [{"n": "Gell snaps his fingers. Two of his biggest porters step up behind you."}]
+	var fight := _scuffle()
+	lean_fail.append_array(fight.steps)
+	if fight.won:
+		lean_fail.append({"n": "Gell looks at his porters, groaning among the barrels, and goes pale. \"All right! Forty, to the widow. Just go.\""})
+		lean_fail.append(_fx("q:boddo=paid"))
+		lean_fail.append({"n": "(Go back to Boddo in the market square.)"})
+	else:
+		lean_fail.append(budge)
+	opts.append({"t": "Pay her, or the next time you lean on a porter, someone leans back.",
+		"tags": [tag] if tag != "" else [], "try": lean,
+		"tip": "Looking dangerous. If it fails: a scuffle with his porters.",
+		"pass": [{"n": "{who} leans over the desk until Gell has to lean back. Nobody says anything for a while."},
+			{"n": "\"Fine,\" Gell says at last. \"Forty. To the widow. And then I never see you again.\""}] + paid,
+		"fail": lean_fail})
+	opts.append({"t": "Leave, and think about it.", "silent": true, "after": []})
+	return [{"choice": "gell", "options": opts, "prompt": "Choose (1-%d)" % opts.size()}]
 
 
 ## A scuffle (a last resort): the best fighter and the party's numbers against Gell's men.
@@ -292,9 +263,9 @@ static func _scuffle() -> Dictionary:
 	var fighter := LehanQuests.best("combat")
 	var helpers := mini(Game.party.size() - 1, 2)
 	if Game.check(fighter, "combat", CHECK, helpers):
-		return {"won": true, "steps": [{"n": "A short, ugly scuffle among the barrels. %s ends it, and Gell's men decide they are not paid enough for this." % _first(fighter)},
+		return {"won": true, "steps": [{"result": true, "who": _first(fighter)}, {"n": "A short, ugly scuffle among the barrels. %s ends it, and Gell's men decide they are not paid enough for this." % _first(fighter)},
 			_fx("xp:%s" % LehanQuests.CHECK_XP)]}
-	return {"won": false, "steps": [{"n": "A short, ugly scuffle among the barrels, and you lose it. You end up in the gutter, bruised, with your ears ringing."},
+	return {"won": false, "steps": [{"result": false, "who": _first(fighter)}, {"n": "A short, ugly scuffle among the barrels, and you lose it. You end up in the gutter, bruised, with your ears ringing."},
 		_fx("hurt:3"), _fx("q:boddo_wary=1")]}
 
 
@@ -306,10 +277,3 @@ static func _why(parts: Array) -> String:
 static func _first(c: Dictionary) -> String:
 	return c.name.split(" ")[0]
 
-
-## An option spoken by a party member (by the host if they are not one of the cast).
-static func _spoken(c: Dictionary, o: Dictionary) -> Dictionary:
-	var k := LehanQuests.key_of(c)
-	o["say"] = k if k != "" else _host()
-	o["portrait"] = o.say
-	return o

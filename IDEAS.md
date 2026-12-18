@@ -829,6 +829,27 @@ The scripts are in [DIALOGUES.md](DIALOGUES.md).
 - Do companions sometimes interrupt on their own (by their traits), even when not chosen
   to speak?
 
+**Let the spirit look (Jacob's idea; agreed, not built)**
+- **Today** the spirit comments on people by itself: Insight readings ("Honest, that one") and
+  memories or recognitions just appear in the scene.
+- **Instead, the player must remember to ask.** The comments become something the player
+  chooses, so forgetting to use the spirit means missing what it would have seen.
+- **Two actions, split by kind:**
+  - **"Let the spirit look"** (tag `[Spirit]`) gives the Insight reading: what a person is
+    (honest, deceitful, afraid, hiding something). It appears once Insight is found.
+  - **"Try to remember"** (tag `[Spirit]`) brings up a memory or a recognition: an old face, a
+    place, a name from the founders' days. It appears where the spirit has something to
+    remember, and before the remnants are gathered it gives only a feeling.
+- **Where:** a reply in conversations with someone worth reading or remembering, beside the
+  other replies. Taking it doesn't close the others, and it can be skipped.
+- **Free:** no cost or risk; the reward is simply knowing more. Examples: spotting a liar before
+  trusting him (Aldric), or knowing a face before the sect does.
+- **Still automatic:** the spirit's own thoughts and urges, and the story moments where it speaks
+  unasked (the remnants, the first "honest to whom?" lesson could come on the first look).
+- **To settle when building:** whether a person asked once stays read (the tag shows after);
+  whether the reply hides itself when there is nothing to see, or answers "nothing more there"
+  (which keeps players from learning that the reply means something is there).
+
 ### A game that starts by playing itself
 A new kind of game experience: the spirit has just woken and is weak, so at first the player
 has very little control. Control grows step by step, and that growth *is* the tutorial.
@@ -1196,21 +1217,27 @@ chip of glowing stone) only sets a quest flag: nothing shows in any pack. Instea
 - **Read or examined:** some can be read again, for example Tam's page, or Lisbet's letter if
   it was opened.
 
-### Failing costs experience (built)
-**Built:** `LehanQuests.xp_share` and `finish_xp_steps`; the dialogue box counts each failed
-check in a quest's scenes.
+### One try each (Jacob's idea; built, replaces "Failing costs experience")
+**Built:** `LehanQuests.attempt` / `triers` / `note_failed`, the "try" option in `DialogueBox`
+(the "Who tries?" picker), the record in `Game.story.tries`.
 
-Today a failed check costs a few hits at most, and on the obstacles that can be tried again
-(the rats, the collapse) each failure even gives +1 on the next try. So grinding through by
-failing over and over costs almost nothing, and the quest pays out the same in the end.
-- **Per failure, with a floor:** each failed check on a quest takes 10% off the experience for
-  finishing it, down to half. For example, a reward of 0.25 is 0.25 with no failures, 0.20 with
-  two, and 0.125 (the floor) with five or more. Finishing always gives something.
-- **All quests:** every failed check on any quest counts (Lisbet, Boddo, Skee, and later ones).
-- **The +1 for learning stays:** failing still teaches the obstacle, so nobody gets stuck for
-  good. The lost experience is the price.
-- **Shown at the end:** when the quest finishes, a line like "(Story experience: 80%, after two
-  failed tries.)", which is also kept in the quest log.
+Before, a failed check could often be tried again until it worked, and each failure took 10% off
+the quest's experience. Now:
+- **One try each.** A check on something that waits for you (deciphering an inscription, a lock,
+  a ledger, a way through, a person to talk round) is one try for each character. Whoever fails
+  may try again only after a raise in that skill. Another character with the skill can try
+  meanwhile.
+- **The player picks who tries.** Choosing the reply asks "Who tries?", listing each character who
+  still can, with their skill and chance. With only one left, they simply try.
+- **When nobody can,** the reply is greyed out, and its tooltip says who failed at what level,
+  until someone is raised. Story-critical blockers always keep another way (pay, a longer way).
+- **Reactive checks are unchanged:** dodging an arrow, a trap, an ambush are rolled once, pass or
+  fail, with no picker.
+- **No experience lost for failing.** Having to train, or missing the information, is penalty
+  enough.
+- **Reloading is allowed.** A player can reload a save to retry; that's their choice (Jacob).
+- **Talks count too:** once a person has said no to one speaker, that speaker can't ask the same
+  way again; someone else can.
 
 ### The mines: levels, grinding and story (built)
 **Built:** `scripts/areas/mines.gd` (the three maps and the 3D view), `scripts/data/mines_quest.gd`

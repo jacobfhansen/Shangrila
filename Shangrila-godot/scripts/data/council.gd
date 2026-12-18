@@ -243,11 +243,13 @@ static func resolve(o: Dictionary) -> Array:
 		"danger":
 			var who: Array = _best("talk")
 			if Game.check(who[0], "talk", Game.NORMAL):
+				out.append({"result": true, "who": who[0].name.split(" ")[0]})
 				st.offer += 30
 				Game.story_xp(WIN_XP)
 				out.append({"s": "brask", "t": "...True enough. %s, then, and not a piece more." % _coins(st.offer)})
 				out.append({"n": "(%s's Talk won the argument. The offer rises to %s.)" % [who[0].name, _coins(st.offer)]})
 			else:
+				out.append({"result": false, "who": who[0].name.split(" ")[0]})
 				st.patience -= 1
 				out.append({"s": "brask", "t": "Danger is why we pay at all. Don't tell me my business."})
 				out.append({"n": "(The argument falls flat. The council's patience wears thin.)"})
@@ -273,6 +275,7 @@ static func _press_hale(who: Array, ability: String, bonus: int) -> Array:
 	var st := state()
 	var out: Array = []
 	if Game.check(who[0], ability, Game.NORMAL, bonus):
+		out.append({"result": true, "who": who[0].name.split(" ")[0]})
 		st.offer += 40
 		Game.story["council_hale_secret"] = true
 		Game.story_xp(WIN_XP)
@@ -285,6 +288,7 @@ static func _press_hale(who: Array, ability: String, bonus: int) -> Array:
 		if host != "":
 			out.append({"i": "Sealed. The word rings like a bell somewhere deep. The spirit knows sealed places."})
 	else:
+		out.append({"result": false, "who": who[0].name.split(" ")[0]})
 		st.patience -= 1
 		out.append({"s": "hale", "t": "Rock and dark and six fools who should have stayed home. What else would be up there?"})
 		out.append({"n": "(Hale gives nothing away. The council's patience wears thin.)"})
@@ -298,11 +302,13 @@ static func _trait_result(o: Dictionary) -> Array:
 	match o.kind:
 		"double":
 			if Game.check(host_c, "talk", BOLD):
+				out.append({"result": true, "who": host_c.name.split(" ")[0]})
 				st.offer += 60
 				Game.story_xp(WIN_XP)
 				out.append({"n": "A long silence. Brask and Brannoc look at each other."})
 				out.append({"s": "brask", "t": "Not double. But %s. You have a nerve, I'll give you that." % _coins(st.offer)})
 			else:
+				out.append({"result": false, "who": host_c.name.split(" ")[0]})
 				st.patience -= 2
 				st.offer = maxi(ALONE_OFFER - 20, st.offer - 20)
 				out.append({"s": "brannoc", "t": "Then we'll find another fool. There are plenty in Lehan, and they're cheaper."})
@@ -314,10 +320,12 @@ static func _trait_result(o: Dictionary) -> Array:
 			out.append({"s": "brask", "t": "...Fifteen more, for the families. And you'll have it in writing."})
 		"advance":
 			if Game.check(host_c, "talk", Game.EASY):
+				out.append({"result": true, "who": host_c.name.split(" ")[0]})
 				st.advance = st.offer / 2
 				out.append({"s": "brask", "t": "Half now, half on your return. If you run off with it, Brannoc will hunt you down himself."})
 				out.append({"n": "(Half the pay, %s, will be paid when you take the job.)" % _coins(st.advance)})
 			else:
+				out.append({"result": false, "who": host_c.name.split(" ")[0]})
 				st.patience -= 1
 				out.append({"s": "brask", "t": "We pay for results, not for promises."})
 		"curious":
@@ -326,9 +334,11 @@ static func _trait_result(o: Dictionary) -> Array:
 				st.tried.append("hale")
 		"brave":
 			if Game.check(host_c, "talk", Game.EASY):
+				out.append({"result": true, "who": host_c.name.split(" ")[0]})
 				st.offer += 20
 				out.append({"s": "brannoc", "t": "Ha! Someone with a spine. Give them twenty for steel, Brask."})
 			else:
+				out.append({"result": false, "who": host_c.name.split(" ")[0]})
 				out.append({"s": "brannoc", "t": "Brave words are cheap. That's why we don't pay for them."})
 	return out
 

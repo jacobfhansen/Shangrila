@@ -216,9 +216,10 @@ costs hits), Skee's bag in a side passage, and the chamber of the lights: behind
 the shattered remains of a figure, broken on purpose, with part of what might be a crown and a few
 shards still glowing. Reading what's left of the carvings (Lore) or holding a shard (Magic) tells
 more, and the spirit can reach for the shards and almost remember something. Each failed try at the rats or the
-collapse gives +1 on the next. Walk into the ladder to climb out. Then Skee must be persuaded it
-wasn't ghosts, one argument per talk (the glowing shard, what the carvings said, his bag, the host's
-calm, or simply company); if every argument fails, he comes anyway. He joins for no fee. The text
+collapse gives +1 to whoever tries next. Walk into the ladder to climb out. Then Skee must be persuaded it
+wasn't ghosts (the glowing shard, what the carvings said, his bag, the host's
+calm, or simply company), each argument one try for each speaker; once nobody has one left, he
+comes anyway. He joins for no fee. The text
 is in `scripts/data/quest_skee.gd`.
 
 **Errands.** Once the mines job is cried, the first companion in the party grumbles when a quest
@@ -230,10 +231,15 @@ after a trip into the mines.
 yellow, green, grey for a sure thing. Hovering shows who rolls, their skill, any bonus and where
 it comes from, and the chance.
 
-**Failing costs experience.** Every failed check in a quest's scenes takes 10% off the story
-experience for finishing it, down to half. The quest's last scene says how much was left
-("Story experience: 80%, after two failed tries."). The +1 for each failed try at the rats or the
-collapse stays, so nobody gets stuck.
+**One try each.** A check on something that waits for you (an inscription, a lock, a way
+through, a person to talk round) is one try for each character: choosing the reply asks who tries
+(with each one's skill and chance), and whoever fails may try again only once that skill has been
+raised. Someone else may try meanwhile. When nobody can, the reply is greyed out, its tooltip
+saying who failed at what level. Checks that just happen to you (an arrow, a trap, an ambush) are
+rolled once as before. Failing costs no experience: a spent try, or missing what it would have
+found, is the price. Every check's outcome flashes on the dialogue's line frame, a green or red
+glow with a stamp ("Success · Maera", "Failure · Joss") that fades by itself. (`LehanQuests.attempt`, the "try" option in `DialogueBox`; the record is
+`Game.story.tries`.)
 
 **The quest log.** The Quests button (or J) in the streets, the tunnels, the town map, the world
 map, the mines and the character screen opens a window over the screen with the current, not yet
@@ -318,8 +324,7 @@ like spider's legs; they are grown from each square's coordinates, so they never
 Placed groups stay dead once beaten; wandering monsters keep coming, tougher on each level. Each
 level has a camp where resting is safe. Fitting the crank makes the lift work between every level
 reached. The way out is the entrance on the first level. Hal Venner, the foreman's son, waits in
-the market square once the job is taken; after the report he joins the inn's list. Failed checks
-in the mines cost quest experience like the Lehan quests.
+the market square once the job is taken; after the report he joins the inn's list.
 
 ## World map (new)
 

@@ -15,9 +15,13 @@ extends Control
 ##                 by the chance: red, orange, yellow, green, grey for a sure thing), the details
 ##                 (who rolls, skill, bonus, chance) in its tooltip, above the tip
 ##   {"end": true}                        stop and emit `finished`
+##   {"result": ok, "who": name}          a check's outcome: the line frame flashes green or red
+##                                        with a stamp (added by the box itself after a check)
 ##   {"dyn": callable}                    a step worked out only when it is reached (callable returns it)
-## Options may carry "ok": whether their check will pass, written to the quest log (not the history);
-## a failed one in a quest's scene also emits effect("fail:<quest>").
+## Options may carry "ok": whether their check will pass, written to the quest log (not the history).
+## An option with "try" (LehanQuests.attempt) is a check each character gets one go at: choosing it
+## asks who tries (when more than one can), rolls, and plays "pass" or "fail" ("{who}" in their
+## texts is the first name of who tried). When nobody can try any more, it is greyed out.
 ## Set `journal` (a quest key, see Journal) and `journal_place` to keep the scene in the quest log.
 ## The scene moves on by itself; click, Space or Enter hurries it. Mouse wheel up (or H) opens the
 ## history and pauses; scroll down past the end, click or Space resumes. P pauses.
@@ -50,6 +54,7 @@ var _queued: Array = []
 var journal := ""              # the quest this scene belongs to ("" for none)
 var journal_place := ""        # where it happens, the heading in the quest log
 var _journal_lines = null      # this scene's lines in the quest log, once it has any
+static var auto_pick := false  # the tours: a try is taken by the best who can, without asking
 
 var italic: SystemFont
 var line_portrait: RacePortrait
@@ -148,7 +153,11 @@ func log_line(bb: String, extra := "") -> void:
 
 
 func _who(key: String) -> Dictionary:
-	return cast.get(key, {"name": key.capitalize(), "race": "Human", "look": {}})
+	if cast.has(key):
+		return cast[key]
+	if PrologueData.CAST.has(key):
+		return PrologueData.CAST[key]
+	return LehanQuests.RECRUITS.get(key, {"name": key.capitalize(), "race": "Human", "look": {}})
 
 
 func _next() -> void:
@@ -181,6 +190,10 @@ func _next() -> void:
 		return
 	if st.has("choice"):
 		_show_choice(st)
+		return
+	if st.has("result"):
+		flash_result(st.result, st.get("who", ""))
+		_next()
 		return
 	if st.has("end"):
 		_finish()
@@ -286,12 +299,27 @@ func _show_choice(st: Dictionary) -> void:
 	for i in opts.size():
 		var o: Dictionary = opts[i]
 		var bb := "%d. " % (i + 1)
+		var locked := false
+		if o.has("try"):
+			var who_can := LehanQuests.triers(o.try)
+			locked = who_can.is_empty()
+			var nm: String = Game.ABILITY_NAMES[o.try.ability]
+			if locked:
+				bb += "[color=#%s][%s][/color] " % [SURE.to_html(false), nm]
+			else:
+				bb += "[color=#%s][%s][/color] " % [_odds_color(_try_chance(o.try, who_can[0])).to_html(false), nm]
+		if o.has("pick"):
+			var c: Dictionary = o.pick
+			var p := _try_chance(o.of, c)
+			bb += "[color=#%s][%s %d, %d%%][/color] " % [_odds_color(p).to_html(false), Game.ABILITY_NAMES[o.of.ability], Game.ability(c, o.of.ability), p]
 		if o.has("checks"):
 			bb += "[color=#%s][%s][/color] " % [_odds_color(_check_chance(o.checks)).to_html(false), _check_label(o.checks)]
 		for tag in o.get("tags", []):
 			bb += "[color=#%s][%s][/color] " % [TAG.to_html(false), tag]
 		if o.has("bb"):
 			bb += o.bb
+		elif locked:
+			bb += "[color=#%s][i]%s[/i][/color]" % [Ui.DIM.to_html(false), o.t]
 		elif o.get("silent", false):
 			bb += "[i]%s[/i]" % o.t
 		else:
@@ -305,6 +333,11 @@ func _show_choice(st: Dictionary) -> void:
 			b.add_child(pic)
 			Ui.place(pic, Rect2(4, 2, b.size.y - 4, b.size.y - 4))
 		b.tooltip_text = Ui.tip(_check_tip(o.checks, o.get("tip", "")) if o.has("checks") else o.get("tip", ""))
+		if o.has("try"):
+			b.tooltip_text = Ui.tip(_try_tip(o.try, o.get("tip", "")))
+		if locked:
+			b.disabled = true
+			b.mouse_default_cursor_shape = Control.CURSOR_ARROW
 		b.pressed.connect(choose.bind(i))
 		b.position = Vector2(0, y)
 		y += b.size.y + 3
@@ -315,6 +348,35 @@ static func _one_chance(c: Dictionary) -> int:
 	if c.get("needs_skill", false) and Game.ability(c.who, c.ability) <= 0:
 		return 0
 	return Game.chance(c.who, c.ability, c.diff, c.bonus)
+
+
+## The chance of one character passing a try.
+static func _try_chance(t: Dictionary, c: Dictionary) -> int:
+	return Game.chance(c, t.ability, t.diff, t.bonus)
+
+
+## The tooltip for a try: the difficulty, who can still try and their chances, and who has failed.
+static func _try_tip(t: Dictionary, tip: String) -> String:
+	var nm: String = Game.ABILITY_NAMES[t.ability]
+	var lines: Array = ["%s check (%s: d10 + skill + bonus must reach %d)" % [nm, DIFF_NAMES.get(t.diff, "normal"), t.diff]]
+	var why: String = t.get("why", "")
+	if t.bonus != 0 or why != "":
+		lines.append("Bonus %+d%s" % [t.bonus, ": " + why if why != "" else ""])
+	lines.append("One try each: whoever fails may try again only once their %s is higher." % nm)
+	var can := LehanQuests.triers(t)
+	for c in can:
+		lines.append("  %s, %s %d: %d%%" % [c.name, nm, Game.ability(c, t.ability), _try_chance(t, c)])
+	for c in Game.party:
+		if not c in can:
+			var at := LehanQuests.tried_at(t.id, c)
+			if at >= 0:
+				lines.append("  %s failed at %s %d" % [c.name, nm, at])
+	if can.is_empty():
+		lines.append("Nobody can try this again until someone is better at %s." % nm)
+	if tip != "":
+		lines.append("")
+		lines.append(tip)
+	return "\n".join(lines)
 
 
 ## The chance of passing all of an option's checks (any one of the alternatives will do).
@@ -442,6 +504,7 @@ func _reply_button(bb: String, indent: float) -> Button:
 	b.add_theme_stylebox_override("normal", normal)
 	b.add_theme_stylebox_override("hover", hover)
 	b.add_theme_stylebox_override("pressed", hover)
+	b.add_theme_stylebox_override("disabled", normal)
 	var rt := RichTextLabel.new()
 	rt.bbcode_enabled = true
 	rt.fit_content = true
@@ -472,6 +535,19 @@ func choose(i: int) -> void:
 		return
 	choosing = ""
 	var o: Dictionary = opts[i]
+	if choice_step.has("picker"):
+		_choose_trier(id, o)
+		return
+	if o.has("try"):
+		var can := LehanQuests.triers(o.try)
+		if can.is_empty():
+			choosing = id
+			return
+		if can.size() == 1 or auto_pick:
+			_take_try(id, i, o, can[0])
+		else:
+			_ask_who(id, i, o, can)
+		return
 	_clear_choices()
 	var rest: Array = []
 	# The chosen reply is marked in the history (▸, and the check with its chance); the quest log
@@ -483,12 +559,12 @@ func choose(i: int) -> void:
 	var extra := ""
 	if o.has("ok"):
 		extra = "  [color=#%s](%s)[/color]" % [Ui.DIM.to_html(false), "passed" if o.ok else "failed"]
-		if not o.ok and journal != "":
-			effect.emit("fail:" + journal)   # failed checks cut the quest's experience
 	if o.has("say"):
 		rest.append({"s": o.say, "t": o.t, "mark": mark, "extra": extra})
 	elif o.get("silent", false):
 		log_line(mark + "[i]%s[/i]" % o.t, extra)
+	if o.has("ok"):
+		rest.append({"result": o.ok})
 	rest.append_array(o.get("after", []))
 	_queued = []
 	choice_made.emit(id, i)
@@ -499,6 +575,112 @@ func choose(i: int) -> void:
 
 
 ## Shows buttons in the reply area, e.g. "Continue" at the end of a scene.
+## Who tries: one reply per character who can, with their skill and chance, and a way back.
+func _ask_who(id: String, i: int, o: Dictionary, can: Array) -> void:
+	var picks: Array = []
+	for c in can:
+		var k := LehanQuests.key_of(c)
+		var p := {"bb": c.name, "pick": c, "of": o.try}
+		if k != "":
+			p["portrait"] = k
+		picks.append(p)
+	picks.append({"t": "Never mind.", "silent": true})
+	_show_choice({"choice": id, "options": picks, "picker": {"index": i, "option": o, "step": choice_step},
+		"prompt": "Who tries? (One try each, again after a raise)"})
+
+
+func _choose_trier(id: String, p: Dictionary) -> void:
+	var pk: Dictionary = choice_step.picker
+	if not p.has("pick"):
+		_show_choice(pk.step)
+		return
+	_take_try(id, pk.index, pk.option, p.pick)
+
+
+## The try rolled for `c`: a failure is noted, and the pass or fail steps follow.
+func _take_try(id: String, i: int, o: Dictionary, c: Dictionary) -> void:
+	choosing = ""
+	_clear_choices()
+	var t: Dictionary = o.try
+	var p := _try_chance(t, c)
+	var ok := Game.check(c, t.ability, t.diff, t.bonus)
+	if not ok:
+		LehanQuests.note_failed(t, c)
+	var nm: String = Game.ABILITY_NAMES[t.ability]
+	var mark := "[color=#%s]▸[/color] [color=#%s][%s: %s %d%%][/color] " % [Ui.DIM.to_html(false),
+		_odds_color(p).to_html(false), nm, c.name.split(" ")[0], p]
+	var extra := "  [color=#%s](%s)[/color]" % [Ui.DIM.to_html(false), "passed" if ok else "failed"]
+	var rest: Array = []
+	var k := LehanQuests.key_of(c)
+	if o.get("silent", false) or k == "":
+		log_line(mark + "[i]%s[/i]" % o.t, extra)
+	else:
+		rest.append({"s": k, "t": o.t, "mark": mark, "extra": extra})
+	rest.append({"result": ok, "who": c.name.split(" ")[0]})
+	rest.append_array(_with_who(o.get("pass" if ok else "fail", []), c.name.split(" ")[0]))
+	_queued = []
+	choice_made.emit(id, i)
+	rest.append_array(_queued)
+	_queued = []
+	steps = steps.slice(0, idx + 1) + rest + steps.slice(idx + 1)
+	_next()
+
+
+## A check's outcome, shown on the line frame: a green or red glow round it and a stamp
+## ("Success" / "Failure", with who tried), which fade away by themselves.
+func flash_result(ok: bool, who := "") -> void:
+	var col := Color("#6cc86a") if ok else Color("#e0503c")
+	var glow := Panel.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(col, 0.10)
+	sb.border_color = col
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(3)
+	sb.shadow_color = Color(col, 0.5)
+	sb.shadow_size = 8
+	glow.add_theme_stylebox_override("panel", sb)
+	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(glow)
+	Ui.place(glow, Rect2(0, 0, size.x, LINE_H))
+	var stamp := Label.new()
+	stamp.text = ("Success" if ok else "Failure") + (" · " + who if who != "" else "")
+	stamp.add_theme_font_size_override("font_size", 20)
+	stamp.add_theme_color_override("font_color", col)
+	stamp.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02))
+	stamp.add_theme_constant_override("outline_size", 5)
+	stamp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(stamp)
+	stamp.size = Vector2(260, 30)
+	stamp.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	stamp.position = Vector2(size.x - 274, 12)
+	stamp.pivot_offset = stamp.size / 2
+	stamp.rotation = -0.06
+	stamp.scale = Vector2(1.4, 1.4)
+	var tw := create_tween()
+	tw.tween_property(stamp, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(glow, "modulate:a", 0.55, 0.5).from(1.0)
+	tw.tween_interval(1.1)
+	tw.tween_property(glow, "modulate:a", 0.0, 0.7)
+	tw.parallel().tween_property(stamp, "modulate:a", 0.0, 0.7)
+	tw.tween_callback(glow.queue_free)
+	tw.tween_callback(stamp.queue_free)
+
+
+## Steps with "{who}" in their texts filled in.
+static func _with_who(list: Array, who: String) -> Array:
+	var out: Array = []
+	for st in list:
+		if st is Dictionary:
+			var d: Dictionary = st.duplicate()
+			for f in ["t", "n", "i", "sp"]:
+				if d.has(f) and d[f] is String:
+					d[f] = d[f].replace("{who}", who)
+			out.append(d)
+		else:
+			out.append(st)
+	return out
+
+
 func show_buttons(list: Array) -> void:
 	_clear_choices()
 	var x := (size.x - list.size() * 150 + 10) / 2.0

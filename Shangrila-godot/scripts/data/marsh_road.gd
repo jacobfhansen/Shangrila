@@ -48,8 +48,6 @@ static func scene(key: String) -> Array:
 
 
 static func _salt_cart() -> Array:
-	var strong := LehanQuests.best("toughness")
-	var ok := Game.check(strong, "toughness", Game.NORMAL)
 	var out: Array = [
 		{"n": "Late on the first day the road drops onto the causeway: a raised bank of packed earth and logs through reeds taller than a man. Ahead, a cart sits tilted, one wheel sunk to the hub in black mud."},
 		{"s": "wenna", "t": "Don't just stand there gawking. Salt for the marsh villages, and the ox is sulking. Lend a shoulder, or a coin, or get out of my road."},
@@ -58,15 +56,16 @@ static func _salt_cart() -> Array:
 	if not ommuk.is_empty():
 		out.append({"s": "ommuk", "t": "Salt for the stilt villages. My people trade fish for it. Without it, the winter catch rots."})
 	out.append({"choice": "salt_cart", "options": [
-		{"t": "Put your shoulders to the wheel.", "silent": true, "ok": ok, "checks": [LehanQuests.chk(strong, "toughness", Game.NORMAL)],
-			"after": ([{"n": "%s braces against the wheel and heaves. The mud lets go with a sucking sound, and the cart rolls up onto the logs." % _first(strong)},
+		{"t": "Put your shoulders to the wheel.", "silent": true, "try": LehanQuests.attempt("marsh_road_cart", "toughness", Game.NORMAL),
+			"tip": "Whoever tries heaves hardest.",
+			"pass": [{"n": "{who} braces against the wheel and heaves. The mud lets go with a sucking sound, and the cart rolls up onto the logs."},
 				{"s": "wenna", "t": "Well. Strong backs and good manners. Here, take some fish for the road. And at the village gate, tell Orrun that Wenna sent you. He's less sour with friends of mine."},
 				_fx("item:51"), _fx("item:51"), _fx("q:marsh_wenna=friend"), _fx("xp:%s" % LehanQuests.CHECK_XP),
-				{"n": "(You get 2 Dried Fish.)"}] if ok
-				else [{"n": "%s strains until something in the back goes twang. In the end it takes everyone, the whole afternoon, and the ox." % _first(strong)},
-					_fx("hurtone:3"), _fx("tired:10"),
-					{"s": "wenna", "t": "Took you long enough. Still, you stayed. Have a fish."},
-					_fx("item:51"), _fx("q:marsh_wenna=helped"), {"n": "(You get a Dried Fish. Everyone is tired: −10 Endurance.)"}])},
+				{"n": "(You get 2 Dried Fish.)"}],
+			"fail": [{"n": "{who} strains until something in the back goes twang. In the end it takes everyone, the whole afternoon, and the ox."},
+				_fx("hurtone:3"), _fx("tired:10"),
+				{"s": "wenna", "t": "Took you long enough. Still, you stayed. Have a fish."},
+				_fx("item:51"), _fx("q:marsh_wenna=helped"), {"n": "(You get a Dried Fish. Everyone is tired: −10 Endurance.)"}]},
 		{"t": "Buy food from her and go on (6 silver for four dried fish).", "silent": true,
 			"after": [_fx("pay:6"), _fx("item:51"), _fx("item:51"), _fx("item:51"), _fx("item:51"),
 				{"s": "wenna", "t": "Coin's coin. Mind the soft edges past the second bridge."},
@@ -80,9 +79,7 @@ static func _salt_cart() -> Array:
 
 static func _night_camp() -> Array:
 	var watcher := LehanQuests.best("perception")
-	var woodsman := LehanQuests.best("survival")
 	var ok_w := Game.check(watcher, "perception", Game.NORMAL)
-	var ok_s := Game.ability(woodsman, "survival") > 0 and Game.check(woodsman, "survival", Game.NORMAL)
 	return [
 		{"n": "The second night you camp on a dry hummock off the causeway. Frogs, then silence. Then a wet rustle in the reeds, very close to where the packs lie."},
 		{"choice": "night_camp", "options": [
@@ -91,12 +88,12 @@ static func _night_camp() -> Array:
 					_fx("xp:%s" % LehanQuests.CHECK_XP), {"n": "(The food is safe.)"}] if ok_w
 					else [{"n": "%s stares into the dark until the reeds swim. The rustling stops. In the morning the food sack is torn open." % _first(watcher)},
 						_fx("steal:3")]},
-			{"t": "Hang the packs from the old willow, out of reach.", "silent": true, "ok": ok_s,
-				"checks": [LehanQuests.chk(woodsman, "survival", Game.NORMAL).merged({"needs_skill": true})],
-				"after": [{"n": "%s slings a rope over a branch and hauls the packs up. Something snuffles around the willow half the night, and leaves hungry." % _first(woodsman)},
-					_fx("xp:%s" % LehanQuests.CHECK_XP), {"n": "(The food is safe.)"}] if ok_s
-					else [{"n": "The branch is rotten. It cracks at midnight and drops everything into the reeds. What you can find in the morning is wet and nibbled."},
-						_fx("steal:2")]},
+			{"t": "Hang the packs from the old willow, out of reach.", "silent": true,
+				"try": LehanQuests.attempt("marsh_road_willow", "survival", Game.NORMAL, 0, "", true),
+				"pass": [{"n": "{who} slings a rope over a branch and hauls the packs up. Something snuffles around the willow half the night, and leaves hungry."},
+					_fx("xp:%s" % LehanQuests.CHECK_XP), {"n": "(The food is safe.)"}],
+				"fail": [{"n": "The branch {who} chose is rotten. It cracks at midnight and drops everything into the reeds. What you can find in the morning is wet and nibbled."},
+					_fx("steal:2")]},
 			{"t": "We're too tired. Sleep, and hope.", "silent": true,
 				"after": [{"n": "You sleep like the dead. So, it seems, does nobody else in the marsh: in the morning the food sack has been dragged off into the reeds."},
 					_fx("steal:4")]},

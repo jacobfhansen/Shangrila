@@ -23,6 +23,7 @@ func _ready() -> void:
 	# repeated and its log compared with the last one's.
 	Game.rng.seed = hash("tour:" + part)
 	seed(hash("tour:" + part))
+	DialogueBox.auto_pick = true   # a try is taken by the best who can, as before
 	if part == "quests":
 		_quests_only.call_deferred()
 	elif part == "mines":
@@ -213,8 +214,57 @@ func _aubermont_part() -> void:
 		m.goto("city", {"district": v[0], "at_cell": [v[1].x, v[1].y], "facing": v[2]})
 		await get_tree().create_timer(0.8).timeout
 		await _shot(v[3])
+	await _who_tries()
 	print("aubermont part done")
 	get_tree().quit()
+
+
+## One try each: the "Who tries?" picker, a failed try, and the reply greyed out once nobody can.
+func _who_tries() -> void:
+	var m: Node = Game.main
+	m.goto("city", {"district": "oldtown", "at_cell": [7, 4], "facing": 0})
+	await get_tree().create_timer(0.8).timeout
+	var t := LehanQuests.attempt("tour_inscription", "lore", Game.NORMAL)
+	var line := {"t": "Read the inscription over the door.", "silent": true, "try": t,
+		"pass": [{"n": "{who} makes it out: \"Kept for the Hours.\""}], "fail": [{"n": "{who} can't make sense of it."}]}
+	m.current._dialog("The Library of Brass", [{"n": "Old letters run along the lintel, half worn away."},
+		{"choice": "tour_try", "options": [line, {"t": "Leave it.", "silent": true, "after": []}]}], "aubermont", "library")
+	await get_tree().create_timer(0.5).timeout
+	var box: DialogueBox = _find_box(m.current)
+	DialogueBox.auto_pick = false
+	for i in 20:
+		box.skip_to_choice()
+		if box.choosing != "":
+			break
+		await get_tree().create_timer(0.1).timeout
+	box.choose(0)
+	await get_tree().create_timer(0.3).timeout
+	await _shot("73o_who_tries")
+	print("who tries: ", box.choice_step.options.map(func(o): return o.get("bb", o.get("t", ""))))
+	box.choose(0)   # the best tries: the line frame flashes green or red with a stamp
+	await get_tree().create_timer(0.15).timeout
+	await _shot("73q_check_result")
+	print("who tries: rolled, failed by ", Game.story.get("tries", {}).get("tour_inscription", {}))
+	await get_tree().create_timer(2.5).timeout
+	box.flash_result(false, "Maera")   # and a red one
+	await get_tree().create_timer(0.15).timeout
+	await _shot("73r_check_failed")
+	for c in Game.party:
+		LehanQuests.note_failed(t, c)
+	box.queue_free()
+	m.current._dialog("The Library of Brass", [{"n": "Old letters run along the lintel, half worn away."},
+		{"choice": "tour_try", "options": [line, {"t": "Leave it.", "silent": true, "after": []}]}], "aubermont", "library")
+	await get_tree().create_timer(0.5).timeout
+	box = _find_box(m.current)
+	for i in 20:
+		box.skip_to_choice()
+		if box.choosing != "":
+			break
+		await get_tree().create_timer(0.1).timeout
+	await get_tree().create_timer(0.3).timeout
+	await _shot("73p_nobody_can")
+	print("who tries, locked: ", LehanQuests.triers(t).size(), " can; tip: ", DialogueBox._try_tip(t, "").replace("\n", " | "))
+	DialogueBox.auto_pick = true
 
 
 ## Oggal as a paper theatre: views along its boardwalks, and the world map looked at from there.
@@ -773,6 +823,16 @@ func _council_visits() -> void:
 		print("council revisit: ", m.current.box.history.slice(-2))
 
 
+## The reply to pick: `p`, or if nobody can take that try any more, the next one that is open.
+func _open_pick(box: DialogueBox, p: int) -> int:
+	var opts: Array = box.choice_step.options
+	for k in opts.size():
+		var o: Dictionary = opts[(p + k) % opts.size()]
+		if not o.has("try") or not LehanQuests.triers(o.try).is_empty():
+			return (p + k) % opts.size()
+	return p
+
+
 ## Drives the newest dialogue box under `node`: skips to each choice and picks from `picks`
 ## (0 when they run out), until the conversation ends; then presses its closing button.
 func _drive(node: Node, picks: Array, shot := "") -> void:
@@ -791,8 +851,8 @@ func _drive(node: Node, picks: Array, shot := "") -> void:
 			if shot != "":
 				await _shot(shot)
 				shot = ""
-			var p: int = picks.pop_front() if picks.size() > 0 else 0
-			print("  choice %s: %s" % [box.choosing, box.choice_step.options[p].t])
+			var p: int = _open_pick(box, picks.pop_front() if picks.size() > 0 else 0)
+			print("  choice %s: %s" % [box.choosing, box.choice_step.options[p].get("t", "")])
 			box.choose(p)
 		elif not box.running:
 			break
@@ -959,19 +1019,27 @@ func _skee_quest() -> void:
 	await get_tree().create_timer(1.0).timeout
 	await _quest_item_check(36)
 	# The rats, until they're dealt with.
-	for i in 6:
+	for i in 12:
 		if SkeeQuest.rats_done():
 			break
+		if i > 0 and i % 3 == 0:   # every try failed: a raise, as if the party went and trained
+			for ab in ["stealth", "survival", "combat"]:
+				Game.party[0].abilities[ab] = Game.ability(Game.party[0], ab) + 1
+			print("skee: a raise in stealth, survival and combat")
 		await _tunnel_step(Vector2i(7, 3), 1)
 		await _drive(m.current, [i % 3], "34e_rats" if i == 0 else "")
 		await get_tree().create_timer(1.0).timeout
 		print("skee: rats try %d -> done %s at %s" % [i, SkeeQuest.rats_done(), m.current.area.pos])
 	# The collapse.
-	for i in 6:
+	for i in 12:
 		if SkeeQuest.collapse_passed():
 			break
+		if i > 0 and i % 3 == 0:   # every try failed: a raise, as if the party went and trained
+			for ab in ["perception", "survival", "toughness"]:
+				Game.party[0].abilities[ab] = Game.ability(Game.party[0], ab) + 1
+			print("skee: a raise in perception, survival and toughness")
 		await _tunnel_step(Vector2i(11, 5), 2)
-		await _drive(m.current, [i % 2], "34f_collapse" if i == 0 else "")
+		await _drive(m.current, [i % 3], "34f_collapse" if i == 0 else "")
 		await get_tree().create_timer(1.0).timeout
 		print("skee: collapse try %d -> passed %s" % [i, SkeeQuest.collapse_passed()])
 	await _tunnel_step(Vector2i(11, 9), 2)
@@ -1431,7 +1499,7 @@ func _mines_part() -> void:
 	m.goto("council")
 	await _drive(m.current, [0], "43b_report")
 	print("mines: report -> roster ", Game.roster.map(func(c): return c.name), " journal ", Journal.status("mines"),
-		" seal told ", LehanQuests.get_q("m_seal_told"), " fails ", LehanQuests.fails("mines"))
+		" seal told ", LehanQuests.get_q("m_seal_told"))
 	await _mines_will()
 	print("mines part done")
 
@@ -1575,8 +1643,8 @@ func _road_meet(world: Node, id: String, picks: Array, shot: String) -> Array:
 						await _shot(shot)
 						shot_taken = true
 					var pick: int = picks.pop_front() if not picks.is_empty() else 0
-					pick = mini(pick, ch.choice_step.options.size() - 1)
-					print("  choice %s: %s" % [ch.choosing, ch.choice_step.options[pick].t])
+					pick = _open_pick(ch, mini(pick, ch.choice_step.options.size() - 1))
+					print("  choice %s: %s" % [ch.choosing, ch.choice_step.options[pick].get("t", "")])
 					ch.choose(pick)
 				elif not ch.running:
 					said = ch.history.slice(-3)
@@ -2273,6 +2341,8 @@ func _hill() -> void:
 	await get_tree().create_timer(1.0).timeout
 	await _drive(m.current, [1], "54u_caught")
 	print("hill: caught in the lanes, day ", LehanQuests.get_q("aub_lane_day"), " heat ", AubermontData.heat())
+	if AubermontData.heat_level() == AubermontData.HEAT_LEVELS.size() - 1:   # failed tries made the party Wanted:
+		print("hill: lying low, ", AubermontData.add_heat(8 - AubermontData.heat()))   # cool off, so the watch doesn't stop the tour
 	var cm: Node = m.current
 	cm.map_btn.button_pressed = true
 	cm._on_map()

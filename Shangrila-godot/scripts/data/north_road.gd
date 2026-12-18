@@ -57,8 +57,6 @@ static func _of_race(race: int) -> Dictionary:
 static func _toll_bridge() -> Array:
 	var host := _host()
 	var price := TOLL * Game.party.size()
-	var talker := LehanQuests.best("talk")
-	var ok_talk := Game.check(talker, "talk", Game.NORMAL)
 	var woods := LehanQuests.best("survival")
 	var ok_ford := Game.check(woods, "survival", Game.NORMAL)
 	var thuug := _of_race(Game.THUUG)
@@ -73,21 +71,20 @@ static func _toll_bridge() -> Array:
 			{"s": host, "t": "That way, yes."},
 			{"n": "The sergeant looks at each of them in turn, as if fixing their faces in his memory, before he lifts the pole."},
 			_fx("pay:%d" % price), _fx("q:north_toll=paid"), _fx("q:north_asked=1")]})
-	opts.append({"t": "Talk your way across: you're pilgrims, bound for the temples of Aubermont.", "silent": true, "say": host,
-		"ok": ok_talk, "checks": [LehanQuests.chk(talker, "talk", Game.NORMAL)],
-		"after": ([{"s": host, "t": "Pilgrims, from the coast villages. We carry nothing but our prayers for the temples in the old town."},
-			{"s": "tollman", "t": "Pilgrims don't usually wear that much steel. But the Wheel doesn't tax prayers. Go on, then."},
+	opts.append({"t": "Pilgrims, from the coast villages. We carry nothing but our prayers for the temples in the old town.",
+		"tip": "Talk your way across: you're pilgrims, bound for the temples of Aubermont.",
+		"try": LehanQuests.attempt("north_toll_talk", "talk", Game.NORMAL),
+		"pass": [{"s": "tollman", "t": "Pilgrims don't usually wear that much steel. But the Wheel doesn't tax prayers. Go on, then."},
 			{"n": "As the pole goes up, one of the guards mutters to another: \"Not from Lehan, then. That's what they want to know about, the grey ones. Anyone from Lehan, anyone asking after old shrines.\""},
-			_fx("q:north_toll=talked"), _fx("xp:%s" % LehanQuests.CHECK_XP)] if ok_talk
-			else [{"s": host, "t": "Pilgrims, from the coast villages. We carry nothing but our prayers for the temples in the old town."},
-				{"s": "tollman", "t": "Pilgrims. With swords. From the south, I'd say, by the boots: Lehan way. Double toll for liars, or turn round."},
+			_fx("q:north_toll=talked"), _fx("xp:%s" % LehanQuests.CHECK_XP)],
+		"fail": [{"s": "tollman", "t": "Pilgrims. With swords. From the south, I'd say, by the boots: Lehan way. Double toll for liars, or turn round."},
 				{"n": "(It will have to be the toll, double, or the river.)"},
 				{"choice": "toll_again", "options": [
 					{"t": "Pay double (%d silver)." % (price * 2), "silent": true,
 						"after": [_fx("pay:%d" % (price * 2)), _fx("q:north_toll=paid"), _fx("q:north_asked=1"),
 							{"n": "The sergeant takes the silver and writes something on a slate. He doesn't say what."}]},
 					_ford_option(thuug, woods, ok_ford),
-				]}])})
+				]}]})
 	opts.append(_ford_option(thuug, woods, ok_ford))
 	out.append({"choice": "toll_bridge", "options": opts})
 	return out

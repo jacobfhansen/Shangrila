@@ -174,24 +174,20 @@ static func _breach(sealed: bool) -> Array:
 			else "The breach, and beyond it the city's drain and the way back to the ladder."})
 	var opts: Array = [{"t": "Climb through." if outside else "Climb back through.", "silent": true, "after": [_fx("through")]}]
 	if outside and q("aub_thing") != "done":
-		var strong := LehanQuests.best("toughness")
-		var eyes := LehanQuests.best("perception")
-		var ok_heave := Game.check(strong, "toughness", Game.NORMAL)
-		var ok_arch := Game.check(eyes, "perception", Game.NORMAL)
 		var sealed_after: Array = [_fx("q:d_breach=sealed"), _fx("end:seal"), _fx("xp:%s" % LehanQuests.CHECK_XP),
 			{"n": "(The breach is sealed. Whatever is in there stays in there. Grell will want to hear, and pay.)"}]
 		if _host() != "":
 			sealed_after.append({"sp": "There. Out of sight. I'm good at that, aren't I? I think I always was."})
-		opts.append({"t": "Heave the fallen bricks back and wedge them tight.", "silent": true, "ok": ok_heave,
-			"checks": [LehanQuests.chk(strong, "toughness", Game.NORMAL)],
+		opts.append({"t": "Heave the fallen bricks back and wedge them tight.", "silent": true,
+			"try": LehanQuests.attempt("d_breach_heave", "toughness", Game.NORMAL),
 			"tip": "It would end Grell's trouble. Whatever lies beyond would stay unknown.",
-			"after": ([{"n": "%s heaves the old bricks back into the gap one by one, the others passing them up, and jams the last ones in with a barrel stave hammered flat. It's ugly. It will hold." % _first(strong)}] + sealed_after) if ok_heave
-				else [{"n": "The heap shifts, the top of it slides, and a brick comes down on someone's foot. The gap is as wide as ever."}, _fx("hurtone:3")]})
-		opts.append({"t": "Find the weak course over the gap and bring the rest down on it.", "silent": true, "ok": ok_arch,
-			"checks": [LehanQuests.chk(eyes, "perception", Game.NORMAL)],
+			"pass": [{"n": "{who} heaves the old bricks back into the gap one by one, the others passing them up, and jams the last ones in with a barrel stave hammered flat. It's ugly. It will hold."}] + sealed_after,
+			"fail": [{"n": "The heap shifts, the top of it slides, and a brick comes down on someone's foot. The gap is as wide as ever."}, _fx("hurtone:3")]})
+		opts.append({"t": "Find the weak course over the gap and bring the rest down on it.", "silent": true,
+			"try": LehanQuests.attempt("d_breach_arch", "perception", Game.NORMAL),
 			"tip": "It would end Grell's trouble. Whatever lies beyond would stay unknown.",
-			"after": ([{"n": "%s finds it: one cracked brick over the gap carrying everything above it. A spear butt, a shove, and the wall comes down into the hole with a roar and a cloud of dust. When it settles, the gap is gone." % _first(eyes)}] + sealed_after) if ok_arch
-				else [{"n": "%s prods at the bricks over the gap. A shower of grit, and nothing else." % _first(eyes)}]})
+			"pass": [{"n": "{who} finds it: one cracked brick over the gap carrying everything above it. A spear butt, a shove, and the wall comes down into the hole with a roar and a cloud of dust. When it settles, the gap is gone."}] + sealed_after,
+			"fail": [{"n": "{who} prods at the bricks over the gap. A shower of grit, and nothing else."}]})
 	opts.append({"t": "Leave it.", "silent": true, "after": []})
 	out.append({"choice": "breach", "options": opts})
 	return out
@@ -320,12 +316,10 @@ static func _record() -> Array:
 	if q("d_record") != "":
 		out.append({"n": "(Read already: the night of the boat, the morning of the sea, and the count of the living in the drains.)"})
 		return out
-	var reader := LehanQuests.best("lore")
 	var thuug := {}
 	for c in Game.party:
 		if c.race == Game.THUUG:
 			thuug = c
-	var ok := Game.ability(reader, "lore") > 0 and Game.check(reader, "lore", Game.NORMAL)
 	var story: Array = [
 		{"n": "\"The knot of the night. Two came down to the mudflats, running: a tall lady of the pale people, and a man with a cut across his face. Horns on the hill behind them. She wept and asked for a boat. We did not ask their names. We gave them Hollow-Reed, our fastest, and old Eskel rowed them out past the harbour chain.\""},
 		{"n": "\"She asked the way to the islands. He said west, and she did not argue. Eskel came back at dawn with a silver comb she gave him for the rowing. That was the last good knot.\""},
@@ -344,11 +338,11 @@ static func _record() -> Array:
 			"tip": "The spirit knew the old tongue of the coast once. Remembering will hurt its host.",
 			"after": [{"sp": "I know these. I used to... they brought me knots like these, once, with the fish tax. Let me."},
 				_fx("hurthost:3")] + story})
-	if Game.ability(reader, "lore") > 0:
-		opts.append({"t": "Work out the knots.", "silent": true, "ok": ok,
-			"checks": [LehanQuests.chk(reader, "lore", Game.NORMAL).merged({"needs_skill": true})],
-			"after": ([{"n": "%s works along the cords slowly, shell by shell." % _first(reader)}] + story) if ok
-				else [{"n": "%s turns the shells over in the green light. Marks, knots. Whatever they say, they keep it." % _first(reader)}]})
+	if Game.ability(LehanQuests.best("lore"), "lore") > 0:
+		opts.append({"t": "Work out the knots.", "silent": true,
+			"try": LehanQuests.attempt("d_record_read", "lore", Game.NORMAL, 0, "", true),
+			"pass": [{"n": "{who} works along the cords slowly, shell by shell."}] + story,
+			"fail": [{"n": "{who} turns the shells over in the green light. Marks, knots. Whatever they say, they keep it."}]})
 	opts.append({"t": "Leave it.", "silent": true, "after": []})
 	out.append({"choice": "record", "options": opts})
 	return out
@@ -378,8 +372,6 @@ static func _elder(done: bool) -> Array:
 	out.append({"s": "elder", "t": "So I hold the gate. If the sea comes in here, it is your sea. And my dead wait, because they cannot go home to the sea while it is yours."})
 	if q("d_record") == "":
 		out.append({"n": "(Something is written on the shells in the record niche, if anyone can read it.)"})
-	var talker := LehanQuests.host_char()
-	var ok_plea := Game.check(talker, "talk", Game.NORMAL)
 	var opened := _open_gate()
 	out.append({"choice": "elder", "options": [
 		{"t": "The truth: \"I don't remember it. But I believe you. It was me.\"", "silent": true, "say": host,
@@ -387,12 +379,12 @@ static func _elder(done: bool) -> Array:
 				{"s": "elder", "t": "...Yes. You never said that before. You never said anything, to anyone."},
 				{"s": "elder", "t": "It is only the sea out there now. I think I can let go."},
 				_fx("q:d_elder=truth")] + opened},
-		{"t": "A plea: \"Let them go home. Let us open the gate.\"", "silent": true, "say": host, "ok": ok_plea,
-			"checks": [LehanQuests.chk(talker, "talk", Game.NORMAL)],
-			"after": ([{"sp": "Your people have waited long enough. Whatever the sea was, it's only the sea now. Let them go home."},
+		{"t": "A plea: \"Let them go home. Let us open the gate.\"", "silent": true,
+			"try": LehanQuests.attempt("d_elder_plea", "talk", Game.NORMAL, 0, "", false, [host]),
+			"pass": [{"sp": "Your people have waited long enough. Whatever the sea was, it's only the sea now. Let them go home."},
 				{"s": "elder", "t": "Only the sea. ...They are so tired. Very well."},
-				_fx("q:d_elder=plea")] + opened) if ok_plea
-				else [{"sp": "Your people have waited long enough. Let them go home."},
+				_fx("q:d_elder=plea")] + opened,
+			"fail": [{"sp": "Your people have waited long enough. Let them go home."},
 					{"s": "elder", "t": "You would say anything. You always could. No."},
 					_fx("fight:elder")]},
 		{"t": "A lie: \"I'm not him. He has been dead for a thousand years.\"", "silent": true, "say": host,

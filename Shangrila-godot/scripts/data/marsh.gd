@@ -88,23 +88,20 @@ static func meet_orrun() -> Array:
 		out.append({"s": "orrun", "a": "lowering the spear", "t": "Wenna doesn't send fools, and she doesn't thank people she doesn't like. Come in. Keep to the boards."})
 		out.append(_fx("q:marsh_orrun=trust"))
 		return out
-	var talker := LehanQuests.best("talk")
-	var ok_truth := Game.check(talker, "talk", Game.EASY)
-	var ok_lie := Game.check(talker, "talk", Game.HARD)
+	# One try each: who speaks for the party (a failed one only makes Orrun wary; the gate opens anyway).
 	out.append({"choice": "orrun", "options": [
-		{"t": "Tell him the truth: you have come for the old shrine.", "silent": true, "say": host, "ok": ok_truth,
-			"checks": [LehanQuests.chk(talker, "talk", Game.EASY)],
-			"after": [{"s": host, "t": "We've come for the old shrine out on the water. Something of ours was drowned there, long ago."},
-				{"s": "orrun", "t": "The drowned house. Then you're fools." },
-				{"s": "orrun", "t": "But honest fools. Come in. Ubba will want to look at you." if ok_truth
-					else "Honest, maybe. But I don't like the look of you. Come in, keep to the boards, and know that I'm watching."},
-				_fx("q:marsh_orrun=trust" if ok_truth else "q:marsh_orrun=wary")]},
-		{"t": "Say you're traders, looking for fish and a roof for the night.", "silent": true, "say": host, "ok": ok_lie,
-			"checks": [LehanQuests.chk(talker, "talk", Game.HARD)],
-			"after": [{"s": host, "t": "Traders. We want fish, and a roof for the night."},
-				{"s": "orrun", "t": "Then Hett has fish, and the guest hut has a roof. Come in." if ok_lie
-					else "Traders. With those swords, and no goods. You lie badly, stranger. Come in anyway, the marsh is no place to sleep. But I'm watching you."},
-				_fx("q:marsh_orrun=trust" if ok_lie else "q:marsh_orrun=wary")]},
+		{"t": "We've come for the old shrine out on the water. Something of ours was drowned there, long ago.",
+			"try": LehanQuests.attempt("marsh_orrun_truth", "talk", Game.EASY), "tip": "Tell him the truth.",
+			"pass": [{"s": "orrun", "t": "The drowned house. Then you're fools."},
+				{"s": "orrun", "t": "But honest fools. Come in. Ubba will want to look at you."}, _fx("q:marsh_orrun=trust")],
+			"fail": [{"s": "orrun", "t": "The drowned house. Then you're fools."},
+				{"s": "orrun", "t": "Honest, maybe. But I don't like the look of you. Come in, keep to the boards, and know that I'm watching."},
+				_fx("q:marsh_orrun=wary")]},
+		{"t": "Traders. We want fish, and a roof for the night.",
+			"try": LehanQuests.attempt("marsh_orrun_lie", "talk", Game.HARD), "tip": "Say you're traders.",
+			"pass": [{"s": "orrun", "t": "Then Hett has fish, and the guest hut has a roof. Come in."}, _fx("q:marsh_orrun=trust")],
+			"fail": [{"s": "orrun", "t": "Traders. With those swords, and no goods. You lie badly, stranger. Come in anyway, the marsh is no place to sleep. But I'm watching you."},
+				_fx("q:marsh_orrun=wary")]},
 	]})
 	return out
 
@@ -179,15 +176,13 @@ static func _song_ask(ommuk: Dictionary) -> Array:
 	if not ommuk.is_empty() or q("marsh_leeches") == "done":
 		out.append_array(sing)
 		return out
-	var talker := LehanQuests.best("talk")
-	var ok := Game.check(talker, "talk", Game.NORMAL)
 	out.append({"s": "ubba", "t": "And why would I tell strangers what the drowned house wants? You haven't done one thing for Oggal."})
+	# One try each; once all have failed, clearing Moss's pens (or the carvings, or the spirit) is the way.
 	out.append({"choice": "song", "options": [
-		{"t": "Ask her for the sake of whatever is down there: it should not stay there.", "silent": true, "say": host, "ok": ok,
-			"checks": [LehanQuests.chk(talker, "talk", Game.NORMAL)],
-			"after": ([{"s": host, "t": "Whatever is in that basin has poisoned your water for longer than anyone can remember. Help us take it out."}] + sing) if ok
-				else [{"s": host, "t": "Whatever is in that basin has poisoned your water for longer than anyone can remember. Help us take it out."},
-					{"s": "ubba", "t": "Pretty words. Clear Moss's pens, and then we'll talk about songs."}]},
+		{"t": "Whatever is in that basin has poisoned your water for longer than anyone can remember. Help us take it out.",
+			"try": LehanQuests.attempt("marsh_song_ask", "talk", Game.NORMAL), "tip": "Ask her for the sake of whatever is down there.",
+			"pass": sing,
+			"fail": [{"s": "ubba", "t": "Pretty words. Clear Moss's pens, and then we'll talk about songs."}]},
 		{"t": "Leave it for now.", "silent": true, "after": []},
 	]})
 	return out
@@ -198,24 +193,27 @@ static func _song_ask(ommuk: Dictionary) -> Array:
 static func _grath() -> Array:
 	if q("marsh_grath") == "won":
 		return [{"s": "grath", "t": "Ha! The one who threw me. Twenty years, and a stranger. Best day I've had in ages."}]
+	# One throw each: a loser may come back once they're tougher, or someone else may try.
+	var wrestle := LehanQuests.attempt("marsh_grath", "toughness", Game.HARD)
+	var out: Array = []
 	if q("marsh_grath") == "lost":
-		return [{"s": "grath", "t": "Back for another throw? Come back when you've eaten more fish."}]
-	var strong := LehanQuests.best("toughness")
-	var ok := Game.check(strong, "toughness", Game.HARD)
-	return [
-		{"n": "The biggest Thuug you have ever seen is sitting on an upturned boat, yawning."},
-		{"s": "grath", "t": "Grath-Ul. Twenty years, nobody in the marsh has thrown me. I am so bored. You. The big one. Wrestle?"},
-		{"choice": "grath", "options": [
-			{"t": "%s takes him on." % _first(strong), "silent": true, "ok": ok, "checks": [LehanQuests.chk(strong, "toughness", Game.HARD)],
-				"after": ([{"n": "They lock arms. The boardwalk groans. For a long moment nothing moves; then %s twists, and Grath-Ul goes over with a crash that shakes every hut in Oggal." % _first(strong)},
-					{"s": "grath", "a": "laughing flat on his back", "t": "Ha! HA! Twenty years! Tell everyone! No, I'll tell everyone!"},
-					_fx("q:marsh_grath=won"), _fx("xp:%s" % LehanQuests.CHECK_XP)] if ok
-					else [{"n": "%s gets a grip, and then the sky and the water change places. Grath-Ul is very apologetic, and very pleased." % _first(strong)},
-						_fx("hurtone:3"), _fx("q:marsh_grath=lost"),
-						{"s": "grath", "t": "Good try! Again some day."}])},
-			{"t": "Not today.", "silent": true, "after": [{"s": "grath", "t": "Nobody ever wants to. Sigh."}]},
-		]},
-	]
+		if LehanQuests.triers(wrestle).is_empty():
+			return [{"s": "grath", "t": "Back for another throw? Come back when you've eaten more fish."}]
+		out.append({"s": "grath", "t": "Back for another throw? Good! Who's it to be?"})
+	else:
+		out.append({"n": "The biggest Thuug you have ever seen is sitting on an upturned boat, yawning."})
+		out.append({"s": "grath", "t": "Grath-Ul. Twenty years, nobody in the marsh has thrown me. I am so bored. You. The big one. Wrestle?"})
+	out.append({"choice": "grath", "options": [
+		{"t": "Take him on.", "silent": true, "try": wrestle, "tip": "Whoever tries wrestles him.",
+			"pass": [{"n": "They lock arms. The boardwalk groans. For a long moment nothing moves; then {who} twists, and Grath-Ul goes over with a crash that shakes every hut in Oggal."},
+				{"s": "grath", "a": "laughing flat on his back", "t": "Ha! HA! Twenty years! Tell everyone! No, I'll tell everyone!"},
+				_fx("q:marsh_grath=won"), _fx("xp:%s" % LehanQuests.CHECK_XP)],
+			"fail": [{"n": "{who} gets a grip, and then the sky and the water change places. Grath-Ul is very apologetic, and very pleased."},
+				_fx("hurtone:3"), _fx("q:marsh_grath=lost"),
+				{"s": "grath", "t": "Good try! Again some day."}]},
+		{"t": "Not today.", "silent": true, "after": [{"s": "grath", "t": "Nobody ever wants to. Sigh."}]},
+	]})
+	return out
 
 
 static func _pim() -> Array:

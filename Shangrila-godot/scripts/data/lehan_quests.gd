@@ -11,8 +11,8 @@ extends RefCounted
 ##   purse         the council's real budget is known
 ##   pay:N         the party pays N silver    hurt:N     everyone in the party loses up to N hits
 ##   place:key     a place in Lehan is found (on the town map)
-##   fail:key      a check failed on that quest (sent by the dialogue box; see finish_xp_steps)
-##   finish:key    the experience for finishing the quest, less for each failed check
+##   finish:key    the experience for finishing the quest (failing costs no experience: a failed
+##                 try is spent, which is penalty enough; see "One try each" in IDEAS.md)
 ## Quest items (Lisbet's letter, Tam's page, Skee's bag, the glowing shard) follow the quest
 ## values: after every effect, sync_items hands out or takes back whatever the quests say.
 
@@ -50,8 +50,6 @@ const QUESTS := ["lisbet", "skee", "boddo"]   # the Lehan quests (Hal is won by 
 const ICON_BASE := 10   # portrait icons Game.PORTRAIT_CAST + ICON_BASE + n
 const DONE_XP := 0.25   # story experience for finishing a quest
 const CHECK_XP := 0.05  # ... and for each obstacle passed with an ability
-const FAIL_CUT := 0.1   # each failed check on a quest takes this much off the finishing reward,
-const XP_FLOOR := 0.5   # ... down to this much of it
 
 
 static func state() -> Dictionary:
@@ -119,6 +117,55 @@ static func best(ability: String) -> Dictionary:
 		if Game.ability(c, ability) > Game.ability(b, ability):
 			b = c
 	return b
+
+
+## A check each character gets one try at (see "One try each" in IDEAS.md): reading an inscription,
+## picking a lock, finding a way, talking someone round. Put it in an option as "try", with
+## "pass" and "fail" step lists instead of "ok" and "after"; "{who}" in their texts becomes the
+## first name of whoever tried. The dialogue box asks the player who tries (when more than one
+## can), rolls, and notes a failure: that character may try again only once their skill is higher
+## than when they failed. When nobody can try, the option is greyed out. `only` limits who may try
+## (cast keys, e.g. the host for the spirit's help); `needs_skill` leaves out those with 0.
+static func attempt(id: String, ability: String, difficulty: int, bonus := 0, why := "", needs_skill := false, only: Array = []) -> Dictionary:
+	return {"id": id, "ability": ability, "diff": difficulty, "bonus": bonus, "why": why,
+		"needs_skill": needs_skill, "only": only}
+
+
+## The level at which a character failed a try ("" if they never have).
+static func tried_at(try_id: String, c: Dictionary) -> int:
+	return int(Game.story.get("tries", {}).get(try_id, {}).get(c.name, -1))
+
+
+## Whether a character may take a try: never failed it, or better at the skill since.
+static func can_try(t: Dictionary, c: Dictionary) -> bool:
+	if not t.get("only", []).is_empty() and not key_of(c) in t.only:
+		return false
+	var level := Game.ability(c, t.ability)
+	if t.get("needs_skill", false) and level <= 0:
+		return false
+	return level > tried_at(t.id, c)
+
+
+## Who in the party may take a try, best first (the host wins ties).
+static func triers(t: Dictionary) -> Array:
+	var out: Array = Game.party.filter(func(c): return can_try(t, c))
+	var host := host_char()
+	out.sort_custom(func(a, b):
+		var la := Game.ability(a, t.ability)
+		var lb := Game.ability(b, t.ability)
+		return la > lb or (la == lb and a == host and b != host))
+	return out
+
+
+static func note_failed(t: Dictionary, c: Dictionary) -> void:
+	var all: Dictionary = Game.story.get_or_add("tries", {})
+	var one: Dictionary = all.get_or_add(t.id, {})
+	one[c.name] = Game.ability(c, t.ability)
+
+
+## Whether anyone has tried (passed or not) is up to the quest; this says whether anyone failed.
+static func anyone_failed(try_id: String) -> bool:
+	return not Game.story.get("tries", {}).get(try_id, {}).is_empty()
 
 
 ## A check for an option, shown by the dialogue box: the ability as a tag on the option, and who
@@ -216,39 +263,14 @@ static func apply(fx: String) -> void:
 			c.hits = maxi(1, c.hits - Game.my_random(1, int(fx.substr(5))))
 	elif fx.begins_with("place:"):
 		Game.discover_place("lehan", fx.substr(6))
-	elif fx.begins_with("fail:"):
-		var k := fx.substr(5) + "_fails"
-		st[k] = str(int(st.get(k, "0")) + 1)
 	elif fx.begins_with("finish:"):
-		Game.story_xp(DONE_XP * xp_share(fx.substr(7)))
+		Game.story_xp(DONE_XP)
 	sync_items()
 
 
-## Failed checks on a quest so far.
-static func fails(key: String) -> int:
-	return int(get_q(key + "_fails", "0"))
-
-
-## How much of the finishing reward a quest pays: all of it, less a tenth for each failed check,
-## but never less than half.
-static func xp_share(key: String) -> float:
-	return maxf(XP_FLOOR, 1.0 - FAIL_CUT * fails(key))
-
-
-## The end of a quest: its experience, and a line saying how much of it the failures left. The
-## line is worked out when it is shown, since a check can still fail in the same scene.
+## The end of a quest: its experience.
 static func finish_xp_steps(key: String) -> Array:
-	return [{"fx": "finish:" + key, "wait": 0.1}, {"dyn": func(): return {"n": xp_line(key)}}]
-
-
-static func xp_line(key: String) -> String:
-	var n := fails(key)
-	var pct := roundi(xp_share(key) * 100)
-	if n == 0:
-		return "(Story experience: %d%%, without a single failed try.)" % pct
-	const WORDS := ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
-	var count: String = WORDS[n] if n < WORDS.size() else str(n)
-	return "(Story experience: %d%%, after %s failed %s.)" % [pct, count, "try" if n == 1 else "tries"]
+	return [{"fx": "finish:" + key, "wait": 0.1}]
 
 
 ## The quest items, and when the party carries each one (from the quest values).

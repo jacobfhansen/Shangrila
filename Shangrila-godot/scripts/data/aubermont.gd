@@ -383,24 +383,21 @@ static func _hillguard() -> Array:
 		out.append({"s": "hillguard", "t": "You again. Go on up. Mind your manners on the hill; they notice."})
 		return out
 	# The ways up: a bribe, a story (hired swords for the Lion's feast), or Aldric's scholar's seal.
-	var talker := LehanQuests.best("talk")
 	var token := q("road_lion_token") != ""   # the deserter's lion token, from the north road
-	var ok := token or Game.check(talker, "talk", Game.HARD)
 	var up := [{"n": "Voss steps aside, and the iron gate swings open on a street that climbs, wide and clean and quiet, between high walls."},
 		{"n": "(The way up the hill is open to you now.)"}]
 	var opts: Array = []
 	opts.append({"t": "Slip him something for his trouble (15 silver).", "silent": true, "tip": "Needs 15 silver in the party purse",
 		"after": [_fx("pay:15"), {"s": "hillguard", "a": "pocketing it without looking", "t": "Deliveries. Of course. I'll remember your faces, so don't make me sorry."}, _fx("q:aub_hill=bribed")] + up})
-	var lion: Dictionary = {"t": "Show the Lion token, and say you're hired swords for their feast." if token
-		else "Say you're hired swords for the Lion house's feast, come to see the ground.", "silent": true, "say": host,
-		"after": ([{"s": host, "t": "The Lion house hired us for Founders' Night. Extra blades at the door. Their captain wants us to walk the ground first."},
-			{"s": "hillguard", "t": "The Lions would. They trust nobody, and they're right. Go on, then."}, _fx("q:aub_hill=talked")] + up) if ok
-			else [{"s": host, "t": "The Lion house hired us for Founders' Night. Extra blades at the door."},
-				{"s": "hillguard", "t": "Did they. Then they'll have given you a token with a lion on it. No? Then no."}, _fx("heat:1")]}
-	if not token:
-		lion["ok"] = ok
-		lion["checks"] = [LehanQuests.chk(talker, "talk", Game.HARD)]
-	opts.append(lion)
+	var lion_ok: Array = [{"s": "hillguard", "t": "The Lions would. They trust nobody, and they're right. Go on, then."}, _fx("q:aub_hill=talked")] + up
+	if token:
+		opts.append({"t": "Show the Lion token, and say you're hired swords for their feast.", "silent": true, "say": host,
+			"after": [{"s": host, "t": "The Lion house hired us for Founders' Night. Extra blades at the door. Their captain wants us to walk the ground first."}] + lion_ok})
+	else:
+		opts.append({"t": "The Lion house hired us for Founders' Night. Extra blades at the door. Their captain wants us to walk the ground first.",
+			"try": LehanQuests.attempt("aub_hill_lion", "talk", Game.HARD), "tip": "Say you're hired swords for the Lion house's feast, come to see the ground.",
+			"pass": lion_ok,
+			"fail": [{"s": "hillguard", "t": "Did they. Then they'll have given you a token with a lion on it. No? Then no."}, _fx("heat:1")]})
 	if gone("aldric") and Game.party.any(func(c): return c.get("recruit", "") == "aldric"):
 		opts.append({"t": "Let Aldric show his scholar's seal.", "silent": true,
 			"after": [{"s": "aldric", "t": "Aldric Thorne, reader to the House of the Wheel's library. These are my assistants."},
@@ -476,8 +473,6 @@ static func _wick() -> Array:
 ## The Founders' statue: five lords round a broken crown; one name chiselled off the plinth.
 static func founders() -> Array:
 	var host := _host()
-	var reader := LehanQuests.best("lore")
-	var ok := Game.ability(reader, "lore") > 0 and Game.check(reader, "lore", Game.NORMAL)
 	var out: Array = [
 		{"n": "A dry fountain, and on it five lords in stone, swords point-down, standing in a ring round a crown that lies broken at their feet. Round the plinth, five crests: a ship, a wheel, a lion, a sheaf of wheat, and a tower with a key."},
 		{"n": "Under four of the crests are names. Under the tower and the key, the stone has been chiselled smooth, carefully, a long time ago."},
@@ -487,13 +482,13 @@ static func founders() -> Array:
 	out.append(_fx("q:aub_crest=seen"))
 	if q("aub_crest") != "read":
 		out.append({"choice": "founders", "options": [
-			{"t": "Study the crests and what is left of the inscription.", "silent": true, "ok": ok,
-				"checks": [LehanQuests.chk(reader, "lore", Game.NORMAL).merged({"needs_skill": true})],
-				"after": [{"n": "%s runs a finger over the smoothed stone and finds the ghost of a line the chisel missed: \"...who keep the key, and the oath, and the door.\"" % _first(reader)},
+			{"t": "Study the crests and what is left of the inscription.", "silent": true,
+				"try": LehanQuests.attempt("aub_founders_read", "lore", Game.NORMAL, 0, "", true),
+				"pass": [{"n": "{who} runs a finger over the smoothed stone and finds the ghost of a line the chisel missed: \"...who keep the key, and the oath, and the door.\""},
 					{"s": host, "t": "A family that took its own name off the city's monument. Keeping an oath doesn't need a name, I suppose. Only a door."},
 					_fx("q:aub_crest=read"), _fx("xp:%s" % LehanQuests.CHECK_XP),
-					{"n": "(The house of the tower and the key: they keep \"the key, and the oath, and the door\". The jailers' oath. But a key is on the city's own arms too, over the river gate, and there are towers all over the hill.)"}] if ok
-					else [{"n": "%s stares at the smoothed stone, but whatever was there is gone." % _first(reader)}]},
+					{"n": "(The house of the tower and the key: they keep \"the key, and the oath, and the door\". The jailers' oath. But a key is on the city's own arms too, over the river gate, and there are towers all over the hill.)"}],
+				"fail": [{"n": "{who} stares at the smoothed stone, but whatever was there is gone."}]},
 			{"t": "Walk on.", "silent": true, "after": []},
 		]})
 	return out
@@ -519,10 +514,6 @@ static func _house_line() -> String:
 ## Thorne's help, or the stacks by stealth. Then Aldric offers to come along.
 static func library() -> Array:
 	var host := _host()
-	var reader := LehanQuests.best("lore")
-	var sneak := LehanQuests.best("stealth")
-	var ok_read := Game.check(reader, "lore", Game.NORMAL)
-	var ok_sneak := Game.check(sneak, "stealth", Game.NORMAL)
 	var out: Array = []
 	if q("aub_house") != "":
 		out.append({"n": "The Great Library: a vaulted hall of chained books, lamps on long chains, the scratch of pens. The archivist doesn't look up."})
@@ -547,25 +538,28 @@ static func library() -> Array:
 	if q("aub_aldric") == "" and not gone("aldric"):
 		roll.append_array(_aldric_offer())
 	var opts: Array = []
-	opts.append({"t": "Buy a reader's token and search the rolls yourselves (%d silver)." % TOKEN, "silent": true, "ok": ok_read,
-		"checks": [LehanQuests.chk(reader, "lore", Game.NORMAL)], "tip": "Needs %d silver in the party purse" % TOKEN,
-		"after": ([_fx("pay:%d" % TOKEN), _fx("q:aub_token=1"),
-			{"s": "aldric", "a": "shrugging, and going back to his book", "t": "As you like."},
-			{"n": "In the closed stacks %s works along the shelves for an hour before finding the right press." % _first(reader)}] + roll
-			+ [_fx("q:aub_house=token")]) if ok_read
-			else [_fx("pay:%d" % TOKEN), _fx("q:aub_token=1"),
-				{"n": "%s searches the closed stacks until the bell, among a thousand rolls of tithes and boundaries, and finds nothing about the Founders." % _first(reader)},
-				{"n": "(The token is kept. Come back and try again, or take Aldric's help.)"}]})
+	# The token is bought once and kept; each reader then gets one search of the stacks.
+	var has_token := q("aub_token") != ""
+	var buy: Array = [] if has_token else [_fx("pay:%d" % TOKEN), _fx("q:aub_token=1")]
+	opts.append({"t": ("Show your reader's token and search the rolls yourselves." if has_token
+		else "Buy a reader's token and search the rolls yourselves (%d silver)." % TOKEN), "silent": true,
+		"try": LehanQuests.attempt("aub_library_read", "lore", Game.NORMAL),
+		"tip": "" if has_token else "Needs %d silver in the party purse" % TOKEN,
+		"pass": buy + [{"s": "aldric", "a": "shrugging, and going back to his book", "t": "As you like."},
+			{"n": "In the closed stacks {who} works along the shelves for an hour before finding the right press."}] + roll
+			+ [_fx("q:aub_house=token")],
+		"fail": buy + [{"n": "{who} searches the closed stacks until the bell, among a thousand rolls of tithes and boundaries, and finds nothing about the Founders."},
+			{"n": "(The token is kept. Someone else may search with it, or take Aldric's help.)"}]})
 	opts.append({"t": "Tell Aldric what you're looking for, and let him find it.", "silent": true,
 		"after": [{"s": host, "t": "The Founders' roll. Their oaths, and who keeps what."},
 			{"s": "aldric", "a": "after the smallest pause", "t": "Ah. Not many ask about them. Wait here."},
 			{"n": "He's back in minutes, with the right roll already open at the right place."}] + roll
 			+ [_fx("q:aub_house=aldric"), _fx("q:aub_aldric_told=1"), _fx("heat:2")]})
-	opts.append({"t": "Slip into the closed stacks without a token.", "silent": true, "ok": ok_sneak,
-		"checks": [LehanQuests.chk(sneak, "stealth", Game.NORMAL)],
-		"after": ([{"n": "While the archivist trims a lamp, %s goes through the gate to the stacks like a shadow and comes back with the Founders' roll under one arm." % _first(sneak)}] + roll
-			+ [_fx("q:aub_house=stacks")]) if ok_sneak
-			else [{"n": "A board creaks. The archivist's head comes up like a heron's."},
+	opts.append({"t": "Slip into the closed stacks without a token.", "silent": true,
+		"try": LehanQuests.attempt("aub_library_sneak", "stealth", Game.NORMAL),
+		"pass": [{"n": "While the archivist trims a lamp, {who} goes through the gate to the stacks like a shadow and comes back with the Founders' roll under one arm."}] + roll
+			+ [_fx("q:aub_house=stacks")],
+		"fail": [{"n": "A board creaks. The archivist's head comes up like a heron's."},
 				{"s": "archivist", "t": "Out. Readers with a token only. Out, before I call the watch."}, _fx("heat:1"),
 				{"n": "(Thrown out, for today. A token, or Aldric, might still do it.)"}]})
 	opts.append({"t": "Leave the library.", "silent": true, "after": []})
@@ -671,18 +665,15 @@ static func _odo() -> Array:
 		out.append(_fx("q:aub_odo_hesk=1"))
 		out.append({"n": "(Mother Hesk is dead. Whatever Pell told her, she can't tell you now.)"})
 	if not gone("odo"):
-		var talker := LehanQuests.best("talk")
 		var pious := Game.party.any(func(c): return "Pious" in c.get("traits", []))
-		var ok := pious or Game.check(talker, "talk", Game.NORMAL)
 		out.append({"s": "odo", "t": "I've buried enough strangers this year. I wouldn't mind walking with some live ones for a while."})
+		var joins: Array = [{"s": "odo", "t": "The dead will keep. They're good at it."}, _fx("q:aub_odo=joined"), _fx("join:odo")]
 		var ask: Dictionary = {"t": "Ask him to come with you.", "silent": true, "say": host,
-			"after": ([{"s": host, "t": "Then walk with us. We could use a strong back, and someone who knows the dead."},
-				{"s": "odo", "t": "The dead will keep. They're good at it."}, _fx("q:aub_odo=joined"), _fx("join:odo")]) if ok
-				else [{"s": host, "t": "Then walk with us."},
-					{"s": "odo", "t": "Not today. Ask me again when I know what you're about."}]}
+			"after": [{"s": host, "t": "Then walk with us. We could use a strong back, and someone who knows the dead."}] + joins}
 		if not pious:
-			ask["ok"] = ok
-			ask["checks"] = [LehanQuests.chk(talker, "talk", Game.NORMAL)]
+			ask = {"t": "Then walk with us. We could use a strong back, and someone who knows the dead.",
+				"try": LehanQuests.attempt("aub_odo_join", "talk", Game.NORMAL), "tip": "Ask him to come with you.",
+				"pass": joins, "fail": [{"s": "odo", "t": "Not today. Ask me again when I know what you're about."}]}
 		out.append({"choice": "odo", "options": [ask, {"t": "Not now.", "silent": true, "after": [{"s": "odo", "t": "I'll be here. I usually am."}]}]})
 	return out
 
@@ -723,8 +714,6 @@ static func hill_arrival() -> Array:
 ## The Morvane gate. The gatekeeper; watching the gate shows the steward and what he wears on a chain.
 static func morvane_gate() -> Array:
 	var host := _host()
-	var looker := LehanQuests.best("perception")
-	var ok := Game.check(looker, "perception", Game.NORMAL)
 	var out: Array = [
 		{"n": "A double gate of black iron, studded, set deep in the black wall. Over it, the tower and the key, carved and not painted, so old the edges have gone soft. There's no bell, only a grille at head height."},
 		{"n": "A little line of the poor waits by the wall, and an old servant passes bread out through the grille to each of them, with a word for each, by name."},
@@ -744,15 +733,15 @@ static func morvane_gate() -> Array:
 		out.append({"n": "The grille stays shut."})
 	if q("aub_chain") == "":
 		out.append({"choice": "morvane", "options": [
-			{"t": "Wait across the avenue and watch the gate.", "silent": true, "ok": ok,
-				"checks": [LehanQuests.chk(looker, "perception", Game.NORMAL)],
-				"after": ([{"n": "An hour passes. Then the gate opens a crack and a tall, grey man in black comes out, two guards behind him: the steward. On a chain round his neck, outside his coat where everyone can see it, hangs a disc of black stone as wide as a palm."},
-					{"n": "%s gets a good look as he passes: it's carved in rings of lines and circles, like the ward-stones in the tunnels under Lehan and in the drowned temple, and right in the middle, a tiny crown." % _first(looker)},
+			{"t": "Wait across the avenue and watch the gate.", "silent": true,
+				"try": LehanQuests.attempt("aub_gate_watch", "perception", Game.NORMAL),
+				"pass": [{"n": "An hour passes. Then the gate opens a crack and a tall, grey man in black comes out, two guards behind him: the steward. On a chain round his neck, outside his coat where everyone can see it, hangs a disc of black stone as wide as a palm."},
+					{"n": "{who} gets a good look as he passes: it's carved in rings of lines and circles, like the ward-stones in the tunnels under Lehan and in the drowned temple, and right in the middle, a tiny crown."},
 					_fx("q:aub_chain=seen"), _fx("xp:%s" % LehanQuests.CHECK_XP),
 					{"n": "(Steward Hallam wears the vault's key: a ward-stone disc on a chain, not a key at all. It will open the door with no keyhole.)"}]
-					+ ([{"sp": "That stone. They cut it from my own wards. It's my key, and he wears it on his neck like a dog's tag."}] if host != "" else [])) if ok
-					else [{"n": "An hour passes. The gate opens once and shuts again behind somebody in black, too quickly to see more than a glint of something round on a chain."},
-						_fx("heat:1"), {"n": "(Try again another time. The avenue has noticed you standing there.)"}]},
+					+ ([{"sp": "That stone. They cut it from my own wards. It's my key, and he wears it on his neck like a dog's tag."}] if host != "" else []),
+				"fail": [{"n": "An hour passes. The gate opens once and shuts again behind somebody in black, too quickly to see more than a glint of something round on a chain."},
+					_fx("heat:1"), {"n": "(Someone else may watch another time. The avenue has noticed you standing there.)"}]},
 			{"t": "Walk on.", "silent": true, "after": []},
 		]})
 	return out
@@ -761,8 +750,6 @@ static func morvane_gate() -> Array:
 ## The servants' gate in the side lane: Bett from the kitchens.
 static func servants_gate() -> Array:
 	var host := _host()
-	var talker := LehanQuests.best("talk")
-	var ok := Game.check(talker, "talk", Game.NORMAL)
 	var out: Array = [
 		{"n": "A low wooden door in the black wall, for coal and carts and people who don't count. It opens as you reach it, and a girl backs out with a bucket of ashes, sees you, and nearly drops it."},
 		{"s": "bett", "t": "Oh! You gave me a fright. Deliveries round the front. No, deliveries are here. What are you delivering?"},
@@ -780,9 +767,9 @@ static func servants_gate() -> Array:
 		{"n": "(Founders' Night at House Morvane: the choir comes in at the second bell through the servants' gate; the guards are in the kitchen at midnight; the vault is under the old tower, and an old grating leads from that cellar to the drains.)"},
 	]
 	out.append({"choice": "servants", "options": [
-		{"t": "Chat with her about the house, friendly.", "silent": true, "ok": ok,
-			"checks": [LehanQuests.chk(talker, "talk", Game.NORMAL)],
-			"after": told if ok else [{"s": "bett", "t": "I'm not to talk to people at the gate. Sorry."}, {"n": "(She hurries off. Another day, or a coin, might do it.)"}]},
+		{"t": "Chat with her about the house, friendly.", "silent": true,
+			"try": LehanQuests.attempt("aub_bett_chat", "talk", Game.NORMAL),
+			"pass": told, "fail": [{"s": "bett", "t": "I'm not to talk to people at the gate. Sorry."}, {"n": "(She hurries off. Another of you, or a coin, might do it.)"}]},
 		{"t": "Press a few coins into her hand (3 silver).", "silent": true, "tip": "Needs 3 silver in the party purse",
 			"after": [_fx("pay:3"), {"s": "bett", "t": "Oh. Well. Just for a minute, then."}] + told},
 		{"t": "Move on.", "silent": true, "after": []},
@@ -861,10 +848,6 @@ static func noble_gate(house: String) -> Array:
 ## they smuggle with Sasska's people. That is what Quayle lies about.
 static func _shiphouse() -> Array:
 	var host := _host()
-	var looker := LehanQuests.best("perception")
-	var talker := LehanQuests.best("talk")
-	var ok_look := Game.check(looker, "perception", Game.NORMAL)
-	var ok_talk := Game.check(talker, "talk", Game.NORMAL)
 	var out: Array = [
 		{"n": "A gate under a carved ship in full sail, its gilt nearly gone. In the drive a cart is being unloaded, bale after bale, and a man in a fur collar counts them in, ticking a list."},
 	]
@@ -879,19 +862,17 @@ static func _shiphouse() -> Array:
 		out.append({"s": "factor", "t": "You again. Still not buying."})
 	var opts: Array = []
 	if q("aub_shiphouse") != "smuggles":
-		opts.append({"t": "Look over the bales while he counts.", "silent": true, "ok": ok_look,
-			"checks": [LehanQuests.chk(looker, "perception", Game.NORMAL)],
-			"after": ([{"n": "%s drifts along the cart. Half the bales carry the Ship's stamp. The other half carry a mark in chalk, small, low down, where a porter's hand would rub it off: three claws." % _first(looker)},
+		opts.append({"t": "Look over the bales while he counts.", "silent": true,
+			"try": LehanQuests.attempt("aub_ship_bales", "perception", Game.NORMAL),
+			"pass": [{"n": "{who} drifts along the cart. Half the bales carry the Ship's stamp. The other half carry a mark in chalk, small, low down, where a porter's hand would rub it off: three claws."},
 				{"s": "factor", "a": "following the look, and smiling with only his mouth", "t": "Wet cargo. Off the night boats. Every house on this hill has something it doesn't put in the roll."},
 				_fx("q:aub_shiphouse=smuggles"), _fx("xp:%s" % LehanQuests.CHECK_XP),
-				{"n": "(The House of the Ship smuggles with Sasska's people. That's what Quayle lies about. Is it all?)"}]) if ok_look
-				else [{"n": "Bales. Wool, by the smell. Quayle watches you watch them."}]})
-	opts.append({"t": "Press him: who chartered her?", "silent": true, "say": host, "ok": ok_talk,
-		"checks": [LehanQuests.chk(talker, "talk", Game.NORMAL)],
-		"after": ([{"s": host, "t": "A name. Who paid for the Vigil?"},
-			{"s": "factor", "t": "A name on paper, and good coin, brought by a man in grey. I don't ask, and I don't say. If you want to know where her crates go, follow them; they don't go to us."}, _fx("heat:1")]) if ok_talk
-			else [{"s": host, "t": "A name. Who paid for the Vigil?"},
-				{"s": "factor", "a": "raising a hand to the guard", "t": "Good day. See them off the drive, Tam."}, _fx("heat:1")]})
+				{"n": "(The House of the Ship smuggles with Sasska's people. That's what Quayle lies about. Is it all?)"}],
+			"fail": [{"n": "Bales. Wool, by the smell. Quayle watches you watch them."}]})
+	opts.append({"t": "A name. Who paid for the Vigil?", "tip": "Press him: who chartered her?",
+		"try": LehanQuests.attempt("aub_ship_press", "talk", Game.NORMAL),
+		"pass": [{"s": "factor", "t": "A name on paper, and good coin, brought by a man in grey. I don't ask, and I don't say. If you want to know where her crates go, follow them; they don't go to us."}, _fx("heat:1")],
+		"fail": [{"s": "factor", "a": "raising a hand to the guard", "t": "Good day. See them off the drive, Tam."}, _fx("heat:1")]})
 	opts.append({"t": "Walk on.", "silent": true, "after": []})
 	out.append({"choice": "shiphouse", "options": opts})
 	return out
@@ -901,8 +882,6 @@ static func _shiphouse() -> Array:
 ## (Lehan's council owes them); Aldric reads in their library. The feast is to seal a match.
 static func _wheel() -> Array:
 	var host := _host()
-	var talker := LehanQuests.best("talk")
-	var ok := Game.check(talker, "talk", Game.NORMAL)
 	var aldric := Game.party.any(func(c): return c.get("recruit", "") == "aldric")
 	var out: Array = [
 		{"n": "A gate under a carved wheel, and set into the wall beside it a little barred window with a ledger open on the sill. A clerk in brown sits behind it with ink to the wrist."},
@@ -928,13 +907,13 @@ static func _wheel() -> Array:
 			out.append({"sp": "He's afraid. All of him. Not of us: of the ledger."})
 	if q("aub_wheel") != "ruined":
 		out.append({"choice": "wheel", "options": [
-			{"t": "Chat with him about the feast.", "silent": true, "ok": ok, "checks": [LehanQuests.chk(talker, "talk", Game.NORMAL)],
-				"after": ([{"s": host, "t": "Busy days, with the feast coming."},
-					{"s": "clerk", "a": "glancing behind him, then leaning to the bars", "t": "Busy? We've had three bailiffs at the back door this month. Between us: the house has lent half the hill its money and the other half has stopped paying. Founders' Night is to seal a match, the heir to a Lion daughter. If it falls through, the Wheel stops turning."},
+			{"t": "Busy days, with the feast coming.", "tip": "Chat with him about the feast.",
+				"try": LehanQuests.attempt("aub_wheel_chat", "talk", Game.NORMAL),
+				"pass": [{"s": "clerk", "a": "glancing behind him, then leaning to the bars", "t": "Busy? We've had three bailiffs at the back door this month. Between us: the house has lent half the hill its money and the other half has stopped paying. Founders' Night is to seal a match, the heir to a Lion daughter. If it falls through, the Wheel stops turning."},
 					{"s": "clerk", "t": "So we note our visitors, and we smile at everybody, and we keep every shutter closed. You'd do the same."},
 					_fx("q:aub_wheel=ruined"), _fx("xp:%s" % LehanQuests.CHECK_XP),
-					{"n": "(The House of the Wheel is nearly ruined, and hiding it. The feast is to seal a marriage with the Lions.)"}]) if ok
-					else [{"s": "clerk", "t": "The house doesn't discuss the feast at the window. Good day."}]},
+					{"n": "(The House of the Wheel is nearly ruined, and hiding it. The feast is to seal a marriage with the Lions.)"}],
+				"fail": [{"s": "clerk", "t": "The house doesn't discuss the feast at the window. Good day."}]},
 			{"t": "Walk on.", "silent": true, "after": []},
 		]})
 	else:
@@ -946,10 +925,8 @@ static func _wheel() -> Array:
 ## mourners, who think him wronged: the opposite of the sect, and maybe one day an ally.
 static func _sheaf() -> Array:
 	var host := _host()
-	var talker := LehanQuests.best("talk")
 	var pious := Game.party.any(func(c): return "Pious" in c.get("traits", []))
 	pious = pious or q("road_sheaf_token") != ""   # the pilgrims' token: she talks
-	var ok := pious or Game.check(talker, "talk", Game.NORMAL)
 	if sheaf_shut() and q("aub_sheaf") != "mourners":
 		var shut: Array = [{"n": "The Sheaf's gate is shut and hung with grey cloth, and the bread line is gone. A notice on the post, in a fine hand: the house keeps its mourning, and receives no one until after Founders' Night."}]
 		if q("aub_grey") != "":
@@ -965,20 +942,20 @@ static func _sheaf() -> Array:
 		out.append_array(_honest("She"))
 		out.append(_fx("q:aub_sheaf=met"))
 	if q("aub_sheaf") != "mourners":
-		var ask: Dictionary = {"t": "Ask her about the grey.", "silent": true, "say": host,
-			"after": ([{"s": host, "t": "Your cloak. We've seen grey cloaks at night in the old town."},
+		var told: Array = ([
 				{"s": "almoner", "a": "after a long moment", "t": "Every year, the week before Founders' Night, the Sheaf goes into grey. The others drink to the broken crown. We pray for the man who wore it."},
 				{"s": "almoner", "t": "My lord says he was wronged. That the Founders' oath was a lie our grandfathers were made to swear, to put a better face on what they did. So we kneel at the old stones, the ones from his time, and we don't tell the other houses. They'd call it treason."},
 				{"n": "Through the open door behind her, for a moment: a little chapel, and above its altar a face carved in old grey stone, crowned. Rings of lines round it, like the shrine where the spirit woke."},
 				_fx("q:aub_sheaf=mourners"), _fx("xp:%s" % LehanQuests.CHECK_XP),
 				{"n": "(The House of the Sheaf mourn the old king in secret: their grey is mourning grey. Not the Quiet, then. Or not only.)"}]
 				+ ([{"sp": "Someone mourns me. All this time, someone has been kneeling. I don't- give me a moment."},
-					{"sp": "They'd want me back. As I was. I'm not sure that's a kindness to anyone."}] if host != "" else [])) if ok
-				else [{"s": host, "t": "Your cloak. We've seen grey cloaks at night."},
-					{"s": "almoner", "t": "We give bread. That is all we do at the gate."}]}
+					{"sp": "They'd want me back. As I was. I'm not sure that's a kindness to anyone."}] if host != "" else []))
+		var ask: Dictionary = {"t": "Ask her about the grey.", "silent": true, "say": host,
+			"after": [{"s": host, "t": "Your cloak. We've seen grey cloaks at night in the old town."}] + told}
 		if not pious:
-			ask["ok"] = ok
-			ask["checks"] = [LehanQuests.chk(talker, "talk", Game.NORMAL)]
+			ask = {"t": "Your cloak. We've seen grey cloaks at night in the old town.", "tip": "Ask her about the grey.",
+				"try": LehanQuests.attempt("aub_sheaf_grey", "talk", Game.NORMAL),
+				"pass": told, "fail": [{"s": "almoner", "t": "We give bread. That is all we do at the gate."}]}
 		out.append({"choice": "sheaf", "options": [ask, {"t": "Walk on.", "silent": true, "after": []}]})
 	else:
 		out.append({"s": "almoner", "t": "Bread, if you want it. And a prayer, for the one who wore the crown, if you've one to spare."})
@@ -1081,8 +1058,6 @@ static func lookout(top: bool) -> Array:
 ## Listening at a kitchen door in the garden lanes: what the servants say about their house.
 static func listen(house: String) -> Array:
 	var key := "aub_ear_" + house
-	var sneak := LehanQuests.best("stealth")
-	var ok := Game.check(sneak, "stealth", Game.NORMAL)
 	if q(key) != "":
 		return [{"n": "The kitchen door is shut, and behind it only pots and a kettle."}]
 	var heard: Dictionary = {
@@ -1105,9 +1080,9 @@ static func listen(house: String) -> Array:
 	}
 	var out: Array = [{"n": "A kitchen door in the garden wall, a lit window above it. Voices."}]
 	out.append({"choice": "listen_" + house, "options": [
-		{"t": "Listen at the door.", "silent": true, "ok": ok, "checks": [LehanQuests.chk(sneak, "stealth", Game.NORMAL)],
-			"after": (heard[house] + [_fx("q:%s=1" % key), _fx("xp:%s" % LehanQuests.CHECK_XP)]) if ok
-				else [{"n": "%s leans close, and the door opens on a girl with a slop bucket, who screams." % _first(sneak)},
+		{"t": "Listen at the door.", "silent": true, "try": LehanQuests.attempt("aub_listen_" + house, "stealth", Game.NORMAL),
+			"pass": heard[house] + [_fx("q:%s=1" % key), _fx("xp:%s" % LehanQuests.CHECK_XP)],
+			"fail": [{"n": "{who} leans close, and the door opens on a girl with a slop bucket, who screams."},
 					{"n": "You're three gardens away before anyone comes out, but somebody saw faces."}, _fx("heat:1")]},
 		{"t": "Leave it.", "silent": true, "after": []},
 	]})
@@ -1261,12 +1236,8 @@ static func ship() -> Array:
 ## The black ship: the mate takes porters' names; watching her shows what the crates hold.
 static func black_ship() -> Array:
 	var host := _host()
-	var talker := LehanQuests.best("talk")
-	var looker := LehanQuests.best("perception")
 	var known := q("aub_aldric_told") != ""
 	var diff := Game.HARD if known else Game.NORMAL
-	var ok_talk := Game.check(talker, "talk", diff)
-	var ok_look := Game.check(looker, "perception", Game.NORMAL)
 	var nisk := _of_race(Game.NISK)
 	var out: Array = [
 		{"n": "A black ship, black from waterline to rail, with no figurehead and her name painted out. A man in grey stands on her deck doing nothing, the way they do. At the foot of the gangplank the mate, a squat man with a slate, watches the quay."},
@@ -1275,30 +1246,27 @@ static func black_ship() -> Array:
 	if q("aub_porters") == "" and q("aub_crates") != "" and porters_full():
 		out.append({"s": "mate", "t": "Porters? Full up. Off my pier."})
 	elif q("aub_porters") == "" and q("aub_crates") != "":
-		opts.append({"t": "Ask the mate for porters' work the night before the feast.", "silent": true, "say": host, "ok": ok_talk,
-			"checks": [LehanQuests.chk(talker, "talk", diff)],
-			"after": ([{"s": host, "t": "We hear you want strong backs for a night's carrying."},
-				{"s": "mate", "a": "looking each of you up and down", "t": "Could be. No questions, no lights, no dropping anything. Half a silver each, and a meal after. Names?"},
+		opts.append({"t": "We hear you want strong backs for a night's carrying.", "tip": "Ask the mate for porters' work the night before the feast.",
+			"try": LehanQuests.attempt("aub_porters_ask", "talk", diff, 0, ""),
+			"pass": [{"s": "mate", "a": "looking each of you up and down", "t": "Could be. No questions, no lights, no dropping anything. Half a silver each, and a meal after. Names?"},
 				{"n": "%s gives names that aren't theirs. The mate chalks them on his slate." % LehanQuests.host_first()},
 				_fx("q:aub_porters=signed"), _fx("xp:%s" % LehanQuests.CHECK_XP),
-				{"n": "(You're porters for the night before Founders' Night, carrying the black ship's crates up the hill, to whichever house they're for.)"}]) if ok_talk
-				else ([{"s": host, "t": "We hear you want strong backs for a night's carrying."},
-					{"s": "mate", "a": "glancing up at the man in grey", "t": "Not yours. We've had your faces described to us. Off the pier."}, _fx("heat:1")] if known
-					else [{"s": host, "t": "We hear you want strong backs for a night's carrying."},
-						{"s": "mate", "t": "Full up. Try the fish market."},
-						{"n": "(Another day, or another tongue, might do better.)"}])})
+				{"n": "(You're porters for the night before Founders' Night, carrying the black ship's crates up the hill, to whichever house they're for.)"}],
+			"fail": [{"s": "mate", "a": "glancing up at the man in grey", "t": "Not yours. We've had your faces described to us. Off the pier."}, _fx("heat:1")] if known
+				else [{"s": "mate", "t": "Full up. Try the fish market."},
+					{"n": "(Another tongue might do better.)"}]})
 	if not nisk.is_empty() and q("aub_porters") == "":
 		out.append({"s": "mate", "a": "pointing at %s with his chalk" % _first(nisk), "t": "And no Nisk on my pier. They steal anything not nailed down, and some things that are."})
 	if q("aub_ship") == "":
-		opts.append({"t": "Wait on the pier and watch them work.", "silent": true, "ok": ok_look,
-			"checks": [LehanQuests.chk(looker, "perception", Game.NORMAL)],
-			"after": ([{"n": "Toward evening they swing a crate up out of the hold to check its lashings. It knocks against the rail, and a slat splits."},
-				{"n": "%s sees what's inside before the grey man throws a sail over it: a block of old grey stone, carved and weathered, the same kind of stone as the roadside shrine where the spirit woke. Rings of lines, and a socket where something used to sit." % _first(looker)},
+		opts.append({"t": "Wait on the pier and watch them work.", "silent": true,
+			"try": LehanQuests.attempt("aub_ship_watch", "perception", Game.NORMAL),
+			"pass": [{"n": "Toward evening they swing a crate up out of the hold to check its lashings. It knocks against the rail, and a slat splits."},
+				{"n": "{who} sees what's inside before the grey man throws a sail over it: a block of old grey stone, carved and weathered, the same kind of stone as the roadside shrine where the spirit woke. Rings of lines, and a socket where something used to sit."},
 				_fx("q:aub_ship=seen"), _fx("xp:%s" % LehanQuests.CHECK_XP),
 				{"n": "(The black ship's crates hold shrine stones, carved like the roadside shrine. Someone on the hill is pulling down the old shrines and bringing them home.)"}]
-				+ ([{"sp": "Shrines. Mine. Somebody finds them and pulls them down and carries them home, and locks them behind iron. Every piece of me they find."}] if host != "" else [])) if ok_look
-				else [{"n": "You watch for an hour. Crates go nowhere, the grey man goes nowhere, and the mate starts watching you back."},
-					_fx("heat:1"), {"n": "(Try another time.)"}]})
+				+ ([{"sp": "Shrines. Mine. Somebody finds them and pulls them down and carries them home, and locks them behind iron. Every piece of me they find."}] if host != "" else []),
+			"fail": [{"n": "You watch for an hour. Crates go nowhere, the grey man goes nowhere, and the mate starts watching you back."},
+				_fx("heat:1"), {"n": "(Someone else may watch another time.)"}]})
 	opts.append({"t": "Walk on.", "silent": true, "after": []})
 	out.append({"choice": "black_ship", "options": opts})
 	return out

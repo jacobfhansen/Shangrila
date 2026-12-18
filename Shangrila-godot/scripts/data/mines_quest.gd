@@ -297,22 +297,18 @@ static func _cart() -> Array:
 	if _q("m_points") != "":
 		return [{"n": "With the points thrown over, the cart only needs a push. It trundles off down the side track and bangs into the buffers. The way to the shaft is clear."},
 			_fx("q:m_cart=1")]
-	var strong := LehanQuests.best("toughness")
-	var deft := LehanQuests.best("thievery")
-	var ok_push := Game.check(strong, "toughness", Game.HARD)
-	var ok_brake := Game.ability(deft, "thievery") > 0 and Game.check(deft, "thievery", Game.NORMAL)
 	return [
 		{"n": "An ore cart, loaded with rock, stands jammed across the rails where they turn towards the shaft. Its wheels are locked against a rail point. It won't move."},
 		{"choice": "cart", "options": [
-			{"t": "Put your shoulders to it and push.", "silent": true, "ok": ok_push, "checks": [LehanQuests.chk(strong, "toughness", Game.HARD)],
-				"after": [{"n": "%s heaves, the wheels jump the point, and the cart lurches aside." % _first(strong)}, _fx("q:m_cart=1"),
-					_fx("xp:%s" % LehanQuests.CHECK_XP)] if ok_push
-					else [{"n": "%s strains until their eyes water. The cart doesn't move an inch." % _first(strong)}]},
-			{"t": "Work the brake and the jammed wheel free.", "silent": true, "ok": ok_brake,
-				"checks": [LehanQuests.chk(deft, "thievery", Game.NORMAL).merged({"needs_skill": true})],
-				"after": [{"n": "%s finds the catch under the rust and teases the wheel off the point. The cart rolls aside." % _first(deft)},
-					_fx("q:m_cart=1"), _fx("xp:%s" % LehanQuests.CHECK_XP)] if ok_brake
-					else [{"n": "The brake is rusted solid. Nothing gives."}]},
+			{"t": "Put your shoulders to it and push.", "silent": true, "try": LehanQuests.attempt("mines_cart_push", "toughness", Game.HARD),
+				"pass": [{"n": "{who} heaves, the wheels jump the point, and the cart lurches aside."}, _fx("q:m_cart=1"),
+					_fx("xp:%s" % LehanQuests.CHECK_XP)],
+				"fail": [{"n": "{who} strains until their eyes water. The cart doesn't move an inch."}]},
+			{"t": "Work the brake and the jammed wheel free.", "silent": true,
+				"try": LehanQuests.attempt("mines_cart_brake", "thievery", Game.NORMAL, 0, "", true),
+				"pass": [{"n": "{who} finds the catch under the rust and teases the wheel off the point. The cart rolls aside."},
+					_fx("q:m_cart=1"), _fx("xp:%s" % LehanQuests.CHECK_XP)],
+				"fail": [{"n": "The brake is rusted solid. Nothing gives."}]},
 			{"t": "Leave it for now.", "silent": true, "tip": "The rails must be switched somewhere...", "after": []},
 		]},
 	]
@@ -323,22 +319,18 @@ static func _air() -> Array:
 		return [{"n": "The lamp's flame shrinks, then turns blue: bad air ahead, heavy and still. But the flame shows where it thins, close to the floor along the left wall."},
 			{"n": "Bent low, you follow the line of good air, and at the far end you find an old air-door, jammed shut. Propped open, it lets fresh air flow through."},
 			_fx("q:m_air=1"), {"n": "(The passage is clear.)"}]
-	var tracker := LehanQuests.best("survival")
-	var strong := LehanQuests.best("toughness")
-	var ok_s := Game.check(tracker, "survival", Game.NORMAL)
-	var ok_t := Game.check(strong, "toughness", Game.NORMAL)
 	return [
 		{"n": "The passage ahead smells wrong: sweetish, stale. The torch burns low and blue. Two steps in, heads begin to swim. Bad air."},
 		{"choice": "air", "options": [
-			{"t": "Feel for a draught, and follow the good air.", "silent": true, "ok": ok_s, "checks": [LehanQuests.chk(tracker, "survival", Game.NORMAL)],
-				"after": [{"n": "%s wets a finger, finds the faint draught along the floor, and leads you through to an old air-door. Propped open, it clears the passage." % _first(tracker)},
-					_fx("q:m_air=1"), _fx("xp:%s" % LehanQuests.CHECK_XP)] if ok_s
-					else [{"n": "There is no draught to find. You back out, coughing."}, _fx("hurt:2")]},
-			{"t": "Hold your breath and run for it.", "silent": true, "ok": ok_t, "checks": [LehanQuests.chk(strong, "toughness", Game.NORMAL)],
-				"tip": "Everyone loses a few hits either way.",
-				"after": [{"n": "Lungs bursting, you stumble through to the far end, where %s kicks open an old air-door. Fresh air pours in." % _first(strong)},
-					_fx("hurt:3"), _fx("q:m_air=1")] if ok_t
-					else [{"n": "Halfway in, someone falls to their knees. You drag each other back out, gasping."}, _fx("hurt:4")]},
+			{"t": "Feel for a draught, and follow the good air.", "silent": true, "try": LehanQuests.attempt("mines_air_draught", "survival", Game.NORMAL),
+				"pass": [{"n": "{who} wets a finger, finds the faint draught along the floor, and leads you through to an old air-door. Propped open, it clears the passage."},
+					_fx("q:m_air=1"), _fx("xp:%s" % LehanQuests.CHECK_XP)],
+				"fail": [{"n": "There is no draught to find. You back out, coughing."}, _fx("hurt:2")]},
+			{"t": "Hold your breath and run for it.", "silent": true, "try": LehanQuests.attempt("mines_air_run", "toughness", Game.NORMAL),
+				"tip": "Whoever tries leads the way. Everyone loses a few hits either way.",
+				"pass": [{"n": "Lungs bursting, you stumble through to the far end, where {who} kicks open an old air-door. Fresh air pours in."},
+					_fx("hurt:3"), _fx("q:m_air=1")],
+				"fail": [{"n": "Halfway in, someone falls to their knees. You drag each other back out, gasping."}, _fx("hurt:4")]},
 			{"t": "Turn back.", "silent": true, "tip": "A miner's lamp would show where the air is good.", "after": []},
 		]},
 	]
@@ -348,19 +340,15 @@ static func _door() -> Array:
 	if has_item(41):
 		return [{"n": "A stout plank door with iron straps: the foreman's stores. The foreman's key turns in the lock."},
 			_fx("q:m_stores=1"), {"n": "(The door is open.)"}]
-	var deft := LehanQuests.best("thievery")
-	var strong := LehanQuests.best("toughness")
-	var ok_pick := Game.ability(deft, "thievery") > 0 and Game.check(deft, "thievery", Game.HARD)
-	var ok_force := Game.check(strong, "toughness", Game.HARD)
 	return [
 		{"n": "A stout plank door with iron straps, locked. A board nailed beside it says STORES, and under it, smaller: KEY WITH VENNER."},
 		{"choice": "door", "options": [
-			{"t": "Pick the lock.", "silent": true, "ok": ok_pick, "checks": [LehanQuests.chk(deft, "thievery", Game.HARD).merged({"needs_skill": true})],
-				"after": [{"n": "A good lock, but %s is better. It clicks open." % _first(deft)}, _fx("q:m_stores=1"), _fx("xp:%s" % LehanQuests.CHECK_XP)] if ok_pick
-					else [{"n": "The lock is too good. A pick snaps in it."}]},
-			{"t": "Break it down.", "silent": true, "ok": ok_force, "checks": [LehanQuests.chk(strong, "toughness", Game.HARD)],
-				"after": [{"n": "On the third blow the straps tear out of the frame." }, _fx("q:m_stores=1"), _fx("xp:%s" % LehanQuests.CHECK_XP)] if ok_force
-					else [{"n": "The door shudders and holds. Someone will have bruises tomorrow."}, _fx("hurtone:2")]},
+			{"t": "Pick the lock.", "silent": true, "try": LehanQuests.attempt("mines_door_pick", "thievery", Game.HARD, 0, "", true),
+				"pass": [{"n": "A good lock, but {who} is better. It clicks open."}, _fx("q:m_stores=1"), _fx("xp:%s" % LehanQuests.CHECK_XP)],
+				"fail": [{"n": "The lock is too good. A pick snaps in it."}]},
+			{"t": "Break it down.", "silent": true, "try": LehanQuests.attempt("mines_door_force", "toughness", Game.HARD),
+				"pass": [{"n": "On the third blow the straps tear out of the frame." }, _fx("q:m_stores=1"), _fx("xp:%s" % LehanQuests.CHECK_XP)],
+				"fail": [{"n": "The door shudders and holds. {who} will have bruises tomorrow."}, _fx("hurtone:2")]},
 			{"t": "Leave it.", "silent": true, "tip": "The foreman had the key.", "after": []},
 		]},
 	]
@@ -406,17 +394,15 @@ static func _pillar(ch: String) -> Array:
 
 
 static func _words() -> Array:
-	var scholar := LehanQuests.best("lore")
-	var ok := Game.check(scholar, "lore", Game.NORMAL)
 	var out: Array = [{"n": "Words are cut into the wall in the same old script as the ward door, worn but deep."}]
 	if _q("m_words") != "":
 		out.append({"n": "\"First we bound him. Then we sealed him. Now, for ever, we keep watch.\""})
 		return out
 	out.append({"choice": "words", "options": [
-		{"t": "Read the inscription.", "silent": true, "ok": ok, "checks": [LehanQuests.chk(scholar, "lore", Game.NORMAL)],
-			"after": [{"n": "%s reads it out slowly: \"First we bound him. Then we sealed him. Now, for ever, we keep watch.\"" % _first(scholar)},
-				_fx("q:m_words=1"), _fx("xp:%s" % LehanQuests.CHECK_XP)] if ok
-				else [{"n": "Nobody can read the old script. Among the letters you make out a carved chain, a seal and an eye, but not what is said of them."}]},
+		{"t": "Read the inscription.", "silent": true, "try": LehanQuests.attempt("mines_words", "lore", Game.NORMAL),
+			"pass": [{"n": "{who} reads it out slowly: \"First we bound him. Then we sealed him. Now, for ever, we keep watch.\""},
+				_fx("q:m_words=1"), _fx("xp:%s" % LehanQuests.CHECK_XP)],
+			"fail": [{"n": "{who} can't make out the old script. Among the letters you see a carved chain, a seal and an eye, but not what is said of them."}]},
 		{"t": "Leave it.", "silent": true, "after": []},
 	]})
 	return out
@@ -437,7 +423,7 @@ static func _note(key: String) -> Array:
 static func _trap(key: String) -> Array:
 	var eyes := LehanQuests.best("perception")
 	var ok := Game.check(eyes, "perception", Game.NORMAL)
-	var out: Array = [_fx("q:m_trap_%s=1" % key)]
+	var out: Array = [_fx("q:m_trap_%s=1" % key), {"result": ok, "who": _first(eyes)}]
 	if key == "1p":
 		if ok:
 			out.append({"n": "%s stops you: the boards ahead are rotten, laid over an old pit. You edge around it." % _first(eyes)})
@@ -445,7 +431,6 @@ static func _trap(key: String) -> Array:
 		else:
 			out.append({"n": "The boards give way with a crack! Someone drops into an old pit before the others haul them out."})
 			out.append(_fx("hurtone:4"))
-			out.append(_fx("fail:mines"))
 	else:
 		if ok:
 			out.append({"n": "%s spots the slightly raised stone in the floor, and the holes in the wall beside it. Everyone steps over it." % _first(eyes)})
@@ -453,7 +438,6 @@ static func _trap(key: String) -> Array:
 		else:
 			out.append({"n": "A stone sinks under a foot. Darts hiss out of the wall!"})
 			out.append(_fx("hurt:3"))
-			out.append(_fx("fail:mines"))
 	return out
 
 
@@ -493,10 +477,6 @@ static func _survivors() -> Array:
 static func _saelen() -> Array:
 	if _q("m_saelen") == "home":
 		return []
-	var mage := LehanQuests.best("magic")
-	var talker := LehanQuests.best("talk")
-	var ok_m := Game.ability(mage, "magic") > 0 and Game.check(mage, "magic", Game.NORMAL)
-	var ok_t := Game.check(talker, "talk", Game.NORMAL)
 	var home: Array = [
 		{"s": "saelen", "t": "Where... It was calling. Somewhere below. It was so sad, and so angry, and it knew my name."},
 		{"n": "She shivers, and for a moment you can see the stone behind her through her shoulder. Then she is solid again."},
@@ -509,16 +489,16 @@ static func _saelen() -> Array:
 			if LehanQuests.key_of(c) == "ithrae":
 				home.insert(1, {"s": "ithrae", "t": "She faded. Just for a heartbeat. I've seen elders do that, but never one so young."})
 	var opts: Array = []
-	opts.append({"t": "Break the hold of the calling.", "silent": true, "ok": ok_m,
-		"checks": [LehanQuests.chk(mage, "magic", Game.NORMAL).merged({"needs_skill": true})],
-		"after": ([{"n": "%s lays a hand on her brow and pushes against something cold and old. It lets go." % _first(mage)},
-			_fx("xp:%s" % LehanQuests.CHECK_XP)] + home) if ok_m
-			else [{"n": "%s reaches for the calling and is pushed back, hard, by something much bigger." % _first(mage)}]})
-	opts.append({"t": "Call her back: speak of home, the light, her people.", "silent": true, "ok": ok_t,
-		"checks": [LehanQuests.chk(talker, "talk", Game.NORMAL)],
-		"after": ([{"n": "%s talks to her, quietly, of sun on water and bread in the morning. Slowly her eyes find a face." % _first(talker)},
-			_fx("xp:%s" % LehanQuests.CHECK_XP)] + home) if ok_t
-			else [{"n": "She doesn't hear a word. The humming goes on."}]})
+	opts.append({"t": "Break the hold of the calling.", "silent": true,
+		"try": LehanQuests.attempt("mines_saelen_magic", "magic", Game.NORMAL, 0, "", true),
+		"pass": [{"n": "{who} lays a hand on her brow and pushes against something cold and old. It lets go."},
+			_fx("xp:%s" % LehanQuests.CHECK_XP)] + home,
+		"fail": [{"n": "{who} reaches for the calling and is pushed back, hard, by something much bigger."}]})
+	opts.append({"t": "Call her back: speak of home, the light, her people.", "silent": true,
+		"try": LehanQuests.attempt("mines_saelen_talk", "talk", Game.NORMAL),
+		"pass": [{"n": "{who} talks to her, quietly, of sun on water and bread in the morning. Slowly her eyes find a face."},
+			_fx("xp:%s" % LehanQuests.CHECK_XP)] + home,
+		"fail": [{"n": "She doesn't hear a word from {who}. The humming goes on."}]})
 	if _host() != "":
 		opts.append({"t": "Let the spirit answer the calling.", "tags": ["Spirit"], "silent": true, "tip": "No check. The spirit knows that voice.",
 			"after": [{"sp": "Hush. Not her. You will have me, in time. Let her go."},

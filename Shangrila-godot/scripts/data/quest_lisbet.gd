@@ -6,7 +6,8 @@ extends RefCounted
 ## open the letter. It is a test, and every host passes it in their own way. The letter tells
 ## what the council has really set aside for the missing miners, which helps at the council.
 ##
-## Checks are rolled when a scene is built, so each option already holds its own outcome.
+## Checks are rolled when a scene is built, so each option already holds its own outcome (all
+## one-off moments: the tail, the seal, the lie); haggling the pay is a try (LehanQuests.attempt).
 ## Quest values: lisbet = carrying / delivered / done; lisbet_tail = spotted / lost / caught /
 ## followed; lisbet_seal = whole / read / broken; lisbet_pay; lisbet_fee; lisbet_nudge.
 
@@ -50,11 +51,10 @@ static func _offer() -> Array:
 		"after": [{"s": "lisbet", "t": "Words. Expensive ones. That's why it's sealed, and that's why I'm paying you and not reading it out by the well."}] + take.call(PAY)})
 	var greedy := LehanQuests.host_trait(["Greedy"])
 	if greedy != "":
-		var won := Game.check(LehanQuests.host_char(), "talk", Game.NORMAL)
-		var after: Array = [{"s": "lisbet", "t": "Seven. And you're a bandit, %s." % h}, {"fx": "xp:%s" % LehanQuests.CHECK_XP, "wait": 0.1}] + take.call(HAGGLED_PAY) if won \
-			else [{"s": "lisbet", "t": "Five, or I find a cheaper pair of legs. Lehan is full of legs."}] + take.call(PAY)
-		opts.append({"t": "For a sealed letter? Ten.", "say": _host(), "tags": [greedy],
-			"ok": won, "checks": [LehanQuests.chk(LehanQuests.host_char(), "talk", Game.NORMAL)], "after": after})
+		opts.append({"t": "For a sealed letter? Ten.", "tags": [greedy],
+			"try": LehanQuests.attempt("lisbet_haggle", "talk", Game.NORMAL, 0, "", false, [_host()]),
+			"pass": [{"s": "lisbet", "t": "Seven. And you're a bandit, %s." % h}, {"fx": "xp:%s" % LehanQuests.CHECK_XP, "wait": 0.1}] + take.call(HAGGLED_PAY),
+			"fail": [{"s": "lisbet", "t": "Five, or I find a cheaper pair of legs. Lehan is full of legs."}] + take.call(PAY)})
 	opts.append({"t": "Not now.", "say": _host(),
 		"after": [{"s": "lisbet", "t": "Suit yourself. The letter can wait. I can't, but the letter can."}]})
 	return [
