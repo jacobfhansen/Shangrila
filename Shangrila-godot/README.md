@@ -238,7 +238,9 @@ raised. Someone else may try meanwhile. When nobody can, the reply is greyed out
 saying who failed at what level. Checks that just happen to you (an arrow, a trap, an ambush) are
 rolled once as before. Failing costs no experience: a spent try, or missing what it would have
 found, is the price. Every check's outcome flashes on the dialogue's line frame, a green or red
-glow with a stamp ("Success · Maera", "Failure · Joss") that fades by itself. (`LehanQuests.attempt`, the "try" option in `DialogueBox`; the record is
+glow with a stamp ("Success · Maera", "Failure · Joss") that fades by itself. A reply spoken by
+whoever tries can be worded in each speaker's own voice ("lines" on the option; the picker shows
+each one's line on hover), on every spoken try. (`LehanQuests.attempt`, the "try" option in `DialogueBox`; the record is
 `Game.story.tries`.)
 
 **The quest log.** The Quests button (or J) in the streets, the tunnels, the town map, the world

@@ -22,6 +22,8 @@ extends Control
 ## An option with "try" (LehanQuests.attempt) is a check each character gets one go at: choosing it
 ## asks who tries (when more than one can), rolls, and plays "pass" or "fail" ("{who}" in their
 ## texts is the first name of who tried). When nobody can try any more, it is greyed out.
+## "lines": {cast key: text} gives each speaker their own way of saying it (the reply's "t" for
+## anyone else); the picker shows each one's line on hover.
 ## Set `journal` (a quest key, see Journal) and `journal_place` to keep the scene in the quest log.
 ## The scene moves on by itself; click, Space or Enter hurries it. Mouse wheel up (or H) opens the
 ## history and pauses; scroll down past the end, click or Space resumes. P pauses.
@@ -583,6 +585,8 @@ func _ask_who(id: String, i: int, o: Dictionary, can: Array) -> void:
 		var p := {"bb": c.name, "pick": c, "of": o.try}
 		if k != "":
 			p["portrait"] = k
+		if o.has("lines") and not o.get("silent", false):
+			p["tip"] = "“%s”" % o.lines.get(k, o.t)
 		picks.append(p)
 	picks.append({"t": "Never mind.", "silent": true})
 	_show_choice({"choice": id, "options": picks, "picker": {"index": i, "option": o, "step": choice_step},
@@ -612,10 +616,11 @@ func _take_try(id: String, i: int, o: Dictionary, c: Dictionary) -> void:
 	var extra := "  [color=#%s](%s)[/color]" % [Ui.DIM.to_html(false), "passed" if ok else "failed"]
 	var rest: Array = []
 	var k := LehanQuests.key_of(c)
+	var said: String = o.get("lines", {}).get(k, o.t)
 	if o.get("silent", false) or k == "":
-		log_line(mark + "[i]%s[/i]" % o.t, extra)
+		log_line(mark + "[i]%s[/i]" % said, extra)
 	else:
-		rest.append({"s": k, "t": o.t, "mark": mark, "extra": extra})
+		rest.append({"s": k, "t": said, "mark": mark, "extra": extra})
 	rest.append({"result": ok, "who": c.name.split(" ")[0]})
 	rest.append_array(_with_who(o.get("pass" if ok else "fail", []), c.name.split(" ")[0]))
 	_queued = []

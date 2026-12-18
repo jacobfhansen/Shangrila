@@ -101,6 +101,18 @@ static func _offer() -> Array:
 
 # ---------------------------------------------------------------- the tannery
 
+## Each speaker asks the tanner their own way (Skee isn't with you yet).
+const TANNER_LINES := {
+	"joss": "A rat-catcher saw something down your cellar. Let us look, and we'll kill every rat on the way, free. That's a bargain.",
+	"maera": "Someone saw something in your cellar. We want a look. You've got rats; we'll clear them while we're down there.",
+	"ommuk": "A rat-catcher saw something beneath your floor. Let us look. Your rats we will take away with us, every one.",
+	"ithrae": "A rat-catcher saw something in your cellar that frightened him. We'd like to see it. We'll clear your rats while we're there.",
+	"tikkat": "A rat-catcher saw something in your cellar! Not me, a different one. Let us look, and we'll chase out your rats. For free!",
+	"lisbet": "Word is a rat-catcher saw something in your cellar, love. Let us have a look, and we'll take your rats off your hands for nothing.",
+	"boddo": "A rat-catcher saw something in your cellar. Boddo will look. Boddo will clear your rats too. No charge.",
+}
+
+
 ## Going in at the tannery door: find a way down (one try each, or pay), or straight down if found.
 static func tannery() -> Array:
 	if _q("skee") == "":
@@ -114,7 +126,7 @@ static func tannery() -> Array:
 		"pass": [{"n": "A twist, a click. {who} eases the grate up without a sound."}, _fx("xp:%s" % LehanQuests.CHECK_XP)] + down,
 		"fail": [{"n": "The lock is rusted solid. The tanner turns round and folds her arms."}, _try_again()]})
 	opts.append({"t": "A rat-catcher saw something in your cellar. Let us look, and we'll clear your rats on the way.",
-		"try": LehanQuests.attempt("skee_talk", "talk", Game.NORMAL),
+		"lines": TANNER_LINES, "try": LehanQuests.attempt("skee_talk", "talk", Game.NORMAL),
 		"pass": [{"n": "\"Rats,\" says the tanner, and spits. \"Take all you like.\" She unlocks the grate."}, _fx("xp:%s" % LehanQuests.CHECK_XP)] + down,
 		"fail": [{"n": "\"Rat-catchers see things after a jug of ale,\" says the tanner. \"Out.\""}, _try_again()]})
 	opts.append({"t": "Look around the yard for another way down.", "silent": true, "try": LehanQuests.attempt("skee_look", "perception", Game.NORMAL),
@@ -265,6 +277,36 @@ static func lights() -> Array:
 
 # ---------------------------------------------------------------- persuading Skee
 
+## Each speaker makes the same argument their own way (the reply's text for anyone not listed).
+const STONE_LINES := {
+	"joss": "I've seen ghosts' work and I've seen masons' work. This is masons'. Broken stone, that's all. Hold it, it won't bite.",
+	"maera": "I went right up to it. Touched it. Look, here's a piece: it glows, it's cold, and that's all it does. Hold it.",
+	"ommuk": "Stone that remembers being something. That is all. Ghosts do not fit in a palm. Hold it, little one. Feel how still it is.",
+	"ithrae": "It's a broken ward-stone, Skee. Old work, and sad, but not a ghost. The light is only what's left in it. Here.",
+	"tikkat": "Nisk to Nisk: I'd have run too. But look, it's just a pretty stone. If it was a ghost I'd have dropped it, wouldn't I?",
+	"lisbet": "Ghosts don't fit in a pocket, love, and this did. Glowing rock. Worth something, too, if you ask me.",
+	"boddo": "Boddo held it all the way up. Boddo is not haunted. It is a stone. Skee hold it.",
+}
+const BAG_LINES := {
+	"joss": "You left your kit behind. A man doesn't leave his kit. Here: traps, sling, all of it.",
+	"maera": "Found this half chewed in the dark. Your traps are still in it. Your charm, too. Take it.",
+	"ommuk": "This waited for you in the dark. Nothing took it. Perhaps nothing down there wants anything of yours.",
+	"ithrae": "Your bag was lying where you dropped it. Nothing had touched it but the rats. I thought you'd want it back.",
+	"tikkat": "I did NOT take anything out of it. Well. I looked. But it's all there. Traps, sling, the charm.",
+	"lisbet": "Your bag, sweet. I only counted the traps, I didn't keep any. Mostly.",
+	"boddo": "Skee dropped this. Boddo carried it. Skee take it back now.",
+}
+const COME_LINES := {
+	"joss": "Come with us. Nobody bothers a company with a sword at the front, and I'm the sword.",
+	"maera": "Come with us. I'll watch your back, you watch mine. That's how it's done.",
+	"ommuk": "Walk with us. Fear is lighter when many carry it. We have room.",
+	"ithrae": "Come with us. I know what it is to be alone with something you can't name. It's better in company.",
+	"tikkat": "Come with us! Two Nisk, double the eyes. And when it gets bad, we run together. That's the best part.",
+	"lisbet": "Come along, Skee. Better a cellar of friends than a cellar of rats. And we pay.",
+	"boddo": "Boddo was alone too. Then not. Better. Skee come.",
+}
+
+
 ## Each argument is one try for each speaker; once nobody has an argument left to try, Skee comes
 ## anyway.
 static func _persuade() -> Array:
@@ -273,12 +315,12 @@ static func _persuade() -> Array:
 	var join: Array = _join()
 	var asks: Array = []
 	asks.append({"t": "No ghost. Old broken stone with a glow in it. Here, hold it. It's only stone.",
-		"try": LehanQuests.attempt("skee_ask_stone", "talk", Game.NORMAL, 2, "the glowing shard helps"),
+		"lines": STONE_LINES, "try": LehanQuests.attempt("skee_ask_stone", "talk", Game.NORMAL, 2, "the glowing shard helps"),
 		"pass": [{"n": "Skee turns the shard over and over in his small hands."}] + join,
 		"fail": [{"n": "Skee turns the shard over and over in his small hands."}] + _not_sure()})
 	if bag_taken():
 		asks.append({"t": "You dropped this when you ran. Your traps are all still in it.",
-			"try": LehanQuests.attempt("skee_ask_bag", "talk", Game.EASY), "tip": "He wants his bag back.",
+			"lines": BAG_LINES, "try": LehanQuests.attempt("skee_ask_bag", "talk", Game.EASY), "tip": "He wants his bag back.",
 			"pass": [{"n": "Skee hugs the bag to his chest."}] + join,
 			"fail": [{"n": "Skee hugs the bag to his chest."}] + _not_sure()})
 	var calm := LehanQuests.host_trait(["Pious", "Calm", "Brave"])
@@ -287,7 +329,7 @@ static func _persuade() -> Array:
 			"tags": [calm], "try": LehanQuests.attempt("skee_ask_trait", "talk", Game.EASY, 0, "", false, [_host()]),
 			"pass": join, "fail": _not_sure()})
 	asks.append({"t": "Come with us. Not down there. Just with us. You'll be safer in company than alone in your cellars.",
-		"try": LehanQuests.attempt("skee_ask_come", "talk", Game.NORMAL), "pass": join, "fail": _not_sure()})
+		"lines": COME_LINES, "try": LehanQuests.attempt("skee_ask_come", "talk", Game.NORMAL), "pass": join, "fail": _not_sure()})
 	var left := asks.filter(func(o): return not LehanQuests.triers(o.try).is_empty())
 	var lore_left := _q("skee_lore") != "" and _q("skee_ask_lore") == ""
 	if left.is_empty() and not lore_left:

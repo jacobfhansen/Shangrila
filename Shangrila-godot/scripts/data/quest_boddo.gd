@@ -131,6 +131,18 @@ static func warehouse() -> Array:
 	return [{"n": "Gell's warehouse. The porters glance at you and go back to their work, a little more carefully than before."}]
 
 
+## Each speaker asks the clerk their own way (Boddo isn't with you yet).
+const STORE_LINES := {
+	"joss": "We've goods to store, and money to pay for it. Show us what you keep, and what it costs.",
+	"maera": "We need somewhere to store goods. What do you keep here, and what do you charge?",
+	"ommuk": "We have goods that need a dry roof. Show us what you keep here, and what it costs, and we will think on it.",
+	"ithrae": "We may have goods to store. May we see what you keep, and what you charge?",
+	"tikkat": "We have goods! Lots of goods. Valuable ones. Where would they go, and how much? Show us the book.",
+	"lisbet": "We're shopping for storage, love. Show us what you keep, and what it costs. A girl likes to compare.",
+	"skee": "Skee's friends have goods. They need a dry place. No rats. What do you keep here? What does it cost?",
+}
+
+
 static func _look_for_proof() -> Array:
 	var out: Array = [{"n": "Sacks, barrels and the smell of tar. A clerk with ink to his elbows sits at a high desk. Beside him lies a fat ledger: the wage book."}]
 	out.append_array(LehanQuests.errand_comment())
@@ -138,7 +150,7 @@ static func _look_for_proof() -> Array:
 	var eye := LehanQuests.best("perception")
 	if LehanQuests.get_q("boddo_look") == "":
 		opts.append({"t": "We're looking to store goods. Can we see what you keep, and what it costs?",
-			"try": LehanQuests.attempt("boddo_ask", "talk", Game.EASY),
+			"lines": STORE_LINES, "try": LehanQuests.attempt("boddo_ask", "talk", Game.EASY),
 			"tip": "Talk gets a look at the ledger; then Perception or Lore may spot the lie in it.",
 			"pass": [{"n": "The clerk turns the ledger round, proud of his neat columns. Names and figures, page after page."},
 				_fx("q:boddo_look=1"), {"choice": "ledger", "options": _ledger_options() + [{"t": "Leave for now.", "silent": true, "after": []}],
@@ -216,6 +228,28 @@ static func _found(taken: bool) -> Array:
 	return out
 
 
+## Each speaker shames Gell their own way.
+const SHAME_LINES := {
+	"joss": "Let's read this out loud, shall we? So every porter in here hears what you did to Tam Reed.",
+	"maera": "Listen, all of you. I'm going to read out what he did to Tam. Every word.",
+	"ommuk": "A thing done in the dark should be read in the light. Listen, all of you. This is what was done to Tam.",
+	"ithrae": "Everyone here should hear this. It's what was done to Tam Reed, in Master Gell's own book.",
+	"tikkat": "Story time! Gather round, porters. This one's about Tam, and it has a villain in it. Guess who.",
+	"lisbet": "Gather round, my loves. Master Gell's been keeping a little secret about Tam. Let me read it to you.",
+	"skee": "Skee will read it out. Loud. So every porter hears what Gell did to Tam.",
+}
+## Each speaker leans on Gell their own way.
+const LEAN_LINES := {
+	"joss": "Pay the widow. Or the next time you lean on a porter, I lean back. And I lean hard.",
+	"maera": "Pay her. Or the next porter you lean on, someone leans back. Maybe me.",
+	"ommuk": "Pay her. A tree that leans on the others will one day find them leaning back. Perhaps today.",
+	"ithrae": "Pay her, Master Gell. Otherwise the next time you lean on a porter, someone will lean back. I'd rather it didn't come to that.",
+	"tikkat": "Pay her! Or the next time you lean on a porter, he leans back. With friends. Big friends. Not me, them.",
+	"lisbet": "Pay her, sweet. Or the next porter you lean on leans back, and you won't see which one.",
+	"skee": "Pay her. Or the next porter you lean on leans back. Skee will be watching. Skee is always watching.",
+}
+
+
 ## Facing Gell with the proof: shaming him or leaning on him, one try each. Once nobody has a try
 ## left at either, he burns the page.
 static func _confront() -> Array:
@@ -233,7 +267,7 @@ static func _confront() -> Array:
 	var opts: Array = []
 	var paid: Array = [_fx("q:boddo=paid"), _fx("xp:%s" % LehanQuests.CHECK_XP), {"n": "(Go back to Boddo in the market square.)"}]
 	var budge := {"n": "(Gell won't budge for {who}. Someone else may try, or the other way, if you come back.)"}
-	opts.append({"t": "Read it out, so every porter in here can hear what you did to Tam.", "try": shame,
+	opts.append({"t": "Read it out, so every porter in here can hear what you did to Tam.", "lines": SHAME_LINES, "try": shame,
 		"pass": [{"n": "{who} reads Tam's line out loud. The porters stop working. One by one, they turn to look at Gell."},
 			{"n": "\"A mistake,\" says Gell, too loudly. \"A clerk's mistake. The widow will be paid. Today.\""}] + paid,
 		"fail": [{"n": "{who} reads Tam's line out loud. Gell laughs. \"Porters can't read, friend. And they know who pays them.\" The porters look at their feet."},
@@ -248,7 +282,7 @@ static func _confront() -> Array:
 	else:
 		lean_fail.append(budge)
 	opts.append({"t": "Pay her, or the next time you lean on a porter, someone leans back.",
-		"tags": [tag] if tag != "" else [], "try": lean,
+		"tags": [tag] if tag != "" else [], "lines": LEAN_LINES, "try": lean,
 		"tip": "Looking dangerous. If it fails: a scuffle with his porters.",
 		"pass": [{"n": "{who} leans over the desk until Gell has to lean back. Nobody says anything for a while."},
 			{"n": "\"Fine,\" Gell says at last. \"Forty. To the widow. And then I never see you again.\""}] + paid,

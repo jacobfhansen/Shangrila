@@ -54,6 +54,20 @@ static func _of_race(race: int) -> Dictionary:
 	return {}
 
 
+## Each speaker makes the same argument their own way (the reply's text for anyone not listed).
+const TOLL_TALK_LINES := {
+	"joss": "Pilgrims. Coast villages. The steel's for the road, not for you. All we're carrying is prayers for the old town's temples.",
+	"maera": "We're pilgrims, from the coast. Bound for the temples in the old town. The bows are for wolves. That's all.",
+	"ommuk": "We are pilgrims, from the villages by the sea. We carry prayers to the old temples. Prayers weigh nothing. Surely they cost nothing.",
+	"ithrae": "We're bound for the temples in the old town. What we carry there is hope, mostly, and old questions. Nothing the Wheel could tax.",
+	"tikkat": "Pilgrims! Very holy, all of us. From the coast. Nothing in my pockets but prayers. You can look. Please don't look.",
+	"lisbet": "Pilgrims, sweet. Coast villages, salt in our hair. All we carry is prayers for the old temples, and you wouldn't tax a girl's prayers.",
+	"boddo": "Pilgrims. From the coast. Boddo carries prayers to the old temples. Nothing else.",
+	"skee": "Pilgrims. From the coast, yes. Skee prays at the old temples. Skee prays very much. Skee has a lot to pray about.",
+	"hal": "We're pilgrims, from the coast villages. Some of us have dead to pray for, in the old town's temples. That's all we carry.",
+}
+
+
 static func _toll_bridge() -> Array:
 	var host := _host()
 	var price := TOLL * Game.party.size()
@@ -73,7 +87,7 @@ static func _toll_bridge() -> Array:
 			_fx("pay:%d" % price), _fx("q:north_toll=paid"), _fx("q:north_asked=1")]})
 	opts.append({"t": "Pilgrims, from the coast villages. We carry nothing but our prayers for the temples in the old town.",
 		"tip": "Talk your way across: you're pilgrims, bound for the temples of Aubermont.",
-		"try": LehanQuests.attempt("north_toll_talk", "talk", Game.NORMAL),
+		"lines": TOLL_TALK_LINES, "try": LehanQuests.attempt("north_toll_talk", "talk", Game.NORMAL),
 		"pass": [{"s": "tollman", "t": "Pilgrims don't usually wear that much steel. But the Wheel doesn't tax prayers. Go on, then."},
 			{"n": "As the pole goes up, one of the guards mutters to another: \"Not from Lehan, then. That's what they want to know about, the grey ones. Anyone from Lehan, anyone asking after old shrines.\""},
 			_fx("q:north_toll=talked"), _fx("xp:%s" % LehanQuests.CHECK_XP)],

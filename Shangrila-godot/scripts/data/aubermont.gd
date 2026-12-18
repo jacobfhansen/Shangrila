@@ -355,6 +355,22 @@ static func _nan() -> Array:
 	return out
 
 
+## Each speaker makes the same argument their own way (the reply's text for anyone not listed).
+const HILL_LION_LINES := {
+	"joss": "Hired by the Lions for Founders' Night. Extra blades at the door, and mine's the best of them. Their captain wants us to walk the ground first.",
+	"maera": "The Lions hired us for the feast. Extra guards on the door. Their captain wants us to know the ground before the night, and so do I.",
+	"ommuk": "The Lion house wants more hands at its door on Founders' Night. Their captain asks us to walk the ground first. A wise man looks at the field before the storm.",
+	"ithrae": "The Lion house will want extra blades at its door on Founders' Night. Better to know the ground before then, don't you think? That's why we've come.",
+	"tikkat": "The Lions hired us! For the feast. Guards. I'm the... small guard. For the small doors. Their captain wants us to look around first. Truly.",
+	"lisbet": "The Lion house took us on for Founders' Night, love. Extra blades at the door. Their captain wants us to walk the ground first, and I'd hate to tell him you said no.",
+	"boddo": "The Lions hired Boddo. For the feast. Boddo stands at the door. The captain says: walk the ground first.",
+	"skee": "Lions hired us. For the feast. Skee watches doors. Their captain says look at the ground first. Skee always looks first.",
+	"hal": "The Lion house took us on for Founders' Night. Extra blades at the door. Their captain wants us to walk the ground first, and he's right to.",
+	"aldric": "The Lion house has engaged us for Founders' Night. Extra blades at the door. Their captain would like us to see the ground first; a sensible man, for a Lion.",
+	"odo": "The Lions hired us on for Founders' Night. Extra blades at the door. Their captain wants us to walk the ground first. Better than burying anyone after.",
+}
+
+
 static func _hillguard() -> Array:
 	var host := _host()
 	var out: Array = []
@@ -395,7 +411,7 @@ static func _hillguard() -> Array:
 			"after": [{"s": host, "t": "The Lion house hired us for Founders' Night. Extra blades at the door. Their captain wants us to walk the ground first."}] + lion_ok})
 	else:
 		opts.append({"t": "The Lion house hired us for Founders' Night. Extra blades at the door. Their captain wants us to walk the ground first.",
-			"try": LehanQuests.attempt("aub_hill_lion", "talk", Game.HARD), "tip": "Say you're hired swords for the Lion house's feast, come to see the ground.",
+			"lines": HILL_LION_LINES, "try": LehanQuests.attempt("aub_hill_lion", "talk", Game.HARD), "tip": "Say you're hired swords for the Lion house's feast, come to see the ground.",
 			"pass": lion_ok,
 			"fail": [{"s": "hillguard", "t": "Did they. Then they'll have given you a token with a lion on it. No? Then no."}, _fx("heat:1")]})
 	if gone("aldric") and Game.party.any(func(c): return c.get("recruit", "") == "aldric"):
@@ -642,6 +658,20 @@ static func _hesk() -> Array:
 	return out
 
 
+## Each speaker's way of asking Odo along (Ommuk and Odo are Pious: then he comes untried).
+const ODO_JOIN_LINES := {
+	"joss": "Then walk with us. You dig like a soldier, and we could use another. Someone who knows the dead won't hurt either.",
+	"maera": "Then walk with us. We could use a strong back. And someone who knows the dead, the way things are going.",
+	"ithrae": "Walk with us, then. We carry more questions about the dead than we can answer. Someone who knows them would help. And a strong back.",
+	"tikkat": "Walk with us! You've a strong back and I've a small one. And if anyone dies, you'll know what to do. Not me, though. Probably.",
+	"lisbet": "Then walk with us, love. We could use a strong back, and someone the dead don't frighten. Heaven knows they frighten me.",
+	"boddo": "Walk with us. Boddo carries the living. Odo knows the dead. Good company.",
+	"skee": "Walk with us. Odo is big. Odo knows the dead. Skee likes someone along who knows the dead. In case.",
+	"hal": "Walk with us. I left my own dead behind once. I'd like someone along who knows what's owed them. And a strong back.",
+	"aldric": "Do walk with us. A strong back is always welcome, and a man who knows where this city buries things more so.",
+}
+
+
 static func _odo() -> Array:
 	var host := _host()
 	var met := q("north_odo")
@@ -672,7 +702,7 @@ static func _odo() -> Array:
 			"after": [{"s": host, "t": "Then walk with us. We could use a strong back, and someone who knows the dead."}] + joins}
 		if not pious:
 			ask = {"t": "Then walk with us. We could use a strong back, and someone who knows the dead.",
-				"try": LehanQuests.attempt("aub_odo_join", "talk", Game.NORMAL), "tip": "Ask him to come with you.",
+				"lines": ODO_JOIN_LINES, "try": LehanQuests.attempt("aub_odo_join", "talk", Game.NORMAL), "tip": "Ask him to come with you.",
 				"pass": joins, "fail": [{"s": "odo", "t": "Not today. Ask me again when I know what you're about."}]}
 		out.append({"choice": "odo", "options": [ask, {"t": "Not now.", "silent": true, "after": [{"s": "odo", "t": "I'll be here. I usually am."}]}]})
 	return out
@@ -844,6 +874,22 @@ static func noble_gate(house: String) -> Array:
 	return _shiphouse()
 
 
+## Each speaker makes the same argument their own way (the reply's text for anyone not listed).
+const SHIP_PRESS_LINES := {
+	"joss": "A name, Quayle. Who paid for the Vigil? Somebody's coin bought that charter, and I want to know whose.",
+	"maera": "Never mind what she carries. Who paid for her? Give me a name.",
+	"ommuk": "Every ship has someone who pays for it, as every tree has a root. Whose silver is under the Vigil? Only a name.",
+	"ithrae": "You carry, and you don't ask. But someone paid you. Whose name is on the Vigil's charter?",
+	"tikkat": "Who paid for the Vigil? Just a name. I won't rob them. Probably. I'm asking for a friend.",
+	"lisbet": "Just a name, sweet. Who paid for the Vigil? I won't tell a soul where I heard it.",
+	"boddo": "Someone paid for the black ship. Boddo wants the name.",
+	"skee": "Who paid for the black ship? Skee only wants a name. Names don't bite. Mostly.",
+	"hal": "Who chartered the Vigil? A name. That's all I'm asking.",
+	"aldric": "Come, Quayle, a charter is a document, and documents carry names. Whose is on the Vigil's?",
+	"odo": "Whoever paid for that ship has a name. I'd like to know it before I'm burying what she brought.",
+}
+
+
 ## The Ship: merchants. The black ship sails under their pennant; they carry and don't ask, and
 ## they smuggle with Sasska's people. That is what Quayle lies about.
 static func _shiphouse() -> Array:
@@ -870,12 +916,28 @@ static func _shiphouse() -> Array:
 				{"n": "(The House of the Ship smuggles with Sasska's people. That's what Quayle lies about. Is it all?)"}],
 			"fail": [{"n": "Bales. Wool, by the smell. Quayle watches you watch them."}]})
 	opts.append({"t": "A name. Who paid for the Vigil?", "tip": "Press him: who chartered her?",
-		"try": LehanQuests.attempt("aub_ship_press", "talk", Game.NORMAL),
+		"lines": SHIP_PRESS_LINES, "try": LehanQuests.attempt("aub_ship_press", "talk", Game.NORMAL),
 		"pass": [{"s": "factor", "t": "A name on paper, and good coin, brought by a man in grey. I don't ask, and I don't say. If you want to know where her crates go, follow them; they don't go to us."}, _fx("heat:1")],
 		"fail": [{"s": "factor", "a": "raising a hand to the guard", "t": "Good day. See them off the drive, Tam."}, _fx("heat:1")]})
 	opts.append({"t": "Walk on.", "silent": true, "after": []})
 	out.append({"choice": "shiphouse", "options": opts})
 	return out
+
+
+## Each speaker makes the same argument their own way (the reply's text for anyone not listed).
+const WHEEL_CHAT_LINES := {
+	"joss": "Busy days for you lot, with the feast coming. All that silver in and out. Must keep you on your toes.",
+	"maera": "You look run off your feet. The feast, is it?",
+	"ommuk": "A busy season. Feasts are like harvests: everyone works, and few rest. Are you tired, friend?",
+	"ithrae": "You look as if you haven't slept. The feast, I suppose. It must be a great deal of work.",
+	"tikkat": "Busy, busy, with the feast coming! All those letters of credit. I love a letter of credit. I've never had one.",
+	"lisbet": "Busy days, love, with the feast coming? You look like you could use someone to talk to.",
+	"boddo": "Feast soon. Much work. Boddo knows work.",
+	"skee": "Busy days. Feast coming. Skee sees ink up to your elbow.",
+	"hal": "Busy days, with the feast coming. You look like a man doing three men's work.",
+	"aldric": "Busy days, I imagine, with the feast so close. The house must be counting every spoon.",
+	"odo": "Busy days, with the feast coming. Busy for me after, usually.",
+}
 
 
 ## The Wheel: bankers, nearly ruined. They own the north road's toll and note everyone from Lehan
@@ -908,7 +970,7 @@ static func _wheel() -> Array:
 	if q("aub_wheel") != "ruined":
 		out.append({"choice": "wheel", "options": [
 			{"t": "Busy days, with the feast coming.", "tip": "Chat with him about the feast.",
-				"try": LehanQuests.attempt("aub_wheel_chat", "talk", Game.NORMAL),
+				"lines": WHEEL_CHAT_LINES, "try": LehanQuests.attempt("aub_wheel_chat", "talk", Game.NORMAL),
 				"pass": [{"s": "clerk", "a": "glancing behind him, then leaning to the bars", "t": "Busy? We've had three bailiffs at the back door this month. Between us: the house has lent half the hill its money and the other half has stopped paying. Founders' Night is to seal a match, the heir to a Lion daughter. If it falls through, the Wheel stops turning."},
 					{"s": "clerk", "t": "So we note our visitors, and we smile at everybody, and we keep every shutter closed. You'd do the same."},
 					_fx("q:aub_wheel=ruined"), _fx("xp:%s" % LehanQuests.CHECK_XP),
@@ -919,6 +981,20 @@ static func _wheel() -> Array:
 	else:
 		out.append({"s": "clerk", "t": "Smile at everybody. That's the whole of the work this week."})
 	return out
+
+
+## Each speaker's way of asking about the grey (Ommuk and Odo are Pious: then she talks untried).
+const SHEAF_GREY_LINES := {
+	"joss": "That grey cloak. We've seen ones like it at night in the old town. Yours, or your house's?",
+	"maera": "Your cloak. Grey, soft boots. We've seen the same at night in the old town. Who are they?",
+	"ithrae": "Your cloak is grey. We've seen grey cloaks in the old town at night, and I don't think they all mean the same thing. What does yours mean?",
+	"tikkat": "Nice cloak. Grey. We've seen a lot of grey cloaks in the old town at night, and I ran from most of them. Is yours a friendly grey?",
+	"lisbet": "Lovely cloak, sweet. Grey's all the fashion in the old town after dark, I've noticed.",
+	"boddo": "Grey cloak. Boddo saw grey cloaks at night, in the old town. Same?",
+	"skee": "Grey cloak. Skee saw grey cloaks at night, in the old town. Skee hid. Is it the same grey?",
+	"hal": "Your cloak. We've seen grey cloaks in the old town at night. I'd like to know if you're one of them.",
+	"aldric": "A grey cloak. One sees them in the old town at night, these days. I confess I'm curious what they signify.",
+}
 
 
 ## The Sheaf: gentle, pious, bread for the poor; men in grey at night. They are the king's
@@ -954,7 +1030,7 @@ static func _sheaf() -> Array:
 			"after": [{"s": host, "t": "Your cloak. We've seen grey cloaks at night in the old town."}] + told}
 		if not pious:
 			ask = {"t": "Your cloak. We've seen grey cloaks at night in the old town.", "tip": "Ask her about the grey.",
-				"try": LehanQuests.attempt("aub_sheaf_grey", "talk", Game.NORMAL),
+				"lines": SHEAF_GREY_LINES, "try": LehanQuests.attempt("aub_sheaf_grey", "talk", Game.NORMAL),
 				"pass": told, "fail": [{"s": "almoner", "t": "We give bread. That is all we do at the gate."}]}
 		out.append({"choice": "sheaf", "options": [ask, {"t": "Walk on.", "silent": true, "after": []}]})
 	else:
@@ -1233,6 +1309,22 @@ static func ship() -> Array:
 	return out
 
 
+## Each speaker makes the same argument their own way (the reply's text for anyone not listed).
+const PORTERS_ASK_LINES := {
+	"joss": "Heard you need strong backs for a night's carrying. You're looking at the strongest on the quay. Name the pay.",
+	"maera": "Word is you want porters for a night's work. We can carry. We don't drop things.",
+	"ommuk": "We hear you need backs for a night's carrying. A Thuug's back is made for carrying. Slow, but it does not drop things.",
+	"ithrae": "We heard you're looking for porters for a night. We can carry, and we don't need lights.",
+	"tikkat": "Heard you want strong backs! Mine's small, but it's very cheap. And I don't steal. Not on piers.",
+	"lisbet": "Heard you need strong backs for a night, love. Mine's not much, but the rest of this lot are proper mules.",
+	"boddo": "Boddo carries. Boxes, barrels, anything. One night. Any crates.",
+	"skee": "Skee hears you want backs for carrying. Skee's back is small, but Skee carries quiet.",
+	"hal": "We hear you want strong backs for a night's carrying. I've hauled ore out of the mines. Crates are nothing.",
+	"aldric": "I'm told you want strong backs for a night's carrying. These are strong. I can keep a tally, if you like.",
+	"odo": "Heard you need strong backs for a night. I carry the dead all week. Crates don't complain.",
+}
+
+
 ## The black ship: the mate takes porters' names; watching her shows what the crates hold.
 static func black_ship() -> Array:
 	var host := _host()
@@ -1247,7 +1339,7 @@ static func black_ship() -> Array:
 		out.append({"s": "mate", "t": "Porters? Full up. Off my pier."})
 	elif q("aub_porters") == "" and q("aub_crates") != "":
 		opts.append({"t": "We hear you want strong backs for a night's carrying.", "tip": "Ask the mate for porters' work the night before the feast.",
-			"try": LehanQuests.attempt("aub_porters_ask", "talk", diff, 0, ""),
+			"lines": PORTERS_ASK_LINES, "try": LehanQuests.attempt("aub_porters_ask", "talk", diff, 0, ""),
 			"pass": [{"s": "mate", "a": "looking each of you up and down", "t": "Could be. No questions, no lights, no dropping anything. Half a silver each, and a meal after. Names?"},
 				{"n": "%s gives names that aren't theirs. The mate chalks them on his slate." % LehanQuests.host_first()},
 				_fx("q:aub_porters=signed"), _fx("xp:%s" % LehanQuests.CHECK_XP),

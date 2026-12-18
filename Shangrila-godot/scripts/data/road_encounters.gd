@@ -237,6 +237,19 @@ static func _beasts(key: String) -> Array:
 
 # ---------------------------------------------------------------- the scenes
 
+## Each speaker haggles with Pim their own way.
+const TINKER_HAGGLE_LINES := {
+	"joss": "Two silver for the lot, and the news on top. Take it, old man. It's a fair offer from a fair face.",
+	"maera": "Two silver for all of them. And the news. That's my offer.",
+	"ommuk": "Two silver for all your herbs, friend, and the news as a gift. A thing shared grows.",
+	"ithrae": "Two silver for all of the herbs, and the news. It's less than they're worth, I know. It's what we can spare.",
+	"tikkat": "Two silver for the whole lot! And the news. News is free, you said so. I heard you.",
+	"lisbet": "Two silver for the lot, sweet, and you tell us the news for the pleasure of our company.",
+	"skee": "Two silver. All the herbs. And the news. Skee likes to know what is coming down the road.",
+	"boddo": "Two silver. All the herbs. And the news. Boddo pays fair.",
+}
+
+
 ## A tinker with a donkey: herbs to buy (or haggle for), and the news.
 static func _tinker() -> Array:
 	var news := [
@@ -253,7 +266,7 @@ static func _tinker() -> Array:
 			{"t": "Buy herbs: an Alnon Leaf and an Alman Root (2 silver).", "silent": true, "tip": "Needs 2 silver in the party purse",
 				"after": [_fx("pay:2"), _fx("item:28"), _fx("item:29"), {"s": "pim", "t": "Chew the leaf, put the root on the cut. Not the other way round. People do."},
 					{"n": "(You get an Alnon Leaf and an Alman Root.)"}]},
-			{"t": "Two silver for all of those herbs, and you throw in the news.", "try": LehanQuests.attempt("road_tinker_haggle", "talk", Game.NORMAL),
+			{"t": "Two silver for all of those herbs, and you throw in the news.", "lines": TINKER_HAGGLE_LINES, "try": LehanQuests.attempt("road_tinker_haggle", "talk", Game.NORMAL),
 				"tip": "Haggle for the lot: two silver, if it works, for more than that",
 				"pass": [{"s": "pim", "a": "clutching his chest", "t": "Robbery, on the open road! ...Oh, take them. You've a face I'd hate to argue with."},
 					_fx("pay:2"), _fx("item:28"), _fx("item:28"), _fx("item:29"), _fx("item:29"),
@@ -372,6 +385,19 @@ static func _goblin_camp() -> Array:
 	]
 
 
+## Each speaker calls the bluff their own way.
+const TOLL_BLUFF_LINES := {
+	"joss": "Oggal toll, is it? Fine. We'll pay it to Orrun himself, and tell him who sent us. Names, lads?",
+	"maera": "Fine. We'll pay it at Oggal. To Orrun. With your names. So what are they?",
+	"ommuk": "A toll for Oggal. Then we will pay it at Oggal, to Orrun. He is an old friend. He will want to know who keeps his road. Your names?",
+	"ithrae": "Then we'll pay it in Oggal, to Orrun, and tell him whom we owed it to. What are your names?",
+	"tikkat": "Oh, a toll! Lovely. We'll pay it at Oggal, to Orrun, and tell him all about you. What are your names? Spell them.",
+	"lisbet": "Course, love. We'll pay it at Oggal, to Orrun, and give him your names. Go on. What are they?",
+	"skee": "Toll for Oggal. Skee will pay at Oggal. To Orrun. Skee will say your names. What are your names?",
+	"boddo": "Oggal toll. Boddo pays it at Oggal. To Orrun. Boddo tells him your names. Names?",
+}
+
+
 ## A rope across the causeway and two men with clubs: "Oggal toll".
 static func _false_toll() -> Array:
 	var thuug := _of_race(Game.THUUG)
@@ -387,7 +413,7 @@ static func _false_toll() -> Array:
 		{"t": "Pay them (%d silver)." % fee, "silent": true, "tip": "Needs %d silver in the party purse" % fee,
 			"after": [_fx("pay:%d" % fee), {"s": "tollman", "a": "dropping the rope", "t": "Pleasure doing business."}]},
 		{"t": "Toll for Oggal. Fine. We'll pay it at Oggal, to Orrun, and mention your names. What are your names?",
-			"try": LehanQuests.attempt("road_false_toll_bluff", "talk", diff), "tip": "Call their bluff. Easier with a Thuug along, who knows there's no toll.",
+			"lines": TOLL_BLUFF_LINES, "try": LehanQuests.attempt("road_false_toll_bluff", "talk", diff), "tip": "Call their bluff. Easier with a Thuug along, who knows there's no toll.",
 			"pass": [{"n": "The two look at each other, and at your weapons, and remember somewhere else they ought to be."},
 				_fx("xp:%s" % LehanQuests.CHECK_XP)],
 			"fail": [{"s": "tollman", "a": "getting up", "t": "Names? Here's one: Trouble."}, _fx("fight:brigand:2")]},
@@ -416,6 +442,19 @@ static func _eel_net() -> Array:
 	return out
 
 
+## Each speaker objects their own way; the pass goes on with how it really went.
+const PLAYERS_TELL_LINES := {
+	"joss": "That's not how it went. Not even close.",
+	"maera": "No. That's not how it happened.",
+	"ommuk": "A good story. But the tree did not grow that way.",
+	"ithrae": "It didn't happen like that. I'm sorry. It was sadder.",
+	"tikkat": "Wait, wait. That's all wrong. Lovely chicken, though.",
+	"lisbet": "Lovely, sweet. Only it didn't happen like that.",
+	"skee": "No. Skee's grandmother told it different. That is not how it was.",
+	"boddo": "No. Not like that. Boddo knows the old story.",
+}
+
+
 ## A troupe of players rehearsing "The Tyrant's Fall" for Founders' Night.
 static func _players() -> Array:
 	var host := _host()
@@ -430,7 +469,7 @@ static func _players() -> Array:
 		{"t": "Laugh and clap.", "silent": true,
 			"after": [{"s": "fennick", "a": "bowing to the grass", "t": "Thank you, thank you! The chicken's real, you know. We eat it after."}, _fx("q:road_players=clapped")]
 				+ ([{"sp": "You clapped."}] if host != "" else [])},
-		{"t": "It didn't happen like that.", "try": LehanQuests.attempt("road_players_tell", "lore", Game.NORMAL),
+		{"t": "It didn't happen like that.", "lines": PLAYERS_TELL_LINES, "try": LehanQuests.attempt("road_players_tell", "lore", Game.NORMAL),
 			"tip": "Tell him how it really went, if you know the old stories.",
 			"pass": [{"n": "\"The crown was plain iron, not gold,\" {who} goes on. \"He had no dog. And the lords didn't use a box. They used his own keys.\""},
 				{"s": "fennick", "a": "staring", "t": "His own keys. Oh, that's good. That's horribly good. Where did you read that?"},

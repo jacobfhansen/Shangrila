@@ -69,6 +69,28 @@ static func _first(c: Dictionary) -> String:
 
 # ---------------------------------------------------------------- Orrun at the gate
 
+## Each speaker answers Orrun their own way (Ommuk never needs to: Orrun knows him).
+const ORRUN_TRUTH_LINES := {
+	"joss": "We're here for the old shrine on the water. Something of ours went under there, long ago, and we mean to get it back.",
+	"maera": "The old shrine out on the water. Something of ours was drowned there, a long time ago. That's the whole of it.",
+	"ithrae": "We've come for the drowned shrine. Something of ours was lost there, long before any of us was born. I won't pretend otherwise.",
+	"tikkat": "The shrine. The wet one, out on the water. Something of ours got drowned there ages ago, and we'd like it back. Honest!",
+	"lisbet": "Honest answer, love? The old shrine out on the water. Something of ours drowned there long ago, and we've come for it.",
+	"skee": "The old shrine on the water. Something of ours drowned there, long ago. Skee does not like water. Skee came anyway.",
+	"boddo": "Boddo speaks plain, Thuug to Thuug. We go to the old shrine on the water. Something of ours drowned there. Long ago.",
+}
+## The lie: Ithrae's is as near the truth as it can be got.
+const ORRUN_LIE_LINES := {
+	"joss": "Traders. We'll buy fish, if it's any good, and a roof for the night. We pay well.",
+	"maera": "We're traders. We want fish, and somewhere dry to sleep. That's all.",
+	"ithrae": "We'd trade for fish, if anyone will sell to us. And we need a roof for the night.",
+	"tikkat": "Traders! Very honest traders. We want fish, and a roof, and absolutely nothing else. Look at my honest face.",
+	"lisbet": "Just traders, sweet. A bit of fish, a roof for the night, and we'll be out of your way by morning.",
+	"skee": "Traders. Skee and friends buy fish. And a roof, please. The marsh has things in it at night.",
+	"boddo": "Boddo has silver for fish. And Boddo wants a roof. One night. Thuug to Thuug.",
+}
+
+
 ## The first time the party comes in off the causeway: Orrun bars the way.
 static func meet_orrun() -> Array:
 	var host := _host()
@@ -91,14 +113,14 @@ static func meet_orrun() -> Array:
 	# One try each: who speaks for the party (a failed one only makes Orrun wary; the gate opens anyway).
 	out.append({"choice": "orrun", "options": [
 		{"t": "We've come for the old shrine out on the water. Something of ours was drowned there, long ago.",
-			"try": LehanQuests.attempt("marsh_orrun_truth", "talk", Game.EASY), "tip": "Tell him the truth.",
+			"lines": ORRUN_TRUTH_LINES, "try": LehanQuests.attempt("marsh_orrun_truth", "talk", Game.EASY), "tip": "Tell him the truth.",
 			"pass": [{"s": "orrun", "t": "The drowned house. Then you're fools."},
 				{"s": "orrun", "t": "But honest fools. Come in. Ubba will want to look at you."}, _fx("q:marsh_orrun=trust")],
 			"fail": [{"s": "orrun", "t": "The drowned house. Then you're fools."},
 				{"s": "orrun", "t": "Honest, maybe. But I don't like the look of you. Come in, keep to the boards, and know that I'm watching."},
 				_fx("q:marsh_orrun=wary")]},
 		{"t": "Traders. We want fish, and a roof for the night.",
-			"try": LehanQuests.attempt("marsh_orrun_lie", "talk", Game.HARD), "tip": "Say you're traders.",
+			"lines": ORRUN_LIE_LINES, "try": LehanQuests.attempt("marsh_orrun_lie", "talk", Game.HARD), "tip": "Say you're traders.",
 			"pass": [{"s": "orrun", "t": "Then Hett has fish, and the guest hut has a roof. Come in."}, _fx("q:marsh_orrun=trust")],
 			"fail": [{"s": "orrun", "t": "Traders. With those swords, and no goods. You lie badly, stranger. Come in anyway, the marsh is no place to sleep. But I'm watching you."},
 				_fx("q:marsh_orrun=wary")]},
@@ -162,6 +184,18 @@ static func _ubba() -> Array:
 
 ## After the party has seen the flooded hall: Ubba knows a children's rhyme about the drowned
 ## house that tells the stones' order. Friends of Oggal (or Ommuk) just get it; others must ask well.
+## Each speaker asks Ubba their own way (with Ommuk along, she sings without being asked).
+const UBBA_SONG_LINES := {
+	"joss": "Something in that basin has poisoned your water since before your grandmothers. Tell us what you know, and we'll drag it out.",
+	"maera": "Whatever's in that basin has been fouling your water for longer than anyone remembers. Help us, and we'll take it out.",
+	"ithrae": "Something in that basin has poisoned your water for longer than anyone can remember. I don't ask you to trust me. Only to help end it.",
+	"tikkat": "Whatever's in that basin has spoiled your water for ever and ever. Help us take it out! Someone brave will carry it. Not me.",
+	"lisbet": "Whatever's in that basin has been spoiling your water since before anyone remembers, love. Help us, and we'll carry it off.",
+	"skee": "Something bad is in that basin. It has poisoned your water a long, long time. Skee knows a curse when Skee sees one. Help us take it out.",
+	"boddo": "Grandmother. Something in that basin poisons Thuug water. Longer than anyone remembers. Help Boddo take it out.",
+}
+
+
 static func _song_ask(ommuk: Dictionary) -> Array:
 	var host := _host()
 	var sing: Array = [
@@ -180,7 +214,7 @@ static func _song_ask(ommuk: Dictionary) -> Array:
 	# One try each; once all have failed, clearing Moss's pens (or the carvings, or the spirit) is the way.
 	out.append({"choice": "song", "options": [
 		{"t": "Whatever is in that basin has poisoned your water for longer than anyone can remember. Help us take it out.",
-			"try": LehanQuests.attempt("marsh_song_ask", "talk", Game.NORMAL), "tip": "Ask her for the sake of whatever is down there.",
+			"lines": UBBA_SONG_LINES, "try": LehanQuests.attempt("marsh_song_ask", "talk", Game.NORMAL), "tip": "Ask her for the sake of whatever is down there.",
 			"pass": sing,
 			"fail": [{"s": "ubba", "t": "Pretty words. Clear Moss's pens, and then we'll talk about songs."}]},
 		{"t": "Leave it for now.", "silent": true, "after": []},
