@@ -1754,8 +1754,8 @@ levels.
 - **In the valley, a heat system like Aubermont's.** Outsiders are not welcome: the party must
   pass as Aeldroe, or not be seen for what they are. Non-Aeldroe keep the heat down by:
   - **dressing as Aeldroe:** Aeldroe clothes hide what they are at a glance; close up, a check.
-    **Only Humans can pass as Aeldroe** (Jacob): a Thuug or a Nisk can't, dressed or not, and
-    must stay out of sight (left at the hut, kept to back ways, or hidden by Fade);
+    **Only Humans can pass as Aeldroe** (Jacob): a Thuug or a Nisk can't, dressed or not.
+    **Thuug and Nisk leave the party and go to the nearest town with an inn**, to wait there;
   - **lying (Talk)** when questioned: from a far settlement, a servant, someone's guest;
   - **magic:** Glamour for the lie, and Fade (the Aeldroe spell found in Aubermont's library) to
     slip past unseen.
@@ -1786,9 +1786,18 @@ levels.
   where outsiders can't be; it cools as days pass. At the top, the elders' wardens come, and the
   spirit is in danger of being recognised. Aeldroe clothes from the ruins (old, a little out of
   fashion: a Lore or Talk check to carry off) or bought or taken in the valley.
+- **Leaving the party, anywhere:** a companion can leave, or be dismissed, at any time, not only
+  at an inn: they walk to the nearest town with an inn and wait there to be mustered again.
+- **Coming out of the cave into the valley, the party talks it over:** Ithrae points out that
+  Ommuk would never pass as an Aeldroe, and so on, companion by companion. Then the Thuug and Nisk
+  go back (by the leaving above).
+- **A Thuug or Nisk host:** the spirit can't stay in a host who can't go into the valley, so it
+  must move into a Human or Aeldroe companion first. That is what free travel, the third
+  remnant's power (Aubermont's), is for. **So the valley comes after the third remnant.**
 - **Open:** whether anyone in the valley notices the party came in by the sealed way; what
-  Ithrae (or Miraen) does in the valley; what a Thuug or Nisk companion does there (wait at the
-  hut, or come along hidden, at a cost in heat).
+  Ithrae (or Miraen) does in the valley; which town is nearest to the forest (Aubermont,
+  probably); whether the old host, left behind, remembers the spirit, and how they feel about
+  it.
 
 ### Wandering monsters you can see (agreed; built in the dungeons and the tunnels)
 
