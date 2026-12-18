@@ -1753,7 +1753,9 @@ levels.
   another Aeldroe follower, along.
 - **In the valley, a heat system like Aubermont's.** Outsiders are not welcome: the party must
   pass as Aeldroe, or not be seen for what they are. Non-Aeldroe keep the heat down by:
-  - **dressing as Aeldroe:** Aeldroe clothes hide what they are at a glance; close up, a check;
+  - **dressing as Aeldroe:** Aeldroe clothes hide what they are at a glance; close up, a check.
+    **Only Humans can pass as Aeldroe** (Jacob): a Thuug or a Nisk can't, dressed or not, and
+    must stay out of sight (left at the hut, kept to back ways, or hidden by Fade);
   - **lying (Talk)** when questioned: from a far settlement, a servant, someone's guest;
   - **magic:** Glamour for the lie, and Fade (the Aeldroe spell found in Aubermont's library) to
     slip past unseen.
@@ -1785,8 +1787,8 @@ levels.
   spirit is in danger of being recognised. Aeldroe clothes from the ruins (old, a little out of
   fashion: a Lore or Talk check to carry off) or bought or taken in the valley.
 - **Open:** whether anyone in the valley notices the party came in by the sealed way; what
-  Ithrae (or Miraen) does in the valley; whether a Thuug or a Nisk can pass as Aeldroe at all
-  (dressed, but too short, too broad), or only Humans can.
+  Ithrae (or Miraen) does in the valley; what a Thuug or Nisk companion does there (wait at the
+  hut, or come along hidden, at a cost in heat).
 
 ### Wandering monsters you can see (agreed; built in the dungeons and the tunnels)
 
