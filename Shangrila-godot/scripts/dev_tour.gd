@@ -835,7 +835,7 @@ func _open_pick(box: DialogueBox, p: int) -> int:
 
 ## Drives the newest dialogue box under `node`: skips to each choice and picks from `picks`
 ## (0 when they run out), until the conversation ends; then presses its closing button.
-func _drive(node: Node, picks: Array, shot := "") -> void:
+func _drive(node: Node, picks: Array, shot := "", flash_shot := "") -> void:
 	var box: DialogueBox = null
 	for i in 40:
 		box = _find_box(node)
@@ -845,7 +845,11 @@ func _drive(node: Node, picks: Array, shot := "") -> void:
 	if box == null:
 		print("drive: no dialogue box")
 		return
+	var flashed := box.flashes
 	for i in 400:
+		if flash_shot != "" and box.flashes > flashed:
+			await _shot(flash_shot)   # a check's outcome, flashing on the line frame
+			flash_shot = ""
 		box.skip_to_choice()
 		if box.choosing != "":
 			if shot != "":
@@ -857,7 +861,7 @@ func _drive(node: Node, picks: Array, shot := "") -> void:
 		elif not box.running:
 			break
 		await get_tree().create_timer(0.05).timeout
-	print("  said: ", box.history.slice(-3))
+	print("  said: ", box.history.slice(-3), "  (outcomes flashed: %d)" % box.flashes)
 	if is_instance_valid(box):
 		box.finished.emit()   # the Goodbye / closing button
 	await get_tree().create_timer(0.4).timeout
@@ -2120,9 +2124,9 @@ func _north_road() -> void:
 	await get_tree().create_timer(0.4).timeout
 	m._modal_done.emit(true)
 	await get_tree().create_timer(3.5).timeout
-	await _drive(m.current, [2], "51b_toll_bridge")
+	await _drive(m.current, [2], "51b_toll_bridge", "51b2_ford_flash")
 	await get_tree().create_timer(2.0).timeout
-	await _drive(m.current, [0], "51c_gravedigger")
+	await _drive(m.current, [0], "51c_gravedigger", "51c2_dig_flash")
 	await get_tree().create_timer(2.5).timeout
 	m._modal_done.emit(true)
 	# The first sight of Aubermont, a cutscene, before its message.
@@ -2693,7 +2697,7 @@ func _marsh_road() -> void:
 	await get_tree().create_timer(2.0).timeout
 	await _drive(m.current, [0], "47c_salt_cart")
 	await get_tree().create_timer(2.0).timeout
-	await _drive(m.current, [2], "47d_night_camp")
+	await _drive(m.current, [0], "47d_night_camp", "47d2_watch_flash")
 	await get_tree().create_timer(2.5).timeout
 	await _shot("47e_arrival")
 	m._modal_done.emit(true)

@@ -56,6 +56,7 @@ var _queued: Array = []
 var journal := ""              # the quest this scene belongs to ("" for none)
 var journal_place := ""        # where it happens, the heading in the quest log
 var _journal_lines = null      # this scene's lines in the quest log, once it has any
+var flashes := 0               # outcomes shown so far (the tours check it)
 static var auto_pick := false  # the tours: a try is taken by the best who can, without asking
 
 var italic: SystemFont
@@ -195,6 +196,7 @@ func _next() -> void:
 		return
 	if st.has("result"):
 		flash_result(st.result, st.get("who", ""))
+		flashes += 1
 		_next()
 		return
 	if st.has("end"):
@@ -566,7 +568,10 @@ func choose(i: int) -> void:
 	elif o.get("silent", false):
 		log_line(mark + "[i]%s[/i]" % o.t, extra)
 	if o.has("ok"):
-		rest.append({"result": o.ok})
+		var who := ""
+		if o.has("checks") and o.checks.size() == 1:
+			who = String(o.checks[0].who.get("name", "")).split(" ")[0]
+		rest.append({"result": o.ok, "who": who})
 	rest.append_array(o.get("after", []))
 	_queued = []
 	choice_made.emit(id, i)
@@ -657,7 +662,7 @@ func flash_result(ok: bool, who := "") -> void:
 	add_child(stamp)
 	stamp.size = Vector2(260, 30)
 	stamp.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	stamp.position = Vector2(size.x - 274, 12)
+	stamp.position = Vector2(size.x - 274, -17)   # astride the frame's top edge, clear of the text
 	stamp.pivot_offset = stamp.size / 2
 	stamp.rotation = -0.06
 	stamp.scale = Vector2(1.4, 1.4)
