@@ -116,6 +116,21 @@ static func draw_monster(ci: CanvasItem, def: Dictionary, r: Rect2, dead: bool) 
 	var c := r.get_center()
 	var s := r.size.x / 64.0 * float(def.get("size", 1.0))
 	match def.shape:
+		"wolf":
+			# A grey wolf side on, head low and forward, tail out behind: lean, long-legged.
+			var dk := col.darkened(0.3)
+			for leg in [[-15, -17, dk], [-8, -6, col], [10, 8, dk], [16, 18, col]]:
+				ci.draw_line(c + Vector2(leg[0], 8) * s, c + Vector2(leg[1], 28) * s, leg[2], 3.2 * s)
+			ci.draw_polyline(PackedVector2Array([c + Vector2(-18, 0) * s, c + Vector2(-27, 5) * s, c + Vector2(-32, 13) * s]), dk, 4.5 * s)
+			ci.draw_colored_polygon(_ell(c + Vector2(-1, 4) * s, 19 * s, 8 * s), col)
+			ci.draw_colored_polygon(_ell(c + Vector2(13, 3) * s, 9 * s, 10 * s), col.lightened(0.08))   # the ruff
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(15, -5) * s, c + Vector2(23, -11) * s, c + Vector2(31, -7) * s,
+				c + Vector2(37, -1) * s, c + Vector2(34, 2) * s, c + Vector2(25, 3) * s, c + Vector2(18, 4) * s]), col.lightened(0.04))
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(21, -10) * s, c + Vector2(23, -17) * s, c + Vector2(26, -11) * s]), dk)
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(25, -10) * s, c + Vector2(28, -16) * s, c + Vector2(29, -9) * s]), dk)
+			ci.draw_circle(c + Vector2(36, -1) * s, 1.4 * s, Color(0.08, 0.08, 0.08))   # the nose
+			ci.draw_circle(c + Vector2(28, -6) * s, 1.4 * s, Color("#e8c040") if not dead else eye)
+			ci.draw_line(c + Vector2(30, 1.5) * s, c + Vector2(35, 1) * s, dk.darkened(0.3), 0.8 * s)   # the mouth
 		"leech":
 			# A bog leech: a fat, ringed worm rearing up, with a round sucking mouth.
 			var pts := [Vector2(-22, 24), Vector2(-12, 26), Vector2(0, 22), Vector2(8, 10), Vector2(10, -4), Vector2(6, -16)]

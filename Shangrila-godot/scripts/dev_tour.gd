@@ -13,6 +13,7 @@ var part := ""
 
 func _ready() -> void:
 	Wanderers.random_spawns = false   # the tour places its own wandering monsters (see _wanderers_demo)
+	RoadEncounters.enabled = false   # no chance meetings on the road, but in the "roads" part
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--tour="):
 			out = a.substr(7)
@@ -38,6 +39,8 @@ func _ready() -> void:
 		_battle_part.call_deferred()
 	elif part == "road":
 		_road_part.call_deferred()
+	elif part == "roads":
+		_roads_part.call_deferred()
 	elif part == "magic":
 		_magic_part.call_deferred()
 	elif part == "marsh":
@@ -1476,6 +1479,110 @@ func _mines_will() -> void:
 	await _wounds_and_saves()
 	await _stacks_and_smith()
 	get_tree().quit()
+
+
+## Chance meetings on the road (RoadEncounters): how often each road gives a scene or a fight;
+## every scene played once from the world map (some ending in a fight), a few of the fights; a real
+## trip that meets one; the Lion token at the hill gate.
+func _roads_part() -> void:
+	var m: Node = Game.main
+	RoadEncounters.enabled = true
+	Checkpoints.start("aubermont", "joss")
+	await get_tree().create_timer(1.0).timeout
+	for road in ["hills", "marsh", "north"]:
+		var n := {"scene": 0, "fight": 0, "none": 0}
+		for k in 300:
+			var r := RoadEncounters.roll(road, 3)
+			n["none" if r == "" else ("fight" if r.begins_with("fight:") else "scene")] += 1
+		print("roads: ", road, " over 300 days: ", n)
+	m.goto("world")
+	await get_tree().create_timer(0.8).timeout
+	var world: Node = m.current
+	var plays := [["tinker", [1]], ["lost_child", [0]], ["storm", [0]], ["fortune", [0]], ["old_stone", [1]],
+		["goblin_camp", [1]], ["false_toll", [2]], ["eel_net", [0]], ["players", [1]], ["pilgrims", [1]],
+		["deserter", [0]], ["courier", [0]], ["grey_diggers", [1]], ["fight:wolf:3", []], ["fight:bog_leech:4", []], ["fight:orc:2", []]]
+	var n_shot := 0
+	for p in plays:
+		var silver0 := Game.party_silver()
+		var food0 := Game.food_days()
+		var lines := await _road_meet(world, p[0], p[1].duplicate(), "60%s_road_%s" % ["abcdefghijklmnop"[n_shot], p[0].replace(":", "_")])
+		n_shot += 1
+		print("roads: ", p[0], " -> silver ", silver0, "->", Game.party_silver(), " food ", snappedf(food0, 0.1), "->", snappedf(Game.food_days(), 0.1),
+			" hits ", Game.party.map(func(c): return c.hits), "\n    ", lines)
+		for c in Game.party:
+			c.hits = c.max_hits
+			c.health = 100
+	print("roads: seen ", Game.story.get("road_seen", []), " lion token ", LehanQuests.get_q("road_lion_token"), " sheaf token ", LehanQuests.get_q("road_sheaf_token"))
+	# A real trip: four days, meeting the wolves on the way.
+	RoadEncounters.forced = "fight:wolf:3"
+	var state := {"done": false}
+	(func():
+		await world._travel_days("lehan", 4, {})
+		state.done = true).call()
+	var met := false
+	for k in 600:
+		if state.done:
+			break
+		for ch in world.get_children():
+			if ch is BattleWindow:
+				met = true
+				if not ch.spirit_btns[2].disabled:
+					ch._on_spirit("none")
+			elif ch is DialogueBox and ch.visible:
+				if ch.running:
+					ch.skip_to_choice()
+				elif ch.choosing == "":
+					ch.finished.emit()
+		if m.modal_open:
+			m._modal_done.emit(true)
+		await get_tree().create_timer(0.1).timeout
+	print("roads: the trip met wolves ", met, " now at ", Game.location, " day ", Game.day)
+	# The Lion token at the hill gate.
+	LehanQuests.state().erase("aub_hill")
+	var hg := AubermontData.talk("2")
+	for st in hg:
+		if st.has("choice"):
+			for o in st.options:
+				print("roads: hill gate option ", o.t, " ok ", o.get("ok", "(no check)"))
+	print("roads part done")
+	get_tree().quit()
+
+
+## Plays one chance encounter on the world map, choosing `picks` in turn, through any fight.
+func _road_meet(world: Node, id: String, picks: Array, shot: String) -> Array:
+	var state := {"done": false}
+	var said: Array = []
+	(func():
+		await world.encounter(id, 1)
+		state.done = true).call()
+	var shot_taken := false
+	var rounds := 0
+	for k in 900:
+		if state.done:
+			break
+		for ch in world.get_children():
+			if ch is BattleWindow and ch.is_inside_tree():
+				if not ch.spirit_btns[2].disabled:
+					rounds += 1
+					if rounds == 2 and not shot_taken:
+						await _shot(shot + "_fight")
+					ch._on_spirit("none")
+			elif ch is DialogueBox and ch.visible and not ch.is_queued_for_deletion():
+				if ch.running:
+					ch.skip_to_choice()
+				if ch.choosing != "":
+					if not shot_taken:
+						await _shot(shot)
+						shot_taken = true
+					var pick: int = picks.pop_front() if not picks.is_empty() else 0
+					pick = mini(pick, ch.choice_step.options.size() - 1)
+					print("  choice %s: %s" % [ch.choosing, ch.choice_step.options[pick].t])
+					ch.choose(pick)
+				elif not ch.running:
+					said = ch.history.slice(-3)
+					ch.finished.emit()
+		await get_tree().create_timer(0.1).timeout
+	return said
 
 
 ## Magic (Spells): every class's book, each fight spell cast once, the field spells (Knit the

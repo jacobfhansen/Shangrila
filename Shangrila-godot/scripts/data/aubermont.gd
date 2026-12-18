@@ -374,18 +374,23 @@ static func _hillguard() -> Array:
 		return out
 	# The ways up: a bribe, a story (hired swords for the Lion's feast), or Aldric's scholar's seal.
 	var talker := LehanQuests.best("talk")
-	var ok := Game.check(talker, "talk", Game.HARD)
+	var token := q("road_lion_token") != ""   # the deserter's lion token, from the north road
+	var ok := token or Game.check(talker, "talk", Game.HARD)
 	var up := [{"n": "Voss steps aside, and the iron gate swings open on a street that climbs, wide and clean and quiet, between high walls."},
 		{"n": "(The way up the hill is open to you now.)"}]
 	var opts: Array = []
 	opts.append({"t": "Slip him something for his trouble (15 silver).", "silent": true, "tip": "Needs 15 silver in the party purse",
 		"after": [_fx("pay:15"), {"s": "hillguard", "a": "pocketing it without looking", "t": "Deliveries. Of course. I'll remember your faces, so don't make me sorry."}, _fx("q:aub_hill=bribed")] + up})
-	opts.append({"t": "Say you're hired swords for the Lion house's feast, come to see the ground.", "silent": true, "say": host, "ok": ok,
-		"checks": [LehanQuests.chk(talker, "talk", Game.HARD)],
+	var lion: Dictionary = {"t": "Show the Lion token, and say you're hired swords for their feast." if token
+		else "Say you're hired swords for the Lion house's feast, come to see the ground.", "silent": true, "say": host,
 		"after": ([{"s": host, "t": "The Lion house hired us for Founders' Night. Extra blades at the door. Their captain wants us to walk the ground first."},
 			{"s": "hillguard", "t": "The Lions would. They trust nobody, and they're right. Go on, then."}, _fx("q:aub_hill=talked")] + up) if ok
 			else [{"s": host, "t": "The Lion house hired us for Founders' Night. Extra blades at the door."},
-				{"s": "hillguard", "t": "Did they. Then they'll have given you a token with a lion on it. No? Then no."}, _fx("heat:1")]})
+				{"s": "hillguard", "t": "Did they. Then they'll have given you a token with a lion on it. No? Then no."}, _fx("heat:1")]}
+	if not token:
+		lion["ok"] = ok
+		lion["checks"] = [LehanQuests.chk(talker, "talk", Game.HARD)]
+	opts.append(lion)
 	if gone("aldric") and Game.party.any(func(c): return c.get("recruit", "") == "aldric"):
 		opts.append({"t": "Let Aldric show his scholar's seal.", "silent": true,
 			"after": [{"s": "aldric", "t": "Aldric Thorne, reader to the House of the Wheel's library. These are my assistants."},
@@ -933,6 +938,7 @@ static func _sheaf() -> Array:
 	var host := _host()
 	var talker := LehanQuests.best("talk")
 	var pious := Game.party.any(func(c): return "Pious" in c.get("traits", []))
+	pious = pious or q("road_sheaf_token") != ""   # the pilgrims' token: she talks
 	var ok := pious or Game.check(talker, "talk", Game.NORMAL)
 	if sheaf_shut() and q("aub_sheaf") != "mourners":
 		var shut: Array = [{"n": "The Sheaf's gate is shut and hung with grey cloth, and the bread line is gone. A notice on the post, in a fine hand: the house keeps its mourning, and receives no one until after Founders' Night."}]

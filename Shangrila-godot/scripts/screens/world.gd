@@ -173,9 +173,15 @@ func _travel_days(key: String, days: int, scenes: Dictionary) -> void:
 	var a: Vector2 = Game.LOCATIONS[Game.location].at
 	var lines := ["After %d day%s on the road the party reaches %s." % [days, "" if days == 1 else "s", loc.name]]
 	var road: GDScript = NorthRoad if key == "aubermont" else MarshRoad   # whose road scenes
+	var road_key := RoadEncounters.road(Game.location, key)
+	var met := 0   # chance encounters so far this trip
 	var box: DialogueBox = null
 	for d in days:
 		await _move_marker(a, loc.at, float(d) / days, float(d + 1) / days, 1.4)
+		var chance := "" if scenes.has(d + 1) or met >= RoadEncounters.MAX_PER_TRIP else RoadEncounters.roll(road_key, days)
+		if chance != "":
+			met += 1
+			await encounter(chance, d + 1)
 		if scenes.has(d + 1):
 			if box == null:
 				box = DialogueBox.new()
@@ -211,6 +217,43 @@ func _travel_days(key: String, days: int, scenes: Dictionary) -> void:
 		await cut.done
 		await Game.main.message(NorthRoad.first_sight())
 	Game.main.goto(loc.screen if loc.screen != "" else "world")
+
+
+## A chance encounter on the road (RoadEncounters): a scene, a fight, or a scene that ends in one.
+func encounter(id: String, day: int) -> void:
+	info.text = "Day %d on the road." % day
+	var host: String = Game.story.get("host", "")
+	var box := DialogueBox.new()
+	box.cast = RoadEncounters.cast()
+	box.host = host
+	Ui.place(box, Rect2(20, 52, 600, 248))
+	add_child(box)
+	box.effect.connect(func(fx: String):
+		var l := RoadEncounters.apply(fx)
+		if l != "":
+			box.log_line(l))
+	box.play(RoadEncounters.scene(id))
+	await box.finished
+	var fight := RoadEncounters.take_fight()
+	if not fight.is_empty():
+		box.visible = false
+		var battle := BattleWindow.new()
+		battle.title = RoadEncounters.fight_title(id)
+		battle.box = box
+		for i in Game.party.size():
+			if LehanQuests.key_of(Game.party[i]) == host:
+				battle.host_index = i
+		Ui.place(battle, MAP_RECT)
+		add_child(battle)
+		battle.start(fight)
+		var r: Array = await battle.done
+		battle.queue_free()
+		box.visible = true
+		box.play(RoadEncounters.after_fight(id, r[0]))
+		await box.finished
+	box.show_buttons([["Go on", func(): box.finished.emit()]])
+	await box.finished
+	box.queue_free()
 
 
 func _on_quests() -> void:

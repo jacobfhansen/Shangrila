@@ -51,6 +51,8 @@ const MONSTERS := {
 		"dmg": [2, 7], "speed": 1, "coins": [1, 5], "max": 1, "shape": "oath_knight", "col": "#9a9890", "verb": "cleaves",
 		"undead": true, "oath": true},
 	# The Thuug marshes, around the Drowned Shrine.
+	"wolf": {"name": "Wolf", "plural": "Wolves", "lvl": 2, "hp": [3, 6], "def": 7, "atk": 2, "dmg": [1, 4],
+		"speed": 4, "coins": [0, 0], "max": 6, "shape": "wolf", "col": "#7a7268", "verb": "bites"},
 	"bog_leech": {"name": "Bog Leech", "plural": "Bog Leeches", "lvl": 2, "hp": [2, 5], "def": 6, "atk": 2, "dmg": [1, 3],
 		"speed": 2, "coins": [0, 0], "max": 6, "shape": "leech", "col": "#4a3434", "verb": "latches onto"},
 	"reed_stalker": {"name": "Reed Stalker", "plural": "Reed Stalkers", "lvl": 4, "hp": [6, 10], "def": 8, "atk": 4,

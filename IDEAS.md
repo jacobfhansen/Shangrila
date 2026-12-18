@@ -1702,6 +1702,32 @@ place: to look at only, travelling is still done by leaving town. M again or Esc
 "Town plan" goes back. Oggal has no plan, so its Map button (M) shows the world map at once.
 Built in Lehan's streets, Aubermont and Oggal (`WorldGlance`).
 
+### Encounters on the road (Jacob's idea; built)
+Jacob: "a number of random encounters for when travelling on the world map. Some should just be
+monster encounters, but most should be like the already created ones" (the salt cart, the night
+camp, the toll bridge, Odo).
+- **When:** each day of travel without a scene of its own, 30% (20% on a one-day hop), at most
+  two a trip, and only once the party is on the road for real (after the first road to Lehan).
+  About 70% are scenes; each scene is met once (`Game.story.road_seen`); fights repeat.
+- **The roads:** "hills" (Lehan, the mines, the old shrine), "marsh" (to Oggal), "north" (to
+  Aubermont). Scenes and fights belong to their road.
+- **The scenes (13):** Old Pim the tinker (herbs; haggle; news), the lost boy Tobin (Survival or
+  Perception; food), a storm (shelter, or soaked), Mother Sallow the hedge witch (she sees two
+  lives in the host's hand, one very old, "it wants something back that was never its own"), an
+  old ring-carved stone where the king once drank (Lore, or the host touches it: a memory and a
+  nosebleed), a goblin camp (search it, or wait for them); on the causeway false toll men (pay,
+  call the bluff, easier with a Thuug, or a fight) and Thuug fishers with a snagged net; on the
+  north road Fennick's Players rehearsing *The Tyrant's Fall* (the spirit is outraged: "I wasn't
+  fat"), Sheaf pilgrims in grey singing the coronation hymn (a Pious companion gets their token:
+  the Sheaf's almoner talks), a deserter from the Lions' hired swords (share food: his Lion token
+  gets the party past Voss), a courier for the Wheel with a lame horse, and grey men digging up an
+  old stone for the hill (listen, drive them off, or let them).
+- **The fights:** wolves (new, with their own paper figure), goblins, brigands, orcs; bog
+  leeches, reed stalkers, marsh lights, a mire toad. In the battle window, like the first ambush:
+  nobody dies, a lost fight costs half the silver.
+- **Open:** more scenes as the world grows (the Aeldroe valley road); a scene or two that only
+  happens after something in the story (e.g. once the Lions' plot is known).
+
 ### Wandering monsters you can see (agreed; built in the dungeons and the tunnels)
 
 Today a wandering encounter is a dice roll on a step: the combat screen just pops up. Instead the

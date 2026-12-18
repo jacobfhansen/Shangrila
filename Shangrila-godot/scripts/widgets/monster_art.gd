@@ -11,6 +11,7 @@ var pose := ""
 ## (30 for a figure standing on its feet), `lift` metres off the floor (things that fly).
 const STANCE := {
 	"rat": {"scale": 0.42, "foot": 19},
+	"wolf": {"scale": 0.6, "foot": 28},
 	"bat": {"scale": 0.38, "foot": 0, "lift": 1.4},
 }
 

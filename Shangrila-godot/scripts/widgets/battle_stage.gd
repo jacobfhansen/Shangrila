@@ -30,7 +30,7 @@ static var _speed_loaded := false
 
 ## How a fighter stands on the stage, mirrored from MonsterArt.STANCE but less extreme: a rat is
 ## small, but must still be seen.
-const STAGE_STANCE := {"rat": {"scale": 0.62, "foot": 19}, "bat": {"scale": 0.6, "foot": 0, "lift": 26}}
+const STAGE_STANCE := {"rat": {"scale": 0.62, "foot": 19}, "wolf": {"scale": 0.8, "foot": 28}, "bat": {"scale": 0.6, "foot": 0, "lift": 26}}
 
 var combat: Combat
 var host_index := -1
