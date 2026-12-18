@@ -100,6 +100,9 @@ func _ready() -> void:
 	elif area.district == "docks" and not Game.story.get("docks_entered", false):
 		Game.story["docks_entered"] = true
 		_dialog.call_deferred("The docks", AubermontData.docks_arrival())
+	elif Game.story.get("aubermont_entered", false) and AubermontData.heat_level() >= 3 \
+			and LehanQuests.get_q("aub_stopped") != str(Game.day):
+		_dialog.call_deferred("The watch", AubermontData.patrol())   # Wanted: stopped in the street
 
 
 func _arrival() -> void:
@@ -127,7 +130,7 @@ func _after_move() -> void:
 				"morvane": "Ahead: the black gate of House Morvane, the tower and the key above it.",
 				"servants": "Ahead: the servants' gate, a low wooden door in the black wall.",
 				"lion": "Ahead: the Lion house's gate, a yard of raked sand beyond the bars.",
-				"noble": "Ahead: the gate of a great house, shut.",
+				"noble": "Ahead: the gate of %s." % AubermontData.HOUSES[AubermontStreets.NOBLE.get(area.ahead(), "ship")].replace("The ", "the "),
 				"docks": "Ahead: steps going down between the houses, and a smell of salt.  Space to go down.",
 				"up": "Ahead: the steps back up to the river gate.  Space to go up.",
 				"tavern": "Ahead: the Gull and Anchor, its bow window lit.  Space to go in.",
@@ -276,9 +279,9 @@ func _use(t: Dictionary) -> void:
 				"temple":
 					await _dialog("The Temple of the Hours", AubermontData.temple())
 				"hill":
-					if LehanQuests.get_q("aub_hill") == "":
+					if not _hill_open():
 						await _dialog("The hill gate", AubermontData.talk("2"))
-					if LehanQuests.get_q("aub_hill") != "":
+					if _hill_open():
 						Game.main.goto("city", {"district": "hill", "at": "down"})
 				"down":
 					Game.main.goto("city", {"district": "gate", "at": "hill"})
@@ -289,7 +292,8 @@ func _use(t: Dictionary) -> void:
 				"lion":
 					await _dialog("The Lion house", AubermontData.lion_gate())
 				"noble":
-					await _dialog("A great house", AubermontData.noble_gate())
+					var house: String = AubermontStreets.NOBLE.get(area.ahead(), "ship")
+					await _dialog(AubermontData.HOUSES[house], AubermontData.noble_gate(house))
 				"docks":
 					Game.main.goto("city", {"district": "docks", "at": "up"})
 				"up":
@@ -298,6 +302,11 @@ func _use(t: Dictionary) -> void:
 					Game.main.goto("inn")
 				"warehouse":
 					await _dialog("The warehouse", AubermontData.warehouse(), "aub_thing")
+
+
+## The hill gate lets the party through: they have a way up, and aren't Watched (or paid today).
+func _hill_open() -> bool:
+	return LehanQuests.get_q("aub_hill") != "" and (AubermontData.heat_level() < 2 or LehanQuests.get_q("aub_pass_day") == str(Game.day))
 
 
 # ---------------------------------------------------------------- talking

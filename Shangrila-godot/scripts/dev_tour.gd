@@ -1693,8 +1693,85 @@ func _north_part() -> void:
 	Checkpoints.start("north", "joss")
 	await get_tree().create_timer(1.0).timeout
 	await _north_road()
+	await _doubt()
 	print("north part done")
 	get_tree().quit()
+
+
+## Doubt in Aubermont: the quest log's heat strip; Watched (the hill gate shut, then paid);
+## Wanted (the watch in the street, a night in the cells); the countdown (Hesk gone, the Lions
+## armed and their plot, the Sheaf's gate shut, the mate full up, and on the day itself where the
+## crates went); the heat cooling.
+func _doubt() -> void:
+	var m: Node = Game.main
+	if m.modal_open:
+		m._modal_done.emit(true)
+	Game.location = "aubermont"
+	Game.party = Game.party.filter(func(c): return c.get("recruit", "") != "aldric")   # no Aldric this time
+	LehanQuests.state().erase("aub_lions")
+	LehanQuests.state().erase("aub_hesk")
+	LehanQuests.state().erase("aub_odo_hesk")
+	m.goto("city", {"district": "gate", "at": "inn"})
+	await get_tree().create_timer(1.0).timeout
+	await _drive(m.current, [])
+	print("doubt: day ", Game.day, " founders on ", AubermontData.founders_day(), " (", AubermontData.days_left(), " left) heat ", AubermontData.heat())
+	QuestLog.open()
+	await get_tree().create_timer(0.3).timeout
+	for ch in m.get_children():
+		if ch is QuestLog:
+			ch._show("aubermont")
+			await get_tree().create_timer(0.3).timeout
+			await _shot("59a_log_heat")
+			ch.close()
+	# Watched: the hill gate shuts, until paid for the day.
+	print("doubt: ", AubermontData.add_heat(7 - AubermontData.heat()), " heat ", AubermontData.heat())
+	var c: Node = m.current
+	c.area.place_at("hill", true)
+	c.view.snap()
+	c._use_ahead()
+	await get_tree().create_timer(1.2).timeout
+	await _drive(m.current, [1], "59b_hill_shut")
+	print("doubt: watched, hill open ", m.current._hill_open(), " district ", m.current.area.district)
+	# Wanted: coming into a district, the watch; going quietly, a night in the cells.
+	print("doubt: ", AubermontData.add_heat(3), " heat ", AubermontData.heat())
+	var day0 := Game.day
+	m.goto("city", {"district": "oldtown", "at": "rivergate"})
+	await get_tree().create_timer(1.2).timeout
+	await _drive(m.current, [3], "59c_watch")
+	print("doubt: after the cells, day ", Game.day, " (was ", day0, ") heat ", AubermontData.heat(), " ", AubermontData.HEAT_LEVELS[AubermontData.heat_level()],
+		" stopped ", LehanQuests.get_q("aub_stopped"))
+	# Lying low cools it.
+	Game.pass_days(2)
+	print("doubt: two days lying low, heat ", AubermontData.heat(), " days left ", AubermontData.days_left())
+	# The countdown: four days left.
+	Game.day = AubermontData.founders_day() - 4
+	print("doubt: 4 days left; hesk gone ", AubermontData.gone("hesk"), " lions armed ", AubermontData.lions_armed(), " sheaf shut ", AubermontData.sheaf_shut(), " porters full ", AubermontData.porters_full())
+	for who in [["odo", AubermontData.talk("8")], ["sheaf", AubermontData.noble_gate("sheaf")], ["lion", AubermontData.lion_gate()]]:
+		var said: Array = who[1].filter(func(st): return st.has("t") or st.has("n")).map(func(st): return st.get("t", st.get("n", "")).left(110))
+		print("doubt: ", who[0], ": ", said.slice(-3))
+		for st in who[1]:
+			if st.has("fx"):
+				AubermontData.apply(st.fx)
+	print("doubt: lions ", LehanQuests.get_q("aub_lions"))
+	Game.day = AubermontData.founders_day() - 1
+	print("doubt: crier, 1 day: ", AubermontData.talk("3")[0].t.left(60))
+	print("doubt: mate: ", AubermontData.black_ship().filter(func(st): return st.get("s", "") == "mate").map(func(st): return st.t))
+	Game.day = AubermontData.founders_day()
+	LehanQuests.state().erase("aub_porters")
+	var wat := AubermontData.talk("d")
+	for st in wat:
+		if st.has("fx"):
+			AubermontData.apply(st.fx)
+	print("doubt: the day itself, Wat: ", wat.filter(func(st): return st.has("t")).map(func(st): return st.t.left(90)), " crates ", LehanQuests.get_q("aub_crates"))
+	print("doubt: spirit's clues ", SpiritData.lore().map(func(k): return k.title))
+	QuestLog.open()
+	await get_tree().create_timer(0.3).timeout
+	for ch in m.get_children():
+		if ch is QuestLog:
+			ch._show("aubermont")
+			await get_tree().create_timer(0.3).timeout
+			await _shot("59d_log_tonight")
+			ch.close()
 
 
 ## The shrine grounds: in from Oggal, the carving, the three sigils (one behind the Reed Stalkers),
@@ -2055,7 +2132,8 @@ func _hill() -> void:
 		await get_tree().create_timer(0.5).timeout
 		await _shot(v[2])
 	for stop in [[Vector2i(12, 5), 0, [0], "54g_morvane_gate"], [Vector2i(16, 2), 3, [1], "54h_bett"], [Vector2i(16, 2), 0, [], ""],
-			[Vector2i(5, 6), 2, [], ""], [Vector2i(15, 6), 2, [], ""], [Vector2i(11, 5), 2, [], ""]]:
+			[Vector2i(5, 6), 2, [], ""], [Vector2i(15, 6), 2, [], "54j_sheaf"], [Vector2i(3, 5), 0, [0], "54k_ship_house"],
+			[Vector2i(19, 5), 0, [0, 0], "54l_wheel"], [Vector2i(11, 5), 2, [], ""]]:
 		var cc: Node = m.current
 		cc.area.pos = stop[0]
 		cc.area.facing = stop[1]
@@ -2067,6 +2145,9 @@ func _hill() -> void:
 		await _drive(m.current, stop[2], stop[3])
 	print("hill: gate ", LehanQuests.get_q("aub_gate"), " chain ", LehanQuests.get_q("aub_chain"), " servants ", LehanQuests.get_q("aub_servants"),
 		" drain ", LehanQuests.get_q("aub_drain"), " ysolde ", LehanQuests.get_q("aub_ysolde"), " invite ", LehanQuests.get_q("aub_invite"))
+	print("hill: sheaf ", LehanQuests.get_q("aub_sheaf"), " ship house ", LehanQuests.get_q("aub_shiphouse"), " wheel ", LehanQuests.get_q("aub_wheel"),
+		" insight told ", LehanQuests.get_q("aub_insight"), " heat ", AubermontData.heat(), " (", AubermontData.HEAT_LEVELS[AubermontData.heat_level()], ") day ", Game.day,
+		" founders in ", AubermontData.days_left())
 	var cm: Node = m.current
 	cm.map_btn.button_pressed = true
 	cm._on_map()

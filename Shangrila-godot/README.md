@@ -429,22 +429,38 @@ and the status line names them; the others lie in ambush and are only met by ste
   burning in the hearth.
 - **Aubermont, the old town:** west through the arch, a second district (each district is its
   own street map in `AubermontStreets.DISTRICTS`). The Great Library, where the Founders' roll
-  names House Morvane (a reader's token and Lore, Aldric Thorne's help, or the closed stacks by
+  gives each house its oath and names House Morvane keepers of the key, though a later hand says
+  they gave it up to another house (a reader's token and Lore, Aldric Thorne's help, or the closed stacks by
   stealth); Aldric offers to join (with Insight the spirit sees he is Deceitful). The Temple of
   the Hours (the Morvanes pay for its bells; its choir sings at their feast, through the servants'
   gate). Odo Brakk in the graveyard (joins if the party treated him well on the road), Mother
-  Hesk (the runaway's mother: the iron door with no keyhole in the Morvane cellars), and a man in
-  grey watching from an alley.
+  Hesk (the runaway's mother: an iron door with no keyhole under an old tower, in one of the two
+  houses he served), and a man in grey watching from an alley.
 - **Aubermont, the hill:** past Sergeant Voss (a bribe, a story about hired swords for the Lion
   house, or Aldric's scholar's seal), an avenue between the great houses, pale stone and iron
   gates, and House Morvane in black with its old tower behind. The Morvane gate (turned away;
   watch it and see the steward's chain: a ward-stone disc, the vault's key), Bett at the
   servants' gate (the feast night: the choir at the second bell, the guards' cider at midnight,
   the vault under the old tower and a grating to the drains), a drain grate with Sasska's chalk
-  mark, and Ysolde Marrin at the Lion house (empty chairs at the Lions' feast table). "Start
-  at..." has "Aubermont, the river gate".
+  mark, Ysolde Marrin at the Lion house (empty chairs at the Lions' feast table), and the gates
+  of the Ship, the Wheel and the Sheaf. "Start at..." has "Aubermont, the river gate".
+- **Doubt in Aubermont:** the clues no longer all point at the Morvanes. Each of the other houses
+  is guilty of something: the Ship smuggles with Sasska's people (the black ship flies their
+  pennant), the Wheel is nearly ruined (it owns the toll and notes everyone from Lehan), the Lions
+  mean to break the Morvanes at the feast with hired swords, and the Sheaf, in grey, mourn the old
+  king in secret. The Morvanes give alms and are kindly spoken of. Witnesses disagree (Nan knew
+  Pell in the Sheaf's coat, Odo as a Morvane footman), and Insight shows what people are, not
+  whose side they are on. **Heat** (shown on the quest log's Aubermont page, with the days to
+  Founders' Night): asking loudly, Aldric's reports, being seen at the Morvane gate, failed tricks
+  and a robbed dead man raise it; it cools a point a day. Noticed: the crier describes you.
+  Watched: the hill gate is shut (or 20 silver for the day). Wanted: the watch stops you coming
+  into a district (talk, pay, run, or a night in the cells). **The countdown:** Founders' Night
+  is nine days after you arrive, and the city moves meanwhile: Mother Hesk is found in the river
+  if nobody has told her about Pell, the Lions arm and Ysolde tells of their plot, the Sheaf shut
+  their gate for their mourning, the mate stops hiring porters, and on the day itself Wat saw
+  where the crates went.
 - **Aubermont, the docks:** down the steps from the river gate to a quay on the harbour: two
-  piers on black piles, a merchant ship and the black Morvane ship moored at them, and the open
+  piers on black piles, a merchant ship and the black ship moored at them, and the open
   sea beyond in the mist, with a lighthouse on the breakwater and gulls. The Gull and Anchor, a
   sailors' tavern, is a third inn with its own followers (1 silver a head a night). Wat Finney the
   dockhand (the black ship's cold crates go up the hill the night before Founders' Night, carried

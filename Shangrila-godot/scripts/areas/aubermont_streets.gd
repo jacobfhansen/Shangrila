@@ -128,6 +128,8 @@ const DISTRICTS := {
 		"ship": {"cell": Vector2i(5, 9), "dir": 1},
 	}},
 }
+## Which great house each of the hill's other gates belongs to (AubermontData.noble_gate).
+const NOBLE := {Vector2i(3, 4): "ship", Vector2i(19, 4): "wheel", Vector2i(15, 7): "sheaf"}
 ## The harbour: water, and the ships moored in it. No floor, no way through.
 const SEA := "~pPZ"
 ## Grand fronts: flat, tall stone, no jutting storeys (the library, the temple, the great houses).

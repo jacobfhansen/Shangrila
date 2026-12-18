@@ -64,7 +64,7 @@ static func _toll_bridge() -> Array:
 	var thuug := _of_race(Game.THUUG)
 	var out: Array = [
 		{"n": "On the second day the road comes down to the Aube, wide and brown and fast with snowmelt. A stone bridge crosses it, and on the bridge a pole across the road, a hut, and four men in grey-blue livery with halberds."},
-		{"s": "tollman", "t": "Bridge toll. %d a head, by order of the House. And where are you coming from?" % TOLL},
+		{"s": "tollman", "t": "Bridge toll. %d a head, by order of the House of the Wheel. And where are you coming from?" % TOLL},
 	]
 	var opts: Array = []
 	opts.append({"t": "Pay the toll (%d silver)." % price, "silent": true, "tip": "Needs %d silver in the party purse" % price,
@@ -76,7 +76,7 @@ static func _toll_bridge() -> Array:
 	opts.append({"t": "Talk your way across: you're pilgrims, bound for the temples of Aubermont.", "silent": true, "say": host,
 		"ok": ok_talk, "checks": [LehanQuests.chk(talker, "talk", Game.NORMAL)],
 		"after": ([{"s": host, "t": "Pilgrims, from the coast villages. We carry nothing but our prayers for the temples in the old town."},
-			{"s": "tollman", "t": "Pilgrims don't usually wear that much steel. But the House doesn't tax prayers. Go on, then."},
+			{"s": "tollman", "t": "Pilgrims don't usually wear that much steel. But the Wheel doesn't tax prayers. Go on, then."},
 			{"n": "As the pole goes up, one of the guards mutters to another: \"Not from Lehan, then. That's what they want to know about, the grey ones. Anyone from Lehan, anyone asking after old shrines.\""},
 			_fx("q:north_toll=talked"), _fx("xp:%s" % LehanQuests.CHECK_XP)] if ok_talk
 			else [{"s": host, "t": "Pilgrims, from the coast villages. We carry nothing but our prayers for the temples in the old town."},

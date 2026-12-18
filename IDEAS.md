@@ -2110,6 +2110,90 @@ sea, so it needs a harbour)
   islands to the west; whether the elder's words (truth, plea, lie) count toward redemption or
   relapse.
 
+**Doubt in Aubermont: whom to trust (agreed; built, see "As built" at its end)**
+Jacob, after earlier runs: the Morvanes are too obvious. Nearly every point in the city (Nan, the
+crest, the library roll, Amsel, Odo, Hesk, the gate, Bett, Wat, the grey man, Ysolde) points
+straight at them, and the house looks the part. Wanted: the tension of Bögenhafen in *The Enemy
+Within*, where the party doesn't know which respectable family to trust or blame.
+- **Decided: many suspects, one guilty.** House Morvane stays the sect. The clues are rewritten so
+  that three or four of the Founder houses look guilty, each of something, and the Morvanes look
+  the least suspicious of all, until the threads only meet late (the steward's chain, where the
+  crates really go, what is behind the iron door).
+- **Decided, the tools:**
+  - **The party as suspects.** Strangers from Lehan asking about shrines, a dead footman on the
+    road (worse if robbed), the reward for the runaway: the watch and the town come to suspect the
+    party.
+  - **Insight is not allegiance.** Insight shows a person's nature, not whose side they are on: an
+    honest servant can serve the sect faithfully, a liar can be on the party's side. The spirit
+    says so the first time ("Honest, yes. But honest to whom?").
+  - **Witnesses who contradict each other,** each sincere.
+  - **A real countdown:** Founders' Night in nine days, counted by days passed, and the suspects
+    act on their own while the party hesitates.
+
+**Proposals (to settle)**
+- **Every house guilty of something** (the Bögenhafen trick: real secrets, just not this one):
+  - **The Ship:** merchants. The black ship sails under their charter, her name painted out. They
+    carry anything for a fee and ask nothing, and they smuggle with Sasska's people. The crates are
+    theirs on paper.
+  - **The Wheel:** bankers. They own the toll bridge ("by order of the House": the toll men note
+    anyone from Lehan because Lehan's council owes them), and Aldric reads in their library. Their
+    secret: they are nearly ruined, and the feast is a show for a marriage that would save them.
+  - **The Lion:** the loudest accusers. Old rivals of the Morvanes, and they hire swords for
+    Founders' Night ("they trust nobody"). Their secret: they mean to shame or break the Morvanes
+    that night and take the first seat at the Founders' table. Ysolde believes in them, and is
+    used by them.
+  - **The Sheaf:** gentle, pious, patrons of the poor. They look most like the sect (a hidden
+    chapel with the king's face, men in grey at night, old shrine carvings), but they are the
+    opposite: the king's mourners, a quiet cult who keep his memory and believe he was wronged.
+    Possible allies of the spirit, and dangerous ones (they would want him back as he was).
+    Their grey is mourning grey, so "men in grey" no longer means one thing.
+  - **The Morvanes:** an old, kindly-seeming house. Alms at the gate every morning, the temple's
+    bells, servants who love the old lord. Their gloom is only age. The chiselled crest is told as
+    an old shame everybody knows ("a Morvane let a king die"), not as a secret.
+- **Rewritten clues (proposed):**
+  - The library roll: the fifth house's line is scraped off the roll too. The Founders' oath is
+    split among the houses ("the key, the oath, the door") and claimed by more than one.
+  - Pell served two houses (lent servants for the feasts): Nan says he ran from the Sheaf's
+    kitchens, Odo says he was a Morvane footman. Both are sincere.
+  - Wat says the crates go "up the hill"; which gate only shows on the night, or by following the
+    carts.
+  - The grey men are seen at the Sheaf's chapel and at the Morvane tower alike.
+  - The tower and the key from the dead man's pack: several houses have towers; the key is on the
+    city's own arms.
+- **The party as suspects (proposed): "heat".** Asking loudly, failed checks, Aldric telling his
+  masters, robbing the dead, being seen at two gates raise it. At steps: the crier names
+  "strangers from the south"; the hill gate closes to the party; the watch stops them in the
+  street (talk, pay, run, or a night in the cells, out by Sasska's help or a friend's word).
+  Lying low (a day at the inn, Stealth, the docks) cools it.
+- **The countdown (proposed):** each day the city moves: a witness leaves town or is found dead,
+  a house closes its gate, the crates go up, the Lions arm. Waiting closes doors, and some leads
+  are gone for good.
+- **As built** (Jacob: "the house secrets work, build it", and a Heat indicator on the quest
+  log's Aubermont page):
+  - The three other gates on the hill are now the Ship (Master Quayle, Deceitful; the bales carry
+    Sasska's chalk), the Wheel (a clerk who notes names; Lehan's debt; Aldric reads there; the
+    house is nearly ruined and the feast seals a match with the Lions) and the Sheaf (Almoner
+    Wenna in grey, giving bread; asked, the mourning and a glimpse of the chapel with the king's
+    crowned face). Ysolde, once the Lions arm, tells their plot.
+  - Rewritten: Nan (Pell in the Sheaf's coat), Odo (two sorts of grey), Hesk (he served the
+    Sheaf and the Morvanes; which tower he never said), the Founders' roll (each house's oath, and
+    the key given up by the Morvanes to an unnamed house), Amsel (the Morvanes' kindness, the
+    Sheaf's mourning), the Morvane gate (bread through the grille), Bett (a good house), Wat, the
+    sailor and the mate (the Ship's pennant; up the hill, to which house only the night tells),
+    the toll bridge (by order of the House of the Wheel). The spirit sheet's clues follow.
+  - Heat (`aub_heat`, cooling a point a day; Calm, Noticed, Watched, Wanted at 3, 6, 9): +3 for a
+    dead man robbed on the road, +2 each time Aldric reports (the library, his seal at the gate),
+    +1 for standing at the Morvane gate, watching it and failing, the stacks, the Lion lie, the
+    black ship, the grey man (when Aldric told), pressing Quayle, and names given at the Wheel.
+    The quest log shows four cards filling, the level, and the days to Founders' Night.
+  - The countdown (`aub_founders`, nine days from the first day in the city): Hesk dead at 5
+    days left if not yet told, the Lions armed at 6, the Sheaf shut at 4, no more porters at 2,
+    and on the day Wat saw the carts go in at the Morvanes' back (if the party weren't porters).
+    The day stays "tonight" until the heist is built.
+- **Open:** whether the Sheaf's mourners are a later ally (and the Lions' plot a scene of its own
+  on Founders' Night); what Founders' Night itself does with the porters, the Lions and the
+  heist (step 6).
+
 **Open questions**
 - The sect family's name (the dead servant's crest: a tower and a key).
 - Does the sect leader appear in person this chapter (a near miss), or only after the heist?

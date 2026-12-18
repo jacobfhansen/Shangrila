@@ -5,10 +5,15 @@ extends Control
 ## Opened with a Quests button or J; closed with Close, J or Esc.
 ## Cutscenes are kept where they happened, as a "Watch again" link, and all of them under
 ## "Cutscenes" at the end of the list.
+## Aubermont's quest has a strip over its text: the Heat (how much the city has noticed the
+## party, AubermontData.heat) and the days to Founders' Night.
 
 var list_box: Control
 var text: RichTextLabel
 var shown := ""
+var heat_strip: Control   # over Aubermont's text: the heat and the countdown
+const TEXT_RECT := Rect2(216, 68, 392, 380)
+const STRIP_H := 42
 const CUTSCENES := "*cutscenes"   # the list entry with every cutscene seen
 
 
@@ -54,8 +59,12 @@ func _ready() -> void:
 	text.add_theme_constant_override("paragraph_separation", 5)
 	text.meta_underlined = false
 	text.meta_clicked.connect(_on_meta)
-	Ui.place(text, Rect2(216, 68, 392, 380))   # sized before it enters the tree
+	Ui.place(text, TEXT_RECT)   # sized before it enters the tree
 	add_child(text)
+	heat_strip = Control.new()
+	heat_strip.visible = false
+	add_child(heat_strip)
+	Ui.place(heat_strip, Rect2(TEXT_RECT.position, Vector2(TEXT_RECT.size.x, STRIP_H)))
 
 	var quests := Journal.listed()
 	_build_list(quests)
@@ -104,6 +113,7 @@ func _show(key: String) -> void:
 	shown = key
 	for b in list_box.get_children():
 		b.button_pressed = b.get_meta("quest") == key
+	_heat(key == "aubermont" and Game.story.get("aubermont_entered", false))
 	if key == CUTSCENES:
 		_show_cutscenes()
 		return
@@ -127,6 +137,49 @@ func _show(key: String) -> void:
 		text.scroll_to_line(0)
 	else:
 		text.scroll_to_line.call_deferred(maxi(0, text.get_line_count() - 1))
+
+
+## The heat strip: four cards that fill as the city notices the party (a level every
+## AubermontData.HEAT_STEP points), the level's name, and the days to Founders' Night.
+func _heat(on: bool) -> void:
+	for ch in heat_strip.get_children():
+		ch.queue_free()
+	heat_strip.visible = on
+	var r := TEXT_RECT
+	if on:
+		r = Rect2(r.position + Vector2(0, STRIP_H), r.size - Vector2(0, STRIP_H))
+	Ui.place(text, r)
+	if not on:
+		return
+	var heat := AubermontData.heat()
+	var level := AubermontData.heat_level()
+	const COLS := [Color("#7a9a5a"), Color("#c8a040"), Color("#c8682a"), Color("#b0281e")]
+	Ui.label(heat_strip, "Heat", Vector2(0, 2), 14, Ui.GOLD)
+	for i in AubermontData.HEAT_LEVELS.size():
+		var x := 40.0 + i * 46.0
+		var back := ColorRect.new()
+		back.color = Color(0, 0, 0, 0.35)
+		back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		heat_strip.add_child(back)
+		Ui.place(back, Rect2(x, 6, 42, 12))
+		var part := clampf(float(heat - i * AubermontData.HEAT_STEP) / AubermontData.HEAT_STEP, 0.0, 1.0)
+		if part > 0.0:
+			var fill := ColorRect.new()
+			fill.color = COLS[i]
+			fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			heat_strip.add_child(fill)
+			Ui.place(fill, Rect2(x, 6, 42 * part, 12))
+	Ui.label(heat_strip, AubermontData.HEAT_LEVELS[level], Vector2(228, 2), 14, COLS[level] if heat > 0 else Ui.DIM)
+	var d := AubermontData.days_left()
+	var when := "Founders' Night: tonight" if d == 0 else ("Founders' Night: tomorrow" if d == 1 else "Founders' Night in %d days" % d)
+	Ui.label(heat_strip, when, Vector2(0, 22), 12, Ui.DIM, 392)
+	var rule := ColorRect.new()
+	rule.color = Color("#a07a40", 0.6)
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	heat_strip.add_child(rule)
+	Ui.place(rule, Rect2(0, STRIP_H - 3, 384, 1))
+	heat_strip.tooltip_text = Ui.tip("Heat: how much the city has noticed you. Asking loudly, being seen at the wrong gates, failed tricks and a robbed dead man raise it; it cools a point for every day you lie low.\nNoticed: people talk. Watched: the hill gate is shut to you. Wanted: the watch stops you in the street.")
+	heat_strip.mouse_filter = Control.MOUSE_FILTER_STOP
 
 
 func _show_cutscenes() -> void:
