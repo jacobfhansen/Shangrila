@@ -1800,8 +1800,8 @@ levels.
   spirit, the voice, the strength it lent.
   - **A penalty for some days** (decided): weaker for a while after the spirit leaves.
   - **How they take it depends on who they are** (decided; traits): some get jealous of the new
-    host, others see it differently. Ommuk, Pious, takes it as a divine punishment. Proposed for
-    the others: Maera, angry, jealous and bitter; Tikkat, frightened, relieved and ashamed of
+    host, others see it differently. Ommuk, Pious, takes it as a divine punishment. The others
+    (agreed): Maera, angry, jealous and bitter; Tikkat, frightened, relieved and ashamed of
     being relieved; Joss, the soldier, takes it like a dismissal; Ithrae, bookish, wants to
     understand what she lost. It shows in what they say when mustered again, and in their talk
     with the new host.
