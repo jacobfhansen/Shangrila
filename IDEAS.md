@@ -1734,7 +1734,9 @@ small map of its inside, and a cave entrance, which leads down into a larger dun
 levels.
 
 **Decided**
-- **Where:** on the road to the Aeldroe valley, the chapter after Aubermont.
+- **Where:** on the road to the Aeldroe valley, the chapter after Aubermont. **The valley lies
+  east of Aubermont, in the northern part of the mountains**, and the forest on the way there;
+  Aubermont is the nearest town with an inn.
 - **The forest is walked in first person, like Aubermont's streets:** an outdoor map with trees as
   paper flats, paths and clearings, and the hut and the cave mouth as its entrances.
 - **The hut is abandoned, with clues:** nobody is home. What is left tells what happened, and
@@ -1794,10 +1796,13 @@ levels.
 - **A Thuug or Nisk host:** the spirit can't stay in a host who can't go into the valley, so it
   must move into a Human or Aeldroe companion first. That is what free travel, the third
   remnant's power (Aubermont's), is for. **So the valley comes after the third remnant.**
+- **The old host, left behind, feels empty:** like an addict without his fix. They miss the
+  spirit, the voice, the strength it lent, and it shows: in what they say when mustered again,
+  maybe in their mood or abilities for a while, maybe in begging the spirit to come back.
 - **Open:** whether anyone in the valley notices the party came in by the sealed way; what
-  Ithrae (or Miraen) does in the valley; which town is nearest to the forest (Aubermont,
-  probably); whether the old host, left behind, remembers the spirit, and how they feel about
-  it.
+  Ithrae (or Miraen) does in the valley; how the old host's emptiness shows in play
+  (a penalty for some days, a scene at the inn, a craving that could make them a danger), and
+  whether it ever fades.
 
 ### Wandering monsters you can see (agreed; built in the dungeons and the tunnels)
 
