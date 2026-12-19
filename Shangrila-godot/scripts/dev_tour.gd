@@ -2526,12 +2526,18 @@ func _drains() -> void:
 		print("drains: recrossed to ", Game.pos, " facing ", Game.facing, " camera at ",
 			Vector2i(roundi(cam.x / DungeonView.CELL), roundi(cam.z / DungeonView.CELL)))
 	for look in [[Vector2i(8, 1), 0, "56d_drawing"], [Vector2i(1, 2), 3, "56e_tally"], [Vector2i(15, 8), 2, "56f_bricked"],
-			[Vector2i(15, 7), 0, "56g_boat"], [Vector2i(2, 6), 3, "56h_body"], [Vector2i(17, 1), 1, "56i_store"]]:
+			[Vector2i(2, 6), 3, "56h_body"], [Vector2i(17, 1), 1, "56i_store"]]:
 		await _mine_at(1, look[0], look[1])
 		await _shot(look[2])
 		m.current._on_examine()
 		await _drive(m.current, [])
 		await get_tree().create_timer(0.6).timeout
+	# The boat lies on the floor: walking onto it tells its story.
+	await _mine_step(1, Vector2i(15, 7), 0)
+	print("drains: stepped onto the boat at ", Game.pos)
+	await _shot("56g_boat")
+	await _drive(m.current, [])
+	await get_tree().create_timer(0.6).timeout
 	print("drains: clues ", ["d_trail", "d_drawing", "d_tally", "d_bricked", "d_boat", "d_charm", "d_chest_1c"].map(func(k): return LehanQuests.get_q(k)))
 	await _mine_at(1, Vector2i(10, 3), 1)
 	await _shot("56i2_dead_waiting")
@@ -2572,7 +2578,10 @@ func _drains() -> void:
 	await _shot("57b_record")
 	m.current._on_examine()
 	await _drive(m.current, [0])
-	await _mine_use(2, Vector2i(11, 5), 1, [])
+	await _mine_step(2, Vector2i(11, 5), 1)
+	print("drains: stepped onto the remains at ", Game.pos)
+	await _drive(m.current, [])
+	await get_tree().create_timer(0.6).timeout
 	await _mine_use(2, Vector2i(2, 1), 3, [], "")
 	print("drains: record ", LehanQuests.get_q("d_record"), " remains ", LehanQuests.get_q("d_remains"), " pearls ", not Game.holder_of(DrainsQuest.PEARLS).is_empty())
 	await _mine_at(2, Vector2i(6, 2), 0)
@@ -2582,11 +2591,24 @@ func _drains() -> void:
 	await get_tree().create_timer(1.0).timeout
 	await _mine_at(2, Vector2i(6, 2), 0)
 	await _shot("57e_gate_open")
+	# Where the B group stood (the dead gone with the tide): open water, not a wall.
+	await _mine_at(2, Vector2i(5, 3), 3)
+	await _shot("57e2_group_gone_deep")
 	print("drains: elder ", LehanQuests.get_q("d_elder"), " gate ", LehanQuests.get_q("d_gate"), " aub_thing ", LehanQuests.get_q("aub_thing"),
 		" end ", LehanQuests.get_q("aub_end"), " comb ", not Game.holder_of(DrainsQuest.COMB).is_empty(), " pearl ", not Game.holder_of(DrainsQuest.ELDER_PEARL).is_empty(),
 		" tide seen ", "tide" in CutoutScene.seen())
+	# Into the shaft's light: stay down, swim on through to the east, then back into it and up.
 	await _mine_at(2, Vector2i(5, 5), 1)
 	m.current._walk(0)
+	await get_tree().create_timer(0.8).timeout
+	await _drive(m.current, [1], "57f_shaft_choice")
+	await get_tree().create_timer(0.6).timeout
+	m.current._walk(0)
+	await get_tree().create_timer(0.8).timeout
+	print("drains: stayed down, level ", Game.mine_level, " at ", Game.pos)
+	m.current._walk(2)
+	await get_tree().create_timer(0.8).timeout
+	await _drive(m.current, [0])
 	await get_tree().create_timer(1.5).timeout
 	print("drains: up, level ", Game.mine_level, " at ", Game.pos)
 	print("drains: rejoined ", Game.party.map(func(c): return c.name) == before, " ", Game.party.map(func(c): return c.name), " left waiting ", Game.story.has("sump_wait"))

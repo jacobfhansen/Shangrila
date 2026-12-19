@@ -146,6 +146,7 @@ static func scene(lv: int, t: Dictionary) -> Array:
 		"body": return _body(t.done)
 		"chest": return _chest(t.key, t.done) if lv == 1 else _pearls(t.key, t.done)
 		"sump": return _sump()
+		"up": return _shaft()
 		"record": return _record()
 		"remains": return _remains()
 		"elder": return _elder(t.done)
@@ -308,6 +309,15 @@ static func _sump() -> Array:
 		out.append({"n": "(The shell charm only works worn at the neck.)"})
 	out.append({"n": "(Whoever can breathe under water can go down, Thuug and whoever wears a breath charm, as long as the host is among them. The others wait by the sump.)"})
 	return out
+
+
+## The shaft up to the old drains, in the deep: swum through, or up.
+static func _shaft() -> Array:
+	return [{"n": "Grey light falls down the shaft from the sump above. Up there is air, and the old drains."},
+		{"choice": "shaft", "options": [
+			{"t": "Swim up.", "silent": true, "after": [_fx("travel:1:up")]},
+			{"t": "Stay down here.", "silent": true, "after": []},
+		]}]
 
 
 ## Those who can't breathe under water stay by the sump (story "sump_wait", in party order).

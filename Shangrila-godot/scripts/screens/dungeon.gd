@@ -297,6 +297,14 @@ func _after_move() -> void:
 				"sigil": "Something in the mud", "pens": "The fish pens", "stone": "The flooded hall",
 				"hall": "The flooded hall"}[t.kind], Q.scene(Game.mine_level, t))
 			return
+		"up":
+			if Game.site == "drains":
+				_scene.call_deferred("The shaft", Q.scene(Game.mine_level, t))
+				return
+		"boat", "remains":
+			if not t.get("done", false):
+				_scene.call_deferred(_title(t), Q.scene(Game.mine_level, t))
+				return
 		"camp":
 			say("A camp. The party can rest here safely (Sleep).")
 			if Game.reach_checkpoint("dungeon"):
@@ -443,7 +451,7 @@ func _hint() -> void:
 	if Game.site == "drains":
 		match k:
 			"exit": text = "Ahead: the ladder up to Grell's warehouse (walk on, or Space)."
-			"up": text = "Ahead: a shaft of grey light: the way up to the drains."
+			"up": text = "Ahead: a shaft of grey light: the way up to the drains (walk into it)."
 			"pool": text = "Ahead: the deep channel, black water."
 			"chest": text = ("Ahead: a great clam shell." if Game.mine_level == 2 else "Ahead: a niche of stacked stones.") \
 				if not t.get("done", false) else "Ahead: an empty store."

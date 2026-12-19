@@ -1789,10 +1789,27 @@ levels.
     **Thuug and Nisk leave the party and go to the nearest town with an inn**, to wait there
     (Jacob: this uses "Splitting the party at obstacles": the secret way in is such an obstacle,
     the Thuug and Nisk wait there a few days and rejoin when the party comes back out the same
-    way; after that, or if it leaves the valley another way, they walk to the nearest inn);
+    way; after that, or if it leaves the valley another way, they walk to the nearest inn). Once
+    the beloved's family is won over with the Lady's Comb, they may come in: see below;
   - **lying (Talk)** when questioned: from a far settlement, a servant, someone's guest;
   - **magic:** Glamour for the lie, and Fade (the Aeldroe spell found in Aubermont's library) to
     slip past unseen.
+
+- **The Lady's Comb is an easy key** (Jacob; settled): the comb from the drains (optional, from
+  the drowned elder) is Aeldroe work, the king's beloved's. It is not a pass on its own; it takes
+  some effort:
+  - **The party goes in without its Thuug and Nisk** like any other party (they wait at the way
+    in, or go to the nearest inn), and the heat works as usual.
+  - **It has to find the right people:** an Aeldroe of the beloved's family, somewhere in the
+    valley.
+  - **Show them the comb, and choose the right words** (the talk can go wrong: the wrong answer,
+    a lie they see through, and they stay cold, or worse).
+  - **Then they become friendly** and take the party under their protection: **the heat is
+    gone**, and the party no longer has to keep it down by the other ways (dressing as Aeldroe,
+    lying, magic) or do whatever else the valley would ask of them for that.
+  - **From then on Thuug and Nisk may enter too** (Jacob), as long as they travel with the host
+    and the host carries the comb: the party can go back and fetch them.
+  Never required; only easier.
 
 **Proposals (to settle)**
 - **The forest:** old and dark, the trees getting paler and stranger toward the valley (the
@@ -2250,6 +2267,8 @@ sea, so it needs a harbour)
 - **Grell** pays thirty silver for any ending, and says something different for each (after the
   tide: every grating on the quay breathed last night, and the lads swore it was singing).
 - Values: see `DrainsQuest`. The quest log keeps the drains under "The Thing in the Warehouse".
+- **The Lady's Comb removes the heat in the Aeldroe valley** (Jacob): shown to an Aeldroe of the
+  beloved's family, with the right words; then Thuug and Nisk may come in too. An optional find, so never needed, but it makes the valley easy. See "The forest, the hut and the cave".
 - **Open:** the Lady's Comb as a clue later (the letters: the beloved's and her lover's?); the
   islands to the west; whether the elder's words (truth, plea, lie) count toward redemption or
   relapse.

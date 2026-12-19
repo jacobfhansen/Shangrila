@@ -66,8 +66,10 @@ const THINGS := [
 	{"<": {"kind": "up"}, "E": {"kind": "elder"}, "G": {"kind": "sea_gate"}, "R": {"kind": "record"},
 		"c": {"kind": "chest"}, "n": {"kind": "remains"}, "A": {"kind": "group"}, "B": {"kind": "group"}},
 ]
-const SOLID := ["exit", "breach", "tally", "drawing", "bricked", "body", "boat", "chest", "sump", "pool",
-	"up", "elder", "sea_gate", "record", "remains"]
+## The boat and the last of them lie on the floor, and the shaft up is a beam of light to swim
+## through: walked onto, not bumped into.
+const SOLID := ["exit", "breach", "tally", "drawing", "bricked", "body", "chest", "sump", "pool",
+	"elder", "sea_gate", "record"]
 const GATES := []
 const IN_ROCK := ["exit", "tally", "drawing", "bricked", "sea_gate", "record"]
 const OPEN := ".,"
@@ -177,8 +179,8 @@ func ahead() -> Vector2i:
 
 func _rocky(cell: Vector2i) -> bool:
 	var ch := _char(cell)
-	if ch == "B":
-		return cleared(level, "B")   # the breach, once sealed, is wall again
+	if kind_of(level, ch) == "breach":
+		return cleared(level, ch)   # the breach, once sealed, is wall again (in the deep, B is a group)
 	return ch == "#" or kind_of(level, ch) in IN_ROCK
 
 
