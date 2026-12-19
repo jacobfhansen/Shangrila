@@ -118,6 +118,9 @@ static func cast() -> Dictionary:
 	c["sergeant"] = SERGEANT
 	c["fennick"] = RoadEncounters.FENNICK
 	c["gardener"] = GARDENER
+	c["captain"] = FoundersNight.CAPTAIN
+	c["lord"] = FoundersNight.LORD
+	c["aldane"] = FoundersNight.ALDANE
 	return c
 
 
@@ -154,6 +157,8 @@ static func apply(fx: String) -> String:
 		return join(fx.substr(5))
 	if fx.begins_with("heat:"):
 		return add_heat(int(fx.substr(5)))
+	if fx.begins_with("feast:") or fx.begins_with("practice:"):
+		return FoundersNight.apply(fx)
 	if fx == "cells":   # a night in the watch-house: a day gone, the heat down to Noticed
 		Game.pass_days(1)
 		LehanQuests.state()["aub_heat"] = str(HEAT_STEP)
@@ -620,14 +625,17 @@ static func temple() -> Array:
 		out.append({"s": host, "t": "The clock and the bells: someone rich must pay for all this."})
 		out.append({"s": "amsel", "t": "House Morvane. They have for three hundred years. Their steward brings the purse every quarter-day himself, and asks after every sick child by name. People talk about the Morvanes because of that old story; I've only ever known kindness from them. The old lord's been away south since the spring, on some business."})
 		out.append({"s": "amsel", "t": "The Hollins give too: bread for the poor at their gate, every morning. And every year, the week before Founders' Night, the whole Hollin house goes into grey and keeps a mourning. For whom, they've never said."})
-		out.append({"s": "amsel", "t": "And every Founders' Night our choir goes up the hill to sing at their feast. Twelve voices, in hoods, through the servants' gate. I'm always short of voices. The fever took two this winter."})
+		out.append({"s": "amsel", "t": "And every Founders' Night our choir goes up the hill to sing at the Founders' table. This year it's the Morvanes' turn to host, so we sing in their hall: twelve voices, in hoods, through the servants' gate."})
+		out.append({"s": "amsel", "a": "looking you over", "t": "And I'm two voices short. The fever took them this winter. If any of you can sing, I'll hear you. Two evenings' practice at dusk, and you'd be in a hood at the second bell."})
 		out.append(_fx("q:aub_temple=told"))
 		out.append(_fx("q:aub_singers=heard"))
-		out.append({"n": "(The temple's choir sings at the Morvane feast on Founders' Night, and Sister Amsel is short of voices. A way up the hill, and through the servants' gate.)"})
+		out.append({"n": "(Sister Amsel's choir sings in the Morvane hall on Founders' Night, and she needs two voices: a way in, for a Human or an Aeldroe under a hood. The quest log keeps a list of the places at the feast.)"})
 		if host != "":
 			out.append({"sp": "Gone south. In the spring. When the shrine by the road was found, and a company was paid to pull it down."})
 	else:
 		out.append({"s": "amsel", "t": "Back again? The choir practises at dusk, if you have a voice. I mean that."})
+	if AubermontData.days_left() > 0:
+		out.append({"dyn": FoundersNight.choir})
 	return out
 
 
@@ -744,6 +752,8 @@ static func hill_arrival() -> Array:
 ## The Morvane gate. The gatekeeper; watching the gate shows the steward and what he wears on a chain.
 static func morvane_gate() -> Array:
 	var host := _host()
+	if days_left() == 0 and q("aub_night") == "":
+		return FoundersNight.tonight()
 	var out: Array = [
 		{"n": "A double gate of black iron, studded, set deep in the black wall. Over it, the tower and the key, carved and not painted, so old the edges have gone soft. There's no bell, only a grille at head height."},
 		{"n": "A little line of the poor waits by the wall, and an old servant passes bread out through the grille to each of them, with a word for each, by name."},
@@ -851,7 +861,12 @@ static func lion_gate() -> Array:
 			out.append({"sp": "They'd tear the Morvanes down for a chair, and not one of them would open the door under the tower. They don't know what's there. Or they do, and want it."})
 	else:
 		out.append({"n": "Ysolde Marrin is in the yard again, cutting the air in slow, exact strokes." if not lions_armed() else "Ysolde Marrin stands on the steps above the Aldanes' hired swords, not watching them."})
-		out.append({"s": "ysolde", "t": "Found anything rotten yet? Come back when you have."})
+		out.append({"s": "ysolde", "t": "Found anything rotten yet? Come back when you have." if FoundersNight.members("guests").is_empty() \
+			else "Your chairs are kept. Silk, remember."})
+	var opts := FoundersNight.aldane_options()
+	if not opts.is_empty():
+		opts.append({"t": "Walk on.", "silent": true, "after": []})
+		out.append({"choice": "aldane", "options": opts})
 	return out
 
 
@@ -1416,10 +1431,15 @@ static func black_ship() -> Array:
 			"pass": [{"s": "mate", "a": "looking each of you up and down", "t": "Could be. No questions, no lights, no dropping anything. Half a silver each, and a meal after. Names?"},
 				{"n": "%s gives names that aren't theirs. The mate chalks them on his slate." % LehanQuests.host_first()},
 				_fx("q:aub_porters=signed"), _fx("xp:%s" % LehanQuests.CHECK_XP),
-				{"n": "(You're porters for the night before Founders' Night, carrying the black ship's crates up the hill, to whichever house they're for.)"}],
+				{"n": "(Porters for the night before Founders' Night, carrying the black ship's crates up the hill, to whichever house they're for. Up to four names. Who?)"},
+				{"dyn": FoundersNight.pick.bind("porters", "Who carries the crates up the hill?", [{"s": "mate", "t": "Night before the feast, here, at dark. Don't be late."}])}],
 			"fail": [{"s": "mate", "a": "glancing up at the man in grey", "t": "Not yours. We've had your faces described to us. Off the pier."}, _fx("heat:1")] if known
 				else [{"s": "mate", "t": "Full up. Try the fish market."},
 					{"n": "(Another tongue might do better.)"}]})
+	if q("aub_porters") != "" and FoundersNight.members("porters").size() < FoundersNight.LIMIT.porters \
+			and days_left() >= 1 and not FoundersNight._free("porters").is_empty():
+		opts.append({"t": "Put more names on the mate's slate.", "silent": true, "after": [
+			{"dyn": FoundersNight.pick.bind("porters", "Who carries the crates up the hill?", [])}]})
 	if not nisk.is_empty() and q("aub_porters") == "":
 		out.append({"s": "mate", "a": "pointing at %s with his chalk" % _first(nisk), "t": "And no Nisk on my pier. They steal anything not nailed down, and some things that are."})
 	if q("aub_ship") == "":

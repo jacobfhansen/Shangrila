@@ -2398,7 +2398,7 @@ Within*, where the party doesn't know which respectable family to trust or blame
   on Founders' Night); what Founders' Night itself does with the porters, the Lions and the
   heist (step 6).
 
-**Founders' Night: the ways in (agreed, not built; step 6)**
+**Founders' Night: the ways in (built up to the iron door; step 6)**
 Jacob: the Temple of the Hours is confusing; it hints at joining the choir and nothing comes of
 it. Every way into the feast so far is only a hint. Decided:
 - **One table, and the Morvanes host it.** The Founders' table goes round the five houses, and
@@ -2439,6 +2439,19 @@ it. Every way into the feast so far is only a hint. Decided:
 - **The feast is passive** (Jacob): no fighting or choices at the table; dialogue and description
   of the guests and how they behave (the five houses at one table, the Aldanes' swords waiting,
   the Hollins in grey, the Ferrants' match, the choir), while those inside go about their business.
+- **As built** (FoundersNight, `scripts/data/founders_night.gd`): the quest log's Aubermont page
+  opens with "Founders' Night: places at the feast", each way in found so far, who has a place
+  and what to do next. Sister Amsel offers the choir outright; an audition (Talk or Lore, one try
+  each, only Humans and Aeldroe) counts as the first evening, and a second evening at dusk takes
+  the voice on (each evening a day of the countdown; no auditions with fewer than two days
+  left). Ysolde gives her two chairs for something true (the steward's chain, the shrine stones,
+  the iron door); once the Aldanes arm, their captain signs on swords (the Lion token, or a Talk
+  try). The mate's porters: whoever signs on puts up to four names on the slate (no Nisk). Below
+  shows as "not open yet". On the day itself the hill gate stands open, and House Morvane's gate
+  asks "Go: it's time": three scenes follow (up the hill, by whichever ways each went in; the
+  Founders' table, passive, with the Aldanes' accusation at the second bell and the uproar; under
+  the tower, everyone arriving at the iron door) and stop at "To be continued"
+  (aub_night = "door"; aub_choir_used marks Amsel's debt for later).
 
 **Open questions**
 - The sect family's name (the dead servant's crest: a tower and a key).

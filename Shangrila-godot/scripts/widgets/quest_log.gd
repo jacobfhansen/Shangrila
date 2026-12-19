@@ -123,6 +123,11 @@ func _show(key: String) -> void:
 			name = q.name
 	var st := Journal.status(key)
 	var out: Array = ["[b][color=#e8c46a]%s[/color][/b]  [color=#a89878](%s)[/color]" % [name.to_upper(), Journal.STATUS_NAMES.get(st, "Not known yet")]]
+	if key == "aubermont":
+		var places := FoundersNight.summary()
+		if not places.is_empty():
+			out.append("")
+			out.append_array(places)
 	var scenes := Journal.scenes(key)
 	if scenes.is_empty():
 		out.append("")

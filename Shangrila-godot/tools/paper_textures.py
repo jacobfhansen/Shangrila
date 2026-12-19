@@ -3994,6 +3994,54 @@ def lehan_places():
         place_lehan_employer(k).save(OUT / ("paper_place_lehan_employer_%s.png" % k))
 
 
+def place_feast():
+    """Founders' Night in the Morvane hall: hammer beams in the dark, a great fire, the long table."""
+    c = Card(PW, PH, 5150, bg=(26, 22, 24))
+    for x in range(30, PW, 90):   # the hammer-beam roof
+        c.line((x, 0), (x + 30, 34), 6, (44, 34, 30))
+        c.line((x + 60, 0), (x + 30, 34), 6, (44, 34, 30))
+        c.rect(x + 26, 30, x + 34, 52, (50, 38, 32))
+    _stone_wall(c, 0, 50, PW, PH, A_BLACK, np.random.default_rng(5151), rows=3, cols=14)
+    c.rect(500, 58, 580, 112, (30, 22, 18))   # the fireplace
+    c.cut([(510, 112), (522, 80), (532, 96), (542, 70), (552, 94), (566, 84), (570, 112)], (236, 140, 60))
+    c.cut([(526, 112), (536, 92), (546, 104), (556, 90), (562, 112)], (250, 210, 110), shadow=False)
+    for x in (70, 210, 350):   # banners of the five houses
+        c.cut([(x, 52), (x + 26, 52), (x + 26, 84), (x + 13, 76), (x, 84)], [(120, 40, 34), (60, 80, 50), (40, 60, 90)][(x // 140) % 3])
+    looks = [(110, 40, 36), (60, 90, 60), (110, 110, 110), (40, 60, 100), (30, 28, 32), (130, 120, 70), (110, 40, 36), (110, 110, 110)]
+    for i, x in enumerate(range(40, 480, 54)):   # the guests behind the table
+        _figure(c, x, 110, looks[i % len(looks)], 0.85)
+    c.rect(20, 108, 490, 120, (70, 50, 36))   # the table
+    c.rect(20, 104, 490, 109, (220, 210, 190), shadow=False)   # the cloth
+    for x in range(36, 480, 38):   # the Founders' gold
+        c.ellipse(x, 102, 4, 3, A_BRASS, n=8, shadow=False)
+        c.rect(x + 12, 96, x + 15, 104, A_LIT, shadow=False)
+    c.rect(36, 120, 44, PH, (50, 36, 26))
+    c.rect(466, 120, 474, PH, (50, 36, 26))
+    return c.finish()
+
+
+def place_cellar():
+    """Under the old tower: crates of shrine stones in rows, and the iron door with no keyhole."""
+    c = Card(PW, PH, 5160, bg=(20, 18, 20))
+    _stone_wall(c, 0, 0, PW, PH, (40, 38, 42), np.random.default_rng(5161), rows=6, cols=14)
+    c.cut(_pointed(240, 14, 360, PH), (14, 12, 14))   # the arch the door stands in
+    c.rect(254, 34, 346, PH, (34, 34, 38))   # the iron door
+    for y in (50, 120):
+        c.line((254, y), (346, y), 3, (24, 24, 28))
+    c.ellipse(300, 82, 16, 16, (22, 22, 26), n=24)   # the hollow
+    for r in (12, 8, 4):
+        c.ellipse(300, 82, r, r, (60, 58, 64), n=20, shadow=False)
+        c.ellipse(300, 82, r - 1.5, r - 1.5, (22, 22, 26), n=20, shadow=False)
+    c.cut([(296, 84), (297, 78), (299, 81), (301, 77), (303, 81), (304, 84)], A_BRASS, shadow=False)   # the tiny crown
+    for row, y in enumerate((112, 124)):   # crates in rows, like the dead
+        for x in list(range(16, 220, 46)) + list(range(372, PW - 20, 46)):
+            c.rect(x + row * 8, y - 18, x + row * 8 + 38, y + 6, (92, 70, 48))
+            c.line((x + row * 8, y - 6), (x + row * 8 + 38, y - 6), 2, (60, 44, 30), shadow=False)
+    c.rect(150, 54, 158, 70, (50, 40, 30))   # a lantern on the wall
+    c.ellipse(154, 62, 4, 6, A_LIT, n=10, shadow=False)
+    return c.finish()
+
+
 def places():
     place_library().save(OUT / "paper_place_library.png")
     place_temple().save(OUT / "paper_place_temple.png")
@@ -4006,6 +4054,8 @@ def places():
     place_sheaf(1).save(OUT / "paper_place_sheaf_shut.png")
     place_warehouse(0).save(OUT / "paper_place_warehouse.png")
     place_warehouse(1).save(OUT / "paper_place_warehouse_in.png")
+    place_feast().save(OUT / "paper_place_feast.png")
+    place_cellar().save(OUT / "paper_place_cellar.png")
     lehan_places()
 
 

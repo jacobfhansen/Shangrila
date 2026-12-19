@@ -17,6 +17,7 @@ var plan: _Plan
 var map_btn: Button
 var glance: WorldGlance   # the world map, looked at from town (M twice)
 var _enter_drains := false   # a scene asked to go down the warehouse grating
+var _night := false          # Founders' Night: up the hill, once the scene at the gate is over
 var _lane_out := false       # a gardener put the party out of the garden lanes
 ## The places on the plan, by AubermontStreets.ENTRANCES key.
 const PLACE_NAMES := {"gate": "River Gate", "inn": "The Lamplighter", "shop": "Corvin's Arms",
@@ -340,6 +341,8 @@ func _use(t: Dictionary) -> void:
 
 ## The hill gate lets the party through: they have a way up, and aren't Watched (or paid today).
 func _hill_open() -> bool:
+	if AubermontData.days_left() == 0:   # Founders' Night: the hill gate stands open for the feast
+		return true
 	return LehanQuests.get_q("aub_hill") != "" and (AubermontData.heat_level() < 2 or LehanQuests.get_q("aub_pass_day") == str(Game.day))
 
 
@@ -385,6 +388,9 @@ func _dialog(title: String, lines: Array, quest := "aubermont", place := "") -> 
 		if fx == "enter:drains":
 			_enter_drains = true   # down the grating once the scene is over
 			return
+		if fx == "night:go":
+			_night = true
+			return
 		if fx == "lane:out":
 			_lane_out = true   # put out of the garden lanes once the scene is over
 			return
@@ -403,6 +409,11 @@ func _dialog(title: String, lines: Array, quest := "aubermont", place := "") -> 
 		Game.pos = DrainsArea.START
 		Game.facing = DrainsArea.START_FACING
 		Game.main.goto("dungeon")
+		return
+	if _night:
+		_night = false
+		for sc in FoundersNight.night():
+			await _dialog(sc[0], sc[2], "aubermont", sc[1])
 		return
 	if _lane_out:
 		_lane_out = false

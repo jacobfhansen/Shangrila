@@ -2010,6 +2010,84 @@ func _doubt() -> void:
 			await get_tree().create_timer(0.3).timeout
 			await _shot("59d_log_tonight")
 			ch.close()
+	await _founders()
+
+
+## Founders' Night: the ways in (Sister Amsel's choir, Ysolde's guests, the Aldanes' swords, the
+## porters), the quest log's list of places, and the night itself, up to the iron door.
+func _founders() -> void:
+	var m: Node = Game.main
+	Game.story.erase("feast")
+	for k in ["aub_night", "aub_porters", "aub_choir_used"]:
+		LehanQuests.state().erase(k)
+	for k in ["aub_temple=told", "aub_singers=heard", "aub_ysolde=met", "aub_invite=offered", "aub_chain=seen",
+			"aub_crates=heard", "aub_servants=told", "aub_lions=plot", "aub_heat=0"]:
+		LehanQuests.apply("q:" + k)
+	Game.day = AubermontData.founders_day() - 5
+	m.goto("city", {"district": "oldtown", "at": "rivergate"})
+	await get_tree().create_timer(1.2).timeout
+	await _drive(m.current, [])
+	m.current._dialog("The Temple of the Hours", AubermontData.temple(), "aubermont", "temple")
+	await _drive(m.current, [0, 0, 0, 0], "61a_choir")
+	print("founders: choir ", FoundersNight.members("choir").map(func(c): return c.name), " practising ", FoundersNight.feast().practice, " days left ", AubermontData.days_left())
+	if FoundersNight.members("choir").is_empty():   # every audition failed: a singer anyway, to see the night
+		for ch in Game.party:
+			if ch.race == Game.HUMAN or ch.race == Game.AELDROE:
+				FoundersNight.feast().practice.erase(ch.name)
+				FoundersNight.apply("feast:choir:" + ch.name)
+				break
+	Game.day = AubermontData.founders_day() - 3
+	for i in 2:
+		m.current._dialog("House Aldane", AubermontData.lion_gate(), "aubermont", "lion")
+		await _drive(m.current, [0, 0, 0, 0], "61b_aldane" if i == 0 else "")
+	print("founders: guests ", FoundersNight.members("guests").map(func(c): return c.name), " swords ", FoundersNight.members("swords").map(func(c): return c.name))
+	for sw in FoundersNight.members("swords").slice(1):   # room for porters
+		FoundersNight.feast().places.erase(sw.name)
+	m.current._dialog("The black ship", AubermontData.black_ship(), "aubermont")
+	await _drive(m.current, [0, 0, 0])
+	if LehanQuests.get_q("aub_porters") == "":   # the mate said no: sign on anyway, to see the rest
+		LehanQuests.apply("q:aub_porters=signed")
+		m.current._dialog("The black ship", AubermontData.black_ship(), "aubermont")
+		await _drive(m.current, [0, 0, 0])
+	print("founders: porters ", FoundersNight.members("porters").map(func(c): return c.name))
+	QuestLog.open()
+	await get_tree().create_timer(0.3).timeout
+	for ch in m.get_children():
+		if ch is QuestLog:
+			ch._show("aubermont")
+			await get_tree().create_timer(0.3).timeout
+			ch.text.scroll_to_line(0)
+			await get_tree().create_timer(0.2).timeout
+			await _shot("61c_log_places")
+			print("founders: log ", ch.text.get_parsed_text().substr(0, 900).replace("\n", " | "))
+			ch.close()
+	# The night: at the Morvane gate, then up, the feast, and the iron door.
+	Game.day = AubermontData.founders_day()
+	m.goto("city", {"district": "hill", "at": "down"})
+	await get_tree().create_timer(1.2).timeout
+	await _drive(m.current, [])
+	var c: Node = m.current
+	c.area.pos = Vector2i(10, 3)
+	c.area.facing = 0
+	c.view.snap()
+	c._use_ahead()
+	await get_tree().create_timer(1.2).timeout
+	await _drive(m.current, [0], "61d_tonight")
+	for shot in ["61e_night_up", "61f_feast", "61g_cellar"]:
+		await get_tree().create_timer(1.0).timeout
+		var box := _find_box(m.current)
+		if box == null:
+			print("founders: no scene for ", shot)
+			continue
+		for i in 5:   # a few lines in
+			box._next()
+		await get_tree().create_timer(0.3).timeout
+		await _shot(shot)
+		box.skip_to_choice()
+		print("  said: ", box.history.slice(-2))
+		await get_tree().create_timer(0.3).timeout
+		box.finished.emit()   # Goodbye
+	print("founders: night ", LehanQuests.get_q("aub_night"), " choir used ", LehanQuests.get_q("aub_choir_used"))
 
 
 ## The shrine grounds: in from Oggal, the carving, the three sigils (one behind the Reed Stalkers),
