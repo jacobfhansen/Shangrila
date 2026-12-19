@@ -209,11 +209,43 @@ func _aubermont_part() -> void:
 		["oldtown", Vector2i(18, 10), 0, "73g_graveyard"], ["hill", Vector2i(10, 4), 0, "73h_morvane"],
 		["hill", Vector2i(5, 21), 0, "73i_hill_steps"], ["hill", Vector2i(20, 11), 3, "73n_hill_square"], ["docks", Vector2i(9, 5), 2, "73j_harbour"],
 		["docks", Vector2i(5, 6), 2, "73k_black_ship"], ["docks", Vector2i(14, 6), 0, "73l_warehouse"],
-		["docks", Vector2i(9, 4), 0, "73m_steps_up"]]
+		["docks", Vector2i(9, 4), 0, "73m_steps_up"],
+		["hill", Vector2i(9, 18), 0, "74a_calder"], ["hill", Vector2i(16, 18), 0, "74b_ferrant"],
+		["hill", Vector2i(9, 11), 3, "74c_hollin"], ["hill", Vector2i(12, 9), 0, "74d_aldane"],
+		["hill", Vector2i(10, 3), 0, "74e_morvane"], ["hill", Vector2i(12, 18), 1, "74f_merchants_row"],
+		["hill", Vector2i(14, 10), 0, "74g_square_aldane"], ["hill", Vector2i(12, 11), 3, "74h_square_hollin"],
+		["hill", Vector2i(12, 18), 3, "74i_row_calder"], ["hill", Vector2i(20, 18), 3, "74j_row_ferrant"],
+		["hill", Vector2i(16, 9), 3, "74k_aldane_gatehouse"],
+		["hill", Vector2i(17, 6), 3, "74l_garden_gate"], ["hill", Vector2i(13, 18), 0, "74m_garden_gate_row"],
+		["hill", Vector2i(21, 15), 1, "74n_garden_gate_inside"], ["hill", Vector2i(12, 15), 3, "74o_lane_west"],
+		["hill", Vector2i(6, 12), 0, "74p_lane_north"], ["hill", Vector2i(9, 6), 1, "74q_lane_upper"]]
 	for v in views:
 		m.goto("city", {"district": v[0], "at_cell": [v[1].x, v[1].y], "facing": v[2]})
 		await get_tree().create_timer(0.8).timeout
 		await _shot(v[3])
+	# Caught in the garden lanes and put out at the nearest gate.
+	m.goto("city", {"district": "hill", "at_cell": [11, 15], "facing": 1})
+	await get_tree().create_timer(0.8).timeout
+	m.current._dialog("The garden lanes", [{"n": "Caught."}, {"fx": "lane:out"}])
+	await _drive(m.current, [])
+	await get_tree().create_timer(1.0).timeout
+	print("garden lanes: put out at ", m.current.area.pos, " facing ", m.current.area.facing, " in lane ", m.current.area.in_lane(m.current.area.pos))
+	# Replies by keyboard: down, and Enter picks the second.
+	m.current._dialog("Keys", [{"choice": "keys", "options": [{"t": "First.", "silent": true, "after": [{"n": "Picked the first."}]},
+		{"t": "Second.", "silent": true, "after": [{"n": "Picked the second."}]}]}])
+	await get_tree().create_timer(1.0).timeout
+	var kb: DialogueBox = m.current.find_children("*", "DialogueBox", true, false)[0]
+	for k in [KEY_DOWN, KEY_ENTER]:
+		var ev := InputEventKey.new()
+		ev.keycode = k
+		ev.pressed = true
+		Input.parse_input_event(ev)
+		await get_tree().create_timer(0.3).timeout
+		if k == KEY_DOWN:
+			await _shot("74r_reply_by_keys")
+	await get_tree().create_timer(0.8).timeout
+	print("reply keys: ", kb.history.filter(func(l): return "Picked" in l))
+	await _drive(m.current, [])
 	await _who_tries()
 	print("aubermont part done")
 	get_tree().quit()
@@ -2371,9 +2403,14 @@ func _hill() -> void:
 	cl._dialog("The garden lanes", AubermontData.lane_caught())
 	await get_tree().create_timer(1.0).timeout
 	await _drive(m.current, [1], "54u_caught")
-	print("hill: caught in the lanes, day ", LehanQuests.get_q("aub_lane_day"), " heat ", AubermontData.heat())
-	if AubermontData.heat_level() == AubermontData.HEAT_LEVELS.size() - 1:   # failed tries made the party Wanted:
-		print("hill: lying low, ", AubermontData.add_heat(8 - AubermontData.heat()))   # cool off, so the watch doesn't stop the tour
+	await get_tree().create_timer(1.0).timeout   # put out at the gate: a fresh street screen
+	print("hill: caught in the lanes, day ", LehanQuests.get_q("aub_lane_day"), " heat ", AubermontData.heat(),
+		" now at ", m.current.area.pos, " in lane ", m.current.area.in_lane(m.current.area.pos))
+	if m.current.talking:   # Wanted, and put out into the street: the watch is waiting
+		print("hill: the watch stops the party outside the gate")
+		await _drive(m.current, [1])
+		await get_tree().create_timer(1.0).timeout
+	print("hill: lying low, ", AubermontData.add_heat(2 - AubermontData.heat()))
 	var cm: Node = m.current
 	cm.map_btn.button_pressed = true
 	cm._on_map()

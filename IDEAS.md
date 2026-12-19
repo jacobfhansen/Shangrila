@@ -2363,6 +2363,28 @@ Within*, where the party doesn't know which respectable family to trust or blame
   doors to listen at (each house's secret, overheard). Still open from the same talk: more people
   on the hill (a nursemaid, chair bearers, a wine merchant, a watch-house), and a neutral place,
   a Founders' Hall shared by all five houses.
+- **Family names, and entrances of their own** (Jacob: "it is a little too obvious that House
+  Morvane has a non-item name", and the entrances were "just a door in a long flat wall"; built):
+  the four other houses have family names too, and keep their crests: **House Calder** (the ship;
+  merchants), **House Ferrant** (the wheel; bankers), **House Aldane** (the lion; the Morvanes'
+  rivals), **House Hollin** (the sheaf; the mourners). The Morvanes' crest is the tower and the
+  key. Each house's stone has its own tint, and each entrance is its own, set back from the street:
+  the Calders' porch of tarred timber with a ship's lantern; the Ferrants' iron railings, lawn and
+  path to a portico of two columns; the Hollins' cloister arch (grey cloth across it in their
+  week of mourning) and the bread hatch by their door; the Aldanes' gatehouse of two towers with
+  battlements, the lion over the arch and bars down to the yard of sand; the Morvanes' deep black
+  arch, an iron grille in it and the iron door at its end. (Below, "the Ship", "the Wheel", "the
+  Lions" and "the Sheaf" are the older names for the same houses.)
+- **The garden lanes look off limits, and getting caught gets you put out** (Jacob; built): each
+  way into the lanes from the street is a gate of stone posts and an arch, its iron gate standing
+  open, a chain across the way and a board hung on it: PRIVATE. The houses' gardens. Keep out.
+  A gardener who catches the party and isn't fooled (a failed Stealth or Talk) marches them to the
+  nearest gate and puts them out into the street, with the Heat as before (and if they're Wanted,
+  the watch is waiting there). Slipping away or a good story still lets them stay.
+  The lanes look like gardens (Jacob: "not just green grass floor"): raked gravel, low garden
+  walls with a stone coping, apple trees in the gardens beyond hanging over them, pear trees
+  trained flat on wires and ivy in flower against the walls, beds of flowers at their foot, an
+  apple tree where a lane turns, and a bee skep here and there.
 - **Open:** whether the Sheaf's mourners are a later ally (and the Lions' plot a scene of its own
   on Founders' Night); what Founders' Night itself does with the porters, the Lions and the
   heist (step 6).

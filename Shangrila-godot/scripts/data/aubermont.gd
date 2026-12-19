@@ -15,13 +15,13 @@ extends RefCounted
 ## ("told": the Tidefolk, and Sasska under the wharves). See "The story onward" in IDEAS.md.
 ##
 ## Doubt (see "Doubt in Aubermont" in IDEAS.md): four houses look guilty of something, and the
-## Morvanes look least of all. The Ship smuggles (aub_shiphouse "met" / "smuggles"), the Wheel is
-## nearly ruined (aub_wheel "met" / "ruined"), the Lions mean to break the Morvanes on Founders'
-## Night (aub_lions "plot"), the Sheaf mourn the old king in grey (aub_sheaf "met" / "mourners").
+## Morvanes look least of all. The Calders smuggle (aub_shiphouse "met" / "smuggles"), the Ferrants are
+## nearly ruined (aub_wheel "met" / "ruined"), the Aldanes mean to break the Morvanes on Founders'
+## Night (aub_lions "plot"), the Hollins mourn the old king in grey (aub_sheaf "met" / "mourners").
 ## Heat (aub_heat, raised on day aub_heat_day, cooling a point a day): how much the city has noticed
 ## the party; Watched shuts the hill gate, Wanted brings the watch (a night in the cells;
 ## aub_stopped: the day it last did). The countdown: Founders' Night on day aub_founders, and the
-## city moves as it nears (Hesk gone, the Lions armed, the Sheaf's gate shut, no more porters).
+## city moves as it nears (Hesk gone, the Aldanes armed, the Hollins' gate shut, no more porters).
 
 const PEOPLE := {
 	"1": {"key": "nan", "name": "Nan Grebe", "race": "Human", "height": 1.6,
@@ -251,7 +251,7 @@ static func lions_armed() -> bool:
 	return days_left() <= 6
 
 
-static func sheaf_shut() -> bool:   # the Sheaf's week of mourning
+static func sheaf_shut() -> bool:   # the Hollins' week of mourning
 	return days_left() <= 4
 
 
@@ -342,13 +342,13 @@ static func _nan() -> Array:
 		out.append({"n": "A broad woman with a basket of eels on her hip and hands red from the cold."})
 		out.append({"s": "nan", "t": "Eels, fresh this morning. No? Then you're from away. Everyone's from away this month, with Founders' Night coming."})
 		out.append({"s": host, "t": "We passed a dead man on the north road. A servant, from the city, by the look of him."})
-		out.append({"s": "nan", "a": "lowering her voice", "t": "Then he got further than most. A lad ran from the hill three weeks back. A Sheaf boy, green and gold; I sold him eels every quarter-day for their kitchen. Took nothing, they say. Just ran."})
-		out.append({"s": "nan", "t": "Folk say the Morvanes, the black house, the old jailers, because folk always say the Morvanes when something's wrong. But I knew his face, and he wore the Sheaf's coat."})
+		out.append({"s": "nan", "a": "lowering her voice", "t": "Then he got further than most. A lad ran from the hill three weeks back. A Hollin boy, green and gold; I sold him eels every quarter-day for their kitchen. Took nothing, they say. Just ran."})
+		out.append({"s": "nan", "t": "Folk say the Morvanes, the black house, the old jailers, because folk always say the Morvanes when something's wrong. But I knew his face, and he wore the Hollins' coat."})
 		out.append({"s": "nan", "t": "And since then the Quiet have been about. Grey cloaks, soft boots. They ask questions down in the old town and nobody answers them, and nobody asks who sent them."})
 		if q("north_odo") == "cold":
-			out.append({"n": "(A tower and a key, the Morvanes' crest, on the scrap of paper in the dead man's pack. But Nan says he wore the Sheaf's coat.)"})
+			out.append({"n": "(A tower and a key, the Morvanes' crest, on the scrap of paper in the dead man's pack. But Nan says he wore the Hollins' coat.)"})
 		if host != "":
-			out.append({"sp": "A Sheaf boy, with a Morvane crest in his pack. Somebody up there has me behind iron. Which of them?"})
+			out.append({"sp": "A Hollin boy, with a Morvane crest in his pack. Somebody up there has me behind iron. Which of them?"})
 		out.append(_fx("q:aub_nan=told"))
 	else:
 		out.append({"s": "nan", "t": "Keep your voice down about the hill, if you've any sense. And buy an eel."})
@@ -357,17 +357,17 @@ static func _nan() -> Array:
 
 ## Each speaker makes the same argument their own way (the reply's text for anyone not listed).
 const HILL_LION_LINES := {
-	"joss": "Hired by the Lions for Founders' Night. Extra blades at the door, and mine's the best of them. Their captain wants us to walk the ground first.",
-	"maera": "The Lions hired us for the feast. Extra guards on the door. Their captain wants us to know the ground before the night, and so do I.",
-	"ommuk": "The Lion house wants more hands at its door on Founders' Night. Their captain asks us to walk the ground first. A wise man looks at the field before the storm.",
-	"ithrae": "The Lion house will want extra blades at its door on Founders' Night. Better to know the ground before then, don't you think? That's why we've come.",
-	"tikkat": "The Lions hired us! For the feast. Guards. I'm the... small guard. For the small doors. Their captain wants us to look around first. Truly.",
-	"lisbet": "The Lion house took us on for Founders' Night, love. Extra blades at the door. Their captain wants us to walk the ground first, and I'd hate to tell him you said no.",
-	"boddo": "The Lions hired Boddo. For the feast. Boddo stands at the door. The captain says: walk the ground first.",
-	"skee": "Lions hired us. For the feast. Skee watches doors. Their captain says look at the ground first. Skee always looks first.",
-	"hal": "The Lion house took us on for Founders' Night. Extra blades at the door. Their captain wants us to walk the ground first, and he's right to.",
-	"aldric": "The Lion house has engaged us for Founders' Night. Extra blades at the door. Their captain would like us to see the ground first; a sensible man, for a Lion.",
-	"odo": "The Lions hired us on for Founders' Night. Extra blades at the door. Their captain wants us to walk the ground first. Better than burying anyone after.",
+	"joss": "Hired by the Aldanes for Founders' Night. Extra blades at the door, and mine's the best of them. Their captain wants us to walk the ground first.",
+	"maera": "The Aldanes hired us for the feast. Extra guards on the door. Their captain wants us to know the ground before the night, and so do I.",
+	"ommuk": "House Aldane wants more hands at its door on Founders' Night. Their captain asks us to walk the ground first. A wise man looks at the field before the storm.",
+	"ithrae": "House Aldane will want extra blades at its door on Founders' Night. Better to know the ground before then, don't you think? That's why we've come.",
+	"tikkat": "The Aldanes hired us! For the feast. Guards. I'm the... small guard. For the small doors. Their captain wants us to look around first. Truly.",
+	"lisbet": "House Aldane took us on for Founders' Night, love. Extra blades at the door. Their captain wants us to walk the ground first, and I'd hate to tell him you said no.",
+	"boddo": "The Aldanes hired Boddo. For the feast. Boddo stands at the door. The captain says: walk the ground first.",
+	"skee": "Aldanes hired us. For the feast. Skee watches doors. Their captain says look at the ground first. Skee always looks first.",
+	"hal": "House Aldane took us on for Founders' Night. Extra blades at the door. Their captain wants us to walk the ground first, and he's right to.",
+	"aldric": "House Aldane has engaged us for Founders' Night. Extra blades at the door. Their captain would like us to see the ground first; a sensible man, for an Aldane.",
+	"odo": "The Aldanes hired us on for Founders' Night. Extra blades at the door. Their captain wants us to walk the ground first. Better than burying anyone after.",
 }
 
 
@@ -398,25 +398,25 @@ static func _hillguard() -> Array:
 	if q("aub_hill") != "":
 		out.append({"s": "hillguard", "t": "You again. Go on up. Mind your manners on the hill; they notice."})
 		return out
-	# The ways up: a bribe, a story (hired swords for the Lion's feast), or Aldric's scholar's seal.
+	# The ways up: a bribe, a story (hired swords for the Aldanes' feast), or Aldric's scholar's seal.
 	var token := q("road_lion_token") != ""   # the deserter's lion token, from the north road
 	var up := [{"n": "Voss steps aside, and the iron gate swings open on a street that climbs, wide and clean and quiet, between high walls."},
 		{"n": "(The way up the hill is open to you now.)"}]
 	var opts: Array = []
 	opts.append({"t": "Slip him something for his trouble (15 silver).", "silent": true, "tip": "Needs 15 silver in the party purse",
 		"after": [_fx("pay:15"), {"s": "hillguard", "a": "pocketing it without looking", "t": "Deliveries. Of course. I'll remember your faces, so don't make me sorry."}, _fx("q:aub_hill=bribed")] + up})
-	var lion_ok: Array = [{"s": "hillguard", "t": "The Lions would. They trust nobody, and they're right. Go on, then."}, _fx("q:aub_hill=talked")] + up
+	var lion_ok: Array = [{"s": "hillguard", "t": "The Aldanes would. They trust nobody, and they're right. Go on, then."}, _fx("q:aub_hill=talked")] + up
 	if token:
-		opts.append({"t": "Show the Lion token, and say you're hired swords for their feast.", "silent": true, "say": host,
-			"after": [{"s": host, "t": "The Lion house hired us for Founders' Night. Extra blades at the door. Their captain wants us to walk the ground first."}] + lion_ok})
+		opts.append({"t": "Show the Aldane token, and say you're hired swords for their feast.", "silent": true, "say": host,
+			"after": [{"s": host, "t": "House Aldane hired us for Founders' Night. Extra blades at the door. Their captain wants us to walk the ground first."}] + lion_ok})
 	else:
-		opts.append({"t": "The Lion house hired us for Founders' Night. Extra blades at the door. Their captain wants us to walk the ground first.",
-			"lines": HILL_LION_LINES, "try": LehanQuests.attempt("aub_hill_lion", "talk", Game.HARD), "tip": "Say you're hired swords for the Lion house's feast, come to see the ground.",
+		opts.append({"t": "House Aldane hired us for Founders' Night. Extra blades at the door. Their captain wants us to walk the ground first.",
+			"lines": HILL_LION_LINES, "try": LehanQuests.attempt("aub_hill_lion", "talk", Game.HARD), "tip": "Say you're hired swords for House Aldane's feast, come to see the ground.",
 			"pass": lion_ok,
 			"fail": [{"s": "hillguard", "t": "Did they. Then they'll have given you a token with a lion on it. No? Then no."}, _fx("heat:1")]})
 	if gone("aldric") and Game.party.any(func(c): return c.get("recruit", "") == "aldric"):
 		opts.append({"t": "Let Aldric show his scholar's seal.", "silent": true,
-			"after": [{"s": "aldric", "t": "Aldric Thorne, reader to the House of the Wheel's library. These are my assistants."},
+			"after": [{"s": "aldric", "t": "Aldric Thorne, reader to House Ferrant's library. These are my assistants."},
 				{"s": "hillguard", "t": "Master Thorne. Of course."},
 				{"n": "Voss doesn't even look at the seal. He looks at Aldric as if he knows him well."},
 				_fx("q:aub_hill=aldric"), _fx("q:aub_aldric_told=1"), _fx("heat:2")] + up})
@@ -436,7 +436,7 @@ static func _crier() -> Array:
 		out.append({"s": "crier", "t": "And the watch asks all good folk to report strangers from the south, %d of them, armed, asking after shrines and the business of the hill!" % Game.party.size()})
 		out.append({"n": "He looks straight at you while he says it, and then very carefully away."})
 	if d <= 3 and q("aub_wheel") == "ruined":
-		out.append({"s": "crier", "t": "And the House of the Wheel is glad to announce the betrothal of its heir to a daughter of the Lion, to be sealed at the Founders' table!"})
+		out.append({"s": "crier", "t": "And House Ferrant is glad to announce the betrothal of its heir to a daughter of House Aldane, to be sealed at the Founders' table!"})
 	if _host() != "":
 		out.append({"sp": "The tyrant's crown. They made a feast of it. Every year, for all these years, they've drunk to my fall."})
 	return out
@@ -543,14 +543,14 @@ static func library() -> Array:
 	if Game.has_insight() and host != "":
 		out.append({"sp": "Look at him. Look properly, the way I can now. There's no warmth in that one at all: patience, and deceit, cold as a coin. He wants to know what we want. He wants it very much."})
 	var roll := [
-		{"n": "The roll is a long strip of vellum, brown at the edges. Five houses, each with its crest and its oath. The Ship, to carry what must be carried. The Wheel, to count what is owed. The Lion, to stand at the door. The Sheaf, to mourn what must be mourned. And the tower and the key:"},
+		{"n": "The roll is a long strip of vellum, brown at the edges. Five houses, each with its crest and its oath. Calder, under the ship, to carry what must be carried. Ferrant, under the wheel, to count what is owed. Aldane, under the lion, to stand at the door. Hollin, under the sheaf, to mourn what must be mourned. And Morvane, under the tower and the key:"},
 		{"n": "\"House Morvane, Keepers of the Key, to whom the oath was given, to hold until the end of days.\""},
 		{"n": "Under it, in a later hand and a browner ink, squeezed into the margin: \"The key given up by House Morvane in the year of the grey fever, and its keeping passed, by the oath, to another house. Which, the oath forbids to write.\""},
 		_fx("q:aub_house=known"), _fx("xp:%s" % LehanQuests.CHECK_XP),
 	]
 	if host != "":
 		roll.append({"sp": "Morvane. A Morvane carried my keys. He stood at my door every night of my reign, and then he locked it from the other side. And then gave them away? To whom?"})
-	roll.append({"n": "(House Morvane kept the jailers' oath. But a later hand says they gave the key up, long ago, to another of the five houses. The door is the Lion's oath; the mourning is the Sheaf's.)"})
+	roll.append({"n": "(House Morvane kept the jailers' oath. But a later hand says they gave the key up, long ago, to another of the five houses. The door is the Aldanes' oath; the mourning is the Hollins'.)"})
 	if q("aub_aldric") == "" and not gone("aldric"):
 		roll.append_array(_aldric_offer())
 	var opts: Array = []
@@ -619,7 +619,7 @@ static func temple() -> Array:
 		out.append({"s": "amsel", "t": "Welcome to the Hours. Light a candle for someone, if you like; it costs nothing, though the box by the door is grateful."})
 		out.append({"s": host, "t": "The clock and the bells: someone rich must pay for all this."})
 		out.append({"s": "amsel", "t": "House Morvane. They have for three hundred years. Their steward brings the purse every quarter-day himself, and asks after every sick child by name. People talk about the Morvanes because of that old story; I've only ever known kindness from them. The old lord's been away south since the spring, on some business."})
-		out.append({"s": "amsel", "t": "The Sheaf give too: bread for the poor at their gate, every morning. And every year, the week before Founders' Night, the whole Sheaf house goes into grey and keeps a mourning. For whom, they've never said."})
+		out.append({"s": "amsel", "t": "The Hollins give too: bread for the poor at their gate, every morning. And every year, the week before Founders' Night, the whole Hollin house goes into grey and keeps a mourning. For whom, they've never said."})
 		out.append({"s": "amsel", "t": "And every Founders' Night our choir goes up the hill to sing at their feast. Twelve voices, in hoods, through the servants' gate. I'm always short of voices. The fever took two this winter."})
 		out.append(_fx("q:aub_temple=told"))
 		out.append(_fx("q:aub_singers=heard"))
@@ -637,7 +637,7 @@ static func _hesk() -> Array:
 	var knows := q("north_odo") != "" or q("aub_odo") != ""
 	if q("aub_hesk") == "":
 		out.append({"n": "An old woman sits on the well's edge with her hands in her lap, watching the arch as if someone might come through it."})
-		out.append({"s": "hesk", "t": "Have you come up the north road? My boy went that way, three weeks gone. Pell. Tall, in a blue coat. He was a footman on the hill, lent out to whichever house wanted hands: the Sheaf, mostly, and the Morvanes when they feasted. He didn't say goodbye."})
+		out.append({"s": "hesk", "t": "Have you come up the north road? My boy went that way, three weeks gone. Pell. Tall, in a blue coat. He was a footman on the hill, lent out to whichever house wanted hands: the Hollins, mostly, and the Morvanes when they feasted. He didn't say goodbye."})
 		if knows:
 			out.append({"s": host, "t": "There was a man in a blue coat on the north road. A gravedigger found him. He was buried properly, with words said."})
 			out.append({"n": "For a long time she says nothing at all."})
@@ -649,7 +649,7 @@ static func _hesk() -> Array:
 				out.append({"sp": "It whispered. Of course it did. It was calling. I'd have called too."})
 			out.append(_fx("q:aub_hesk=told"))
 			out.append(_fx("q:aub_vault=heard"))
-			out.append({"n": "(Under an old tower on the hill, in the house Pell served, the Sheaf's or the Morvanes': an iron door with no keyhole, opened with something a steward wears on a chain.)"})
+			out.append({"n": "(Under an old tower on the hill, in the house Pell served, the Hollins' or the Morvanes': an iron door with no keyhole, opened with something a steward wears on a chain.)"})
 		else:
 			out.append({"s": host, "t": "We haven't seen him. We'll keep an eye out."})
 			out.append({"s": "hesk", "t": "Thank you. Everyone says that."})
@@ -688,7 +688,7 @@ static func _odo() -> Array:
 	if q("aub_odo") == "":
 		out.append({"n": "Odo Brakk leans on his spade among the stones and nods as if he'd expected you."})
 		out.append({"s": "odo", "t": "You found me. Good. I asked about our man from the road. Pell, his name was, a Morvane footman. His mother lives by the well. Somebody ought to tell her; I haven't had the heart."})
-		out.append({"s": "odo", "t": "And the grey ones. There's two sorts, if you ask me, and nobody does. Some come at night and kneel at the oldest stones, the ones from before the city, and weep like it's a funeral. Good boots, Sheaf boots. And some stand back in the dark and watch the ones who kneel. Those are the Quiet. I don't ask them anything."})
+		out.append({"s": "odo", "t": "And the grey ones. There's two sorts, if you ask me, and nobody does. Some come at night and kneel at the oldest stones, the ones from before the city, and weep like it's a funeral. Good boots, Hollin boots. And some stand back in the dark and watch the ones who kneel. Those are the Quiet. I don't ask them anything."})
 		out.append(_fx("q:aub_odo=told"))
 	if hesk_gone() and q("aub_odo_hesk") == "":
 		out.append({"s": "odo", "a": "not looking up from the spade", "t": "Pell's mother. They pulled her out of the river yesterday. Fell, they say, at her age, by the bridge. There were grey ones at the well the night before. Now I've two of them to bury, and nobody to tell either."})
@@ -734,7 +734,7 @@ static func _grey() -> Array:
 static func hill_arrival() -> Array:
 	var out: Array = [
 		{"n": "Above the gate the city changes. The street is swept, and climbs in steps between high garden walls, turning back on itself as it goes up. The quiet is so complete you can hear the river far below."},
-		{"n": "The merchant houses stand lowest, the Ship and the Wheel. Halfway up, a square with a fountain, where carpenters are hammering. And at the very top, above everything, one house that is black, with an old tower behind it and one window lit near the top."},
+		{"n": "The merchant houses stand lowest, the Calders and the Ferrants. Halfway up, a square with a fountain, where carpenters are hammering. And at the very top, above everything, one house that is black, with an old tower behind it and one window lit near the top."},
 	]
 	if _host() != "":
 		out.append({"sp": "There. Up there. I can feel it the way you feel heat on your face with your eyes shut. So close. A climb, a wall and a door and an iron lock, and then me."})
@@ -823,47 +823,47 @@ static func drain() -> Array:
 	return out
 
 
-## The Lion house: Ysolde Marrin, champion, guest of the Lions, who despises the Morvanes.
+## House Aldane: Ysolde Marrin, champion, guest of the Aldanes, who despises the Morvanes.
 static func lion_gate() -> Array:
 	var host := _host()
 	var out: Array = []
 	if q("aub_ysolde") == "":
-		out.append({"n": "Through the bars of the Lion gate: a yard of raked sand, and in it a woman with white-grey hair, alone, going through the forms of a long sword, slow and exact, as if every cut were a word in a sentence she knows by heart."})
+		out.append({"n": "Through the bars of the Aldane gate: a yard of raked sand, and in it a woman with white-grey hair, alone, going through the forms of a long sword, slow and exact, as if every cut were a word in a sentence she knows by heart."})
 		out.append({"n": "She finishes the form before she looks round."})
 		out.append({"s": "ysolde", "t": "You've been standing at the Morvane gate. Everyone on the avenue saw. Nobody stands at that gate."})
 		out.append({"s": host, "t": "Nobody answers it either."})
-		out.append({"s": "ysolde", "a": "with something close to a smile", "t": "No. Ysolde Marrin. I'm the Lions' guest, which is to say their ornament; they like a famous sword at the table. Three hundred years the Morvanes have had a seat at every table in this city, and never once drawn steel for it. Whatever they keep behind that wall, they keep it badly hidden."})
-		out.append({"s": "ysolde", "t": "If you find something rotten in that house, come and tell me. The Lions' table has empty chairs on Founders' Night, and I choose who sits in some of them."})
+		out.append({"s": "ysolde", "a": "with something close to a smile", "t": "No. Ysolde Marrin. I'm the Aldanes' guest, which is to say their ornament; they like a famous sword at the table. Three hundred years the Morvanes have had a seat at every table in this city, and never once drawn steel for it. Whatever they keep behind that wall, they keep it badly hidden."})
+		out.append({"s": "ysolde", "t": "If you find something rotten in that house, come and tell me. The Aldanes' table has empty chairs on Founders' Night, and I choose who sits in some of them."})
 		out.append(_fx("q:aub_ysolde=met"))
 		out.append(_fx("q:aub_invite=offered"))
-		out.append({"n": "(Ysolde Marrin can seat guests at the Lion house's feast: a way to be on the hill on Founders' Night, in silk.)"})
+		out.append({"n": "(Ysolde Marrin can seat guests at House Aldane's feast: a way to be on the hill on Founders' Night, in silk.)"})
 		if host != "":
 			out.append({"sp": "That one has fought real wars. You can see it in how she stands. She'd be worth ten of Aldric."})
 		out.append_array(_honest("She"))
 	elif lions_armed() and q("aub_lions") == "":
-		out.append({"n": "The yard of raked sand is full of men now: hired swords, forty at least, in borrowed Lion colours, drilling by the stables. Ysolde watches them from the steps with her arms folded."})
-		out.append({"s": "ysolde", "t": "The Lions say it's for show. Forty swords, for a feast."})
-		out.append({"s": "ysolde", "a": "quietly", "t": "I sit at their table. I hear them. On Founders' Night, when the five sit down, the Lions mean to stand up and accuse the Morvanes before the whole hill, and have their swords in the hall when they do it. Break them, and take the first seat. I said I'd stand with them."})
+		out.append({"n": "The yard of raked sand is full of men now: hired swords, forty at least, in borrowed Aldane colours, drilling by the stables. Ysolde watches them from the steps with her arms folded."})
+		out.append({"s": "ysolde", "t": "The Aldanes say it's for show. Forty swords, for a feast."})
+		out.append({"s": "ysolde", "a": "quietly", "t": "I sit at their table. I hear them. On Founders' Night, when the five sit down, the Aldanes mean to stand up and accuse the Morvanes before the whole hill, and have their swords in the hall when they do it. Break them, and take the first seat. I said I'd stand with them."})
 		out.append({"s": "ysolde", "t": "I'd rather it were true, what they say of the Morvanes. I'd rather not have drawn my sword for a seat at a table. Find me something true."})
 		out.append(_fx("q:aub_lions=plot"))
-		out.append({"n": "(The Lions mean to break House Morvane at the feast, by force, true or not. Ysolde stands with them, and has her doubts.)"})
+		out.append({"n": "(The Aldanes mean to break House Morvane at the feast, by force, true or not. Ysolde stands with them, and has her doubts.)"})
 		if host != "":
 			out.append({"sp": "They'd tear the Morvanes down for a chair, and not one of them would open the door under the tower. They don't know what's there. Or they do, and want it."})
 	else:
-		out.append({"n": "Ysolde Marrin is in the yard again, cutting the air in slow, exact strokes." if not lions_armed() else "Ysolde Marrin stands on the steps above the Lions' hired swords, not watching them."})
+		out.append({"n": "Ysolde Marrin is in the yard again, cutting the air in slow, exact strokes." if not lions_armed() else "Ysolde Marrin stands on the steps above the Aldanes' hired swords, not watching them."})
 		out.append({"s": "ysolde", "t": "Found anything rotten yet? Come back when you have."})
 	return out
 
 
 const SHIP_FACTOR := {"name": "Master Quayle", "race": "Human",
 	"look": {"skin": "#d8b094", "hair": "#6a5a4a", "cloth": "#2a3a5a", "legs": "#1e2436", "beard": true}}
-const WHEEL_CLERK := {"name": "The Wheel's clerk", "race": "Human",
+const WHEEL_CLERK := {"name": "The Ferrants' clerk", "race": "Human",
 	"look": {"skin": "#e0c8b0", "hair": "#4a4038", "cloth": "#4a3a2a", "legs": "#2a221c"}}
 const ALMONER := {"name": "Almoner Wenna", "race": "Human",
 	"look": {"skin": "#e0b898", "hair": "#c8a878", "cloth": "#6a6c70", "legs": "#3a3c40", "hood": true}}
 const SERGEANT := {"name": "A watch sergeant", "race": "Human",
 	"look": {"skin": "#c8a080", "hair": "#5a4a3a", "cloth": "#3a4458", "legs": "#22262e", "beard": true}}
-const HOUSES := {"ship": "The House of the Ship", "wheel": "The House of the Wheel", "sheaf": "The House of the Sheaf"}
+const HOUSES := {"ship": "House Calder", "wheel": "House Ferrant", "sheaf": "House Hollin"}
 
 
 ## The gate of one of the other great houses (AubermontStreets.NOBLE says which).
@@ -890,7 +890,7 @@ const SHIP_PRESS_LINES := {
 }
 
 
-## The Ship: merchants. The black ship sails under their pennant; they carry and don't ask, and
+## The Calders: merchants. The black ship sails under their pennant; they carry and don't ask, and
 ## they smuggle with Sasska's people. That is what Quayle lies about.
 static func _shiphouse() -> Array:
 	var host := _host()
@@ -898,7 +898,7 @@ static func _shiphouse() -> Array:
 		{"n": "A gate under a carved ship in full sail, its gilt nearly gone. In the drive a cart is being unloaded, bale after bale, and a man in a fur collar counts them in, ticking a list."},
 	]
 	if q("aub_shiphouse") == "":
-		out.append({"s": "factor", "t": "Quayle, factor to the House of the Ship. If you're selling, we're not buying. If you're buying, see the counting-house on the quay."})
+		out.append({"s": "factor", "t": "Quayle, factor to House Calder. If you're selling, we're not buying. If you're buying, see the counting-house on the quay."})
 		out.append({"s": host, "t": "The black ship at the west pier. She flies your pennant."})
 		out.append({"s": "factor", "a": "without looking up", "t": "Chartered under our pennant, and paid for in advance. What she carries is her charterer's business. We carry: that's our oath, from the Founders down. We carry, and we don't ask."})
 		if Game.has_insight() and host != "":
@@ -910,10 +910,10 @@ static func _shiphouse() -> Array:
 	if q("aub_shiphouse") != "smuggles":
 		opts.append({"t": "Look over the bales while he counts.", "silent": true,
 			"try": LehanQuests.attempt("aub_ship_bales", "perception", Game.NORMAL),
-			"pass": [{"n": "{who} drifts along the cart. Half the bales carry the Ship's stamp. The other half carry a mark in chalk, small, low down, where a porter's hand would rub it off: three claws."},
+			"pass": [{"n": "{who} drifts along the cart. Half the bales carry the Calders' stamp. The other half carry a mark in chalk, small, low down, where a porter's hand would rub it off: three claws."},
 				{"s": "factor", "a": "following the look, and smiling with only his mouth", "t": "Wet cargo. Off the night boats. Every house on this hill has something it doesn't put in the roll."},
 				_fx("q:aub_shiphouse=smuggles"), _fx("xp:%s" % LehanQuests.CHECK_XP),
-				{"n": "(The House of the Ship smuggles with Sasska's people. That's what Quayle lies about. Is it all?)"}],
+				{"n": "(House Calder smuggles with Sasska's people. That's what Quayle lies about. Is it all?)"}],
 			"fail": [{"n": "Bales. Wool, by the smell. Quayle watches you watch them."}]})
 	opts.append({"t": "A name. Who paid for the Vigil?", "tip": "Press him: who chartered her?",
 		"lines": SHIP_PRESS_LINES, "try": LehanQuests.attempt("aub_ship_press", "talk", Game.NORMAL),
@@ -940,7 +940,7 @@ const WHEEL_CHAT_LINES := {
 }
 
 
-## The Wheel: bankers, nearly ruined. They own the north road's toll and note everyone from Lehan
+## The Ferrants: bankers, nearly ruined. They own the north road's toll and note everyone from Lehan
 ## (Lehan's council owes them); Aldric reads in their library. The feast is to seal a match.
 static func _wheel() -> Array:
 	var host := _host()
@@ -952,15 +952,15 @@ static func _wheel() -> Array:
 		out.append({"s": "clerk", "t": "Master Thorne! The library has missed you. Are these friends of yours?"})
 		out.append({"s": "aldric", "t": "Acquaintances. They're seeing the hill."})
 		if host != "":
-			out.append({"sp": "He reads for the Wheel. Is that who sent him? Or only where he sits while he waits?"})
+			out.append({"sp": "He reads for the Ferrants. Is that who sent him? Or only where he sits while he waits?"})
 	if q("aub_wheel") == "":
-		out.append({"s": "clerk", "t": "The House of the Wheel. Loans, letters of credit, the north road's toll. Names, and where from, if you please. The house notes all its visitors."})
+		out.append({"s": "clerk", "t": "House Ferrant. Loans, letters of credit, the north road's toll. Names, and where from, if you please. The house notes all its visitors."})
 		out.append({"choice": "wheel_names", "options": [
 			{"t": "Give your names, and say you're from Lehan.", "silent": true, "say": host,
 				"after": [{"s": host, "t": "We've come up from Lehan."},
 					{"s": "clerk", "a": "writing", "t": "Lehan. Lehan's council has owed this house four hundred silver for six years. The house notes everyone from Lehan, at the bridge and here. It likes to know who might be carrying its money."},
 					_fx("heat:1"),
-					{"n": "(The Wheel owns the toll bridge. That's why the toll men ask about Lehan: a debt, not a secret. Or not only.)"}]},
+					{"n": "(The Ferrants own the toll bridge. That's why the toll men ask about Lehan: a debt, not a secret. Or not only.)"}]},
 			{"t": "Give names that aren't yours.", "silent": true, "say": host,
 				"after": [{"n": "%s gives names that aren't theirs. The clerk writes them down without the least interest." % LehanQuests.host_first()}]},
 		]})
@@ -971,10 +971,10 @@ static func _wheel() -> Array:
 		out.append({"choice": "wheel", "options": [
 			{"t": "Busy days, with the feast coming.", "tip": "Chat with him about the feast.",
 				"lines": WHEEL_CHAT_LINES, "try": LehanQuests.attempt("aub_wheel_chat", "talk", Game.NORMAL),
-				"pass": [{"s": "clerk", "a": "glancing behind him, then leaning to the bars", "t": "Busy? We've had three bailiffs at the back door this month. Between us: the house has lent half the hill its money and the other half has stopped paying. Founders' Night is to seal a match, the heir to a Lion daughter. If it falls through, the Wheel stops turning."},
+				"pass": [{"s": "clerk", "a": "glancing behind him, then leaning to the bars", "t": "Busy? We've had three bailiffs at the back door this month. Between us: the house has lent half the hill its money and the other half has stopped paying. Founders' Night is to seal a match, the heir to an Aldane daughter. If it falls through, the wheel on our gate stops turning."},
 					{"s": "clerk", "t": "So we note our visitors, and we smile at everybody, and we keep every shutter closed. You'd do the same."},
 					_fx("q:aub_wheel=ruined"), _fx("xp:%s" % LehanQuests.CHECK_XP),
-					{"n": "(The House of the Wheel is nearly ruined, and hiding it. The feast is to seal a marriage with the Lions.)"}],
+					{"n": "(House Ferrant is nearly ruined, and hiding it. The feast is to seal a marriage with the Aldanes.)"}],
 				"fail": [{"s": "clerk", "t": "The house doesn't discuss the feast at the window. Good day."}]},
 			{"t": "Walk on.", "silent": true, "after": []},
 		]})
@@ -997,14 +997,14 @@ const SHEAF_GREY_LINES := {
 }
 
 
-## The Sheaf: gentle, pious, bread for the poor; men in grey at night. They are the king's
+## The Hollins: gentle, pious, bread for the poor; men in grey at night. They are the king's
 ## mourners, who think him wronged: the opposite of the sect, and maybe one day an ally.
 static func _sheaf() -> Array:
 	var host := _host()
 	var pious := Game.party.any(func(c): return "Pious" in c.get("traits", []))
 	pious = pious or q("road_sheaf_token") != ""   # the pilgrims' token: she talks
 	if sheaf_shut() and q("aub_sheaf") != "mourners":
-		var shut: Array = [{"n": "The Sheaf's gate is shut and hung with grey cloth, and the bread line is gone. A notice on the post, in a fine hand: the house keeps its mourning, and receives no one until after Founders' Night."}]
+		var shut: Array = [{"n": "The Hollins' gate is shut and hung with grey cloth, and the bread line is gone. A notice on the post, in a fine hand: the house keeps its mourning, and receives no one until after Founders' Night."}]
 		if q("aub_grey") != "":
 			shut.append({"n": "(Grey cloth. Grey cloaks. The house has gone into grey.)"})
 		return shut
@@ -1014,16 +1014,16 @@ static func _sheaf() -> Array:
 	if q("aub_grey") != "":
 		out.append({"n": "(A grey cloak, and soft boots. Like the Quiet's.)"})
 	if q("aub_sheaf") == "":
-		out.append({"s": "almoner", "t": "Wenna, almoner to the House of the Sheaf. If you're hungry, there's bread. If you're not, there's still bread; nobody's asked to prove it."})
+		out.append({"s": "almoner", "t": "Wenna, almoner to House Hollin. If you're hungry, there's bread. If you're not, there's still bread; nobody's asked to prove it."})
 		out.append_array(_honest("She"))
 		out.append(_fx("q:aub_sheaf=met"))
 	if q("aub_sheaf") != "mourners":
 		var told: Array = ([
-				{"s": "almoner", "a": "after a long moment", "t": "Every year, the week before Founders' Night, the Sheaf goes into grey. The others drink to the broken crown. We pray for the man who wore it."},
+				{"s": "almoner", "a": "after a long moment", "t": "Every year, the week before Founders' Night, the Hollins go into grey. The others drink to the broken crown. We pray for the man who wore it."},
 				{"s": "almoner", "t": "My lord says he was wronged. That the Founders' oath was a lie our grandfathers were made to swear, to put a better face on what they did. So we kneel at the old stones, the ones from his time, and we don't tell the other houses. They'd call it treason."},
 				{"n": "Through the open door behind her, for a moment: a little chapel, and above its altar a face carved in old grey stone, crowned. Rings of lines round it, like the shrine where the spirit woke."},
 				_fx("q:aub_sheaf=mourners"), _fx("xp:%s" % LehanQuests.CHECK_XP),
-				{"n": "(The House of the Sheaf mourn the old king in secret: their grey is mourning grey. Not the Quiet, then. Or not only.)"}]
+				{"n": "(The Hollins mourn the old king in secret: their grey is mourning grey. Not the Quiet, then. Or not only.)"}]
 				+ ([{"sp": "Someone mourns me. All this time, someone has been kneeling. I don't- give me a moment."},
 					{"sp": "They'd want me back. As I was. I'm not sure that's a kindness to anyone."}] if host != "" else []))
 		var ask: Dictionary = {"t": "Ask her about the grey.", "silent": true, "say": host,
@@ -1069,8 +1069,8 @@ static func fountain() -> Array:
 static func stands() -> Array:
 	var d := days_left()
 	if d <= 3:
-		return [{"n": "The stands are finished: three tiers of benches under red cloth and pennants, each section chalked with a house's mark. The Ship, the Wheel, the Lion, the Sheaf. None for the Morvanes."}]
-	return [{"n": "Scaffolding, half planked, and a smell of fresh-cut pine. Chalk marks on the uprights share out the seats: a section for the Ship, the Wheel, the Lion, the Sheaf. None for the Morvanes."}]
+		return [{"n": "The stands are finished: three tiers of benches under red cloth and pennants, each section chalked with a house's mark. A ship, a wheel, a lion, a sheaf. No tower and key: none for the Morvanes."}]
+	return [{"n": "Scaffolding, half planked, and a smell of fresh-cut pine. Chalk marks on the uprights share out the seats: a section for the ship, the wheel, the lion, the sheaf. None for the Morvanes."}]
 
 
 ## Master Tobbs, the joiner building the stands: gossip about who ordered what.
@@ -1082,7 +1082,7 @@ static func _joiner() -> Array:
 	]
 	out.append({"choice": "joiner", "options": [
 		{"t": "Ask whose seats are whose.", "silent": true, "after": [
-			{"s": "joiner", "t": "The Ship pays on the nail. The Wheel hasn't paid for last year's yet, and wants gilt on theirs. The Sheaf asked for theirs plain, grey cloth. The Lions ordered seats for forty. Forty! For a family of six."},
+			{"s": "joiner", "t": "The Calders pay on the nail. The Ferrants haven't paid for last year's yet, and want gilt on theirs. The Hollins asked for theirs plain, grey cloth. The Aldanes ordered seats for forty. Forty! For a family of six."},
 			{"s": "joiner", "t": "And the Morvanes order nothing. They never come out on the night. They shut their gate and keep their own feast behind it, same as always."}]},
 		{"t": "Ask about the hill.", "silent": true, "after": [
 			{"s": "joiner", "t": "Swept every morning, watched every night. Keep to the steps. The lanes behind the houses are the gardeners', and the gardeners have dogs, and the dogs have opinions."}]},
@@ -1105,7 +1105,7 @@ static func _fennick() -> Array:
 			out.append({"s": "fennick", "t": "Fennick's Players. The Tyrant's Fall, on Founders' Night, by leave of the five houses. Well. Four."})
 	out.append({"choice": "fennick", "options": [
 		{"t": "Ask who's paying for the play.", "silent": true, "after": [
-			{"s": "fennick", "t": "That's the strange part. The Sheaf sent a man in grey to pay us not to play it. Politely. Then the Lions heard, and paid us double to play it after all. Louder."},
+			{"s": "fennick", "t": "That's the strange part. The Hollins sent a man in grey to pay us not to play it. Politely. Then the Aldanes heard, and paid us double to play it after all. Louder."},
 			{"s": "fennick", "t": "I took both. I'm an artist, not a fool."}]},
 		{"t": "Ask what the tyrant was really like.", "silent": true, "after": [
 			{"s": "fennick", "t": "Who knows? Fat sells. Kind doesn't. Nobody ever paid a copper to watch a good king die."}]
@@ -1140,19 +1140,19 @@ static func listen(house: String) -> Array:
 		"ship": [{"n": "Two porters, on a bench in the kitchen yard, with their boots off."},
 			{"n": "\"Chalk comes off with spit. Master says if anyone asks, it's wool. It is wool.\" \"Mostly.\" \"Mostly.\""},
 			{"n": "\"And the black one at the pier?\" \"Ours on paper. The charter's ours. The cargo's not, and we don't ask. Master says what we don't know can't hang us.\""},
-			{"n": "(The Ship holds the black ship's charter, but not her cargo. Somebody else loads her.)"}],
+			{"n": "(The Calders hold the black ship's charter, but not her cargo. Somebody else loads her.)"}],
 		"wheel": [{"n": "A maid and the cook, peeling something."},
-			{"n": "\"They've sold the plate and hired it back for the feast. Hired! Our own plate.\" \"If the Lion match goes through we'll eat meat again. If it doesn't, we'll be eating the dog.\""},
+			{"n": "\"They've sold the plate and hired it back for the feast. Hired! Our own plate.\" \"If the Aldane match goes through we'll eat meat again. If it doesn't, we'll be eating the dog.\""},
 			{"n": "\"And the Morvanes still owe us from the old lord's time, and nobody dares ask them for it.\""},
-			{"n": "(The Wheel is ruined, and everything rides on the match with the Lions.)"}],
+			{"n": "(The Ferrants are ruined, and everything rides on the match with the Aldanes.)"}],
 		"sheaf": [{"n": "Through the door, a slow hymn, very soft, many voices: the one the pilgrims sang on the road. Then a woman's voice, low, close to the door."},
 			{"n": "\"...grey cloaks at the old tower again last night. Not ours. Ours don't go near that tower. Ours never have.\""},
 			{"n": "\"Then whose?\" \"Hush. Sing.\""},
-			{"n": "(The Sheaf's people wear grey. But other men in grey go to the old tower at night, and they're not the Sheaf's.)"}],
+			{"n": "(The Hollins' people wear grey. But other men in grey go to the old tower at night, and they're not the Hollins'.)"}],
 		"lion": [{"n": "Through the yard wall, the clash of drill and a captain's voice over it."},
 			{"n": "\"On the night, at the second bell: the doors, not the people. Nobody's hurt who stands aside. Her ladyship's orders, and she'll have the hide off any man who draws on a servant.\""},
 			{"n": "\"Which doors, captain?\" \"You'll know when the bell goes.\""},
-			{"n": "(The Lions mean to break in somewhere on Founders' Night, at the second bell.)"}],
+			{"n": "(The Aldanes mean to break in somewhere on Founders' Night, at the second bell.)"}],
 	}
 	var out: Array = [{"n": "A kitchen door in the garden wall, a lit window above it. Voices."}]
 	out.append({"choice": "listen_" + house, "options": [
@@ -1179,12 +1179,15 @@ static func lane_caught() -> Array:
 		{"choice": "lane", "options": [
 			{"t": "Slip away over the wall.", "silent": true, "ok": ok_s, "checks": [LehanQuests.chk(sneak, "stealth", Game.NORMAL)],
 				"after": [{"n": "Over the wall and down the next lane before he's done shouting. The dog is not pleased."}] if ok_s
-					else [{"n": "%s goes over the wall and straight into a cold frame, with a crash of glass that wakes the whole hill." % _first(sneak)}, _fx("heat:1")]},
+					else [{"n": "%s goes over the wall and straight into a cold frame, with a crash of glass that wakes the whole hill." % _first(sneak)},
+						{"s": "gardener", "a": "with the dog at your heels all the way", "t": "Out. Out, and don't come back. This is the houses' ground, not a road."},
+						{"n": "(Marched to the gate and put out into the street.)"}, _fx("heat:1"), _fx("lane:out")]},
 			{"t": "Say you're delivering for the feast, and lost.", "silent": true, "say": host, "ok": ok_t, "checks": [LehanQuests.chk(talker, "talk", Game.NORMAL)],
 				"after": [{"s": host, "t": "Deliveries for the feast. We were told the back way. Nobody told us about the dog."},
 					{"s": "gardener", "t": "Nobody ever does. Kitchen gates are the green ones. Go on, and keep off the beds."}] if ok_t
 					else [{"s": host, "t": "Deliveries. For the feast."},
-						{"s": "gardener", "t": "With no cart? I'll tell the watch, and they can deliver you."}, _fx("heat:1")]},
+						{"s": "gardener", "t": "With no cart? Out you go, the way you came. I'll tell the watch, and they can deliver you."},
+						{"n": "(Marched to the gate and put out into the street.)"}, _fx("heat:1"), _fx("lane:out")]},
 		]},
 	]
 
@@ -1209,7 +1212,7 @@ static func _wat() -> Array:
 		out.append({"n": "A broad young man is coiling a hawser as thick as his arm, the way other men knit."})
 		out.append({"s": "wat", "t": "Mind the rope. Wat Finney. If you're looking for work, there's none, unless you count her."})
 		out.append({"n": "He nods at the black ship on the west pier."})
-		out.append({"s": "wat", "t": "The Vigil. Flies the Ship's pennant, but no Ship captain ever set foot on her. Came in five nights ago, and they unloaded her in the dark, her own crew and men in grey, and nobody from the quay let near."})
+		out.append({"s": "wat", "t": "The Vigil. Flies the Calders' pennant, but no Calder captain ever set foot on her. Came in five nights ago, and they unloaded her in the dark, her own crew and men in grey, and nobody from the quay let near."})
 		out.append({"s": "wat", "t": "Long crates. Heavy as coffins, and cold, cold right through, like they'd been packed in snow. I put my hand on one and it ached for an hour."})
 		out.append({"s": "wat", "t": "They're still in her hold. The night before Founders' Night they go up the hill by the cart road, into one of the great houses' back yards. Which one, the mate won't say till the night. And for that they want porters off the quay: strong backs, short memories. The mate's taking names on board."})
 		if host != "":
@@ -1217,7 +1220,7 @@ static func _wat() -> Array:
 		out.append(_fx("q:aub_crates=heard"))
 		out.append({"n": "(The black ship's crates go up the hill the night before Founders' Night, carried by porters hired off the quay. Into which house, only the night will tell. A way in, as a porter.)"})
 	elif days_left() == 0 and q("aub_porters") == "":
-		out.append({"s": "wat", "a": "low", "t": "They went up last night. I watched the carts from the top of the steps. Up the cart road, past the Ship's yard without stopping, past the Sheaf's, and in at the back of the black house. The Morvanes'. Make of it what you like."})
+		out.append({"s": "wat", "a": "low", "t": "They went up last night. I watched the carts from the top of the steps. Up the cart road, past the Calders' yard without stopping, past the Hollins', and in at the back of the black house. The Morvanes'. Make of it what you like."})
 		out.append(_fx("q:aub_crates=morvane"))
 	elif porters_full():
 		out.append({"s": "wat", "t": "The mate's done hiring. Full up, he says, and all of them men he knows."})
@@ -1302,7 +1305,7 @@ static func ship() -> Array:
 		{"n": "A broad, shabby merchantman from the south, the Patient Gull, her decks heaped with bales. A sailor sits on the rail mending a sail, a needle as long as a finger going in and out."},
 		{"s": "sailor", "t": "The Vigil? Aye, we watched her come in. Funny thing: she didn't come from any port. She came up out of the south, off the marsh coast, where there's nothing but reeds and frogs and the old drowned temples."},
 		{"s": "sailor", "t": "Lay off that coast two days with her boats going in and out. Digging, the cook said. Who digs in a marsh?"},
-		{"s": "sailor", "t": "And she flies the Ship's pennant, but I've sailed with Ship crews, and that's no Ship crew. Grey men don't haul rope."},
+		{"s": "sailor", "t": "And she flies the Calders' pennant, but I've sailed with Calder crews, and that's no Calder crew. Grey men don't haul rope."},
 	]
 	if _host() != "":
 		out.append({"sp": "The marsh. Oggal, the temple, the broken ward. They were there before us, and they went on looking after we'd gone."})

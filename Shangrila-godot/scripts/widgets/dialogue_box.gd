@@ -48,6 +48,8 @@ var host := ""                  # the spirit's host (highlighted, its traits are
 var steps: Array = []
 var idx := -1
 var choosing := ""
+var reply_btns: Array = []   # the replies on show, in order (↑/↓ move the mark, Enter picks)
+var sel := -1                # the marked reply
 var choice_step := {}
 var paused := false
 var running := false
@@ -291,6 +293,8 @@ func content_height() -> float:
 
 
 func _clear_choices() -> void:
+	reply_btns = []
+	sel = -1
 	for ch in replies.get_children():
 		ch.queue_free()
 	for ch in speak_row.get_children():
@@ -301,8 +305,10 @@ func _show_choice(st: Dictionary) -> void:
 	choosing = st.choice
 	choice_step = st
 	var opts: Array = st.options
-	prompt.text = st.get("prompt", "Choose a reply (1-%d)" % opts.size()) + "  ·  Mouse wheel: history"
+	prompt.text = st.get("prompt", "Choose a reply (↑↓ and Enter, or 1-%d)" % opts.size()) + "  ·  Mouse wheel: history"
 	_clear_choices()
+	reply_btns = []
+	sel = -1
 	var y := 0.0
 	var sp = st.get("speakers", false)
 	if sp is String and sp == "traits":
@@ -354,8 +360,32 @@ func _show_choice(st: Dictionary) -> void:
 			b.disabled = true
 			b.mouse_default_cursor_shape = Control.CURSOR_ARROW
 		b.pressed.connect(choose.bind(i))
+		b.mouse_entered.connect(func():
+			if not b.disabled:
+				sel = i
+				_mark())
 		b.position = Vector2(0, y)
 		y += b.size.y + 3
+		reply_btns.append(b)
+	_move_mark(1)
+
+
+## Moves the marked reply up (-1) or down (1), past the greyed ones, round from the end.
+func _move_mark(step: int) -> void:
+	var n := reply_btns.size()
+	for k in n:
+		var i := posmod(sel + step * (k + 1), n) if sel >= 0 else posmod(step * k - (1 if step < 0 else 0), n)
+		if not reply_btns[i].disabled:
+			sel = i
+			break
+	_mark()
+
+
+func _mark() -> void:
+	for i in reply_btns.size():
+		var b: Button = reply_btns[i]
+		if is_instance_valid(b):
+			b.add_theme_stylebox_override("normal", b.get_meta("hover_sb") if i == sel else b.get_meta("normal_sb"))
 
 
 ## The chance of passing one check, in percent.
@@ -520,6 +550,8 @@ func _reply_button(bb: String, indent: float) -> Button:
 	b.add_theme_stylebox_override("hover", hover)
 	b.add_theme_stylebox_override("pressed", hover)
 	b.add_theme_stylebox_override("disabled", normal)
+	b.set_meta("normal_sb", normal)
+	b.set_meta("hover_sb", hover)
 	var rt := RichTextLabel.new()
 	rt.bbcode_enabled = true
 	rt.fit_content = true
@@ -790,6 +822,11 @@ func _unhandled_input(e: InputEvent) -> void:
 			set_paused(not paused)
 		elif choosing != "" and e.keycode >= KEY_1 and e.keycode <= KEY_9:
 			choose(e.keycode - KEY_1)
+		elif choosing != "" and e.keycode in [KEY_UP, KEY_W, KEY_DOWN, KEY_S]:
+			_move_mark(-1 if e.keycode in [KEY_UP, KEY_W] else 1)
+		elif choosing != "" and e.keycode in [KEY_ENTER, KEY_KP_ENTER]:   # not Space: no picks by accident
+			if sel >= 0:
+				choose(sel)
 		elif e.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER] and running:
 			if paused:
 				set_paused(false)

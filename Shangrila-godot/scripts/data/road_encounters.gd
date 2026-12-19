@@ -9,7 +9,7 @@ extends RefCounted
 ## Effects: as MarshRoad.apply, and fight:KEY:N (after the scene, a fight: `take_fight`),
 ## eat:N (N rations shared out).
 ## Quest values: road_lion_token (the deserter's token: Voss lets you up the hill),
-## road_sheaf_token (the pilgrims' token: the Sheaf's almoner talks), road_players.
+## road_sheaf_token (the pilgrims' token: the Hollins' almoner talks), road_players.
 
 const CHANCE := 0.3        # each day of a longer trip
 const CHANCE_SHORT := 0.2  # a one-day hop (Lehan to the mines)
@@ -253,7 +253,7 @@ const TINKER_HAGGLE_LINES := {
 ## A tinker with a donkey: herbs to buy (or haggle for), and the news.
 static func _tinker() -> Array:
 	var news := [
-		"They say the Lehan council's got debts up north it can't pay. The Wheel, in Aubermont, it's owed to. Bankers. They never forget a copper.",
+		"They say the Lehan council's got debts up north it can't pay. The Ferrants, in Aubermont, it's owed to. Bankers. They never forget a copper.",
 		"There's something moving in the marshes past Oggal, they say. The Thuug won't fish the far pools any more.",
 		"Founders' Night in Aubermont, every year, and every year somebody important falls down drunk in a fountain. I'd go, if I were you.",
 		"Grey cloaks on the roads this year. Polite. Ask about old stones. I sell them nothing; they buy nothing. Cold sort of customers.",
@@ -483,7 +483,7 @@ static func _players() -> Array:
 	return out
 
 
-## Pilgrims of the Sheaf in grey, going to Aubermont for their mourning.
+## Pilgrims of House Hollin in grey, going to Aubermont for their mourning.
 static func _pilgrims() -> Array:
 	var host := _host()
 	var pious: Dictionary = {}
@@ -495,7 +495,7 @@ static func _pilgrims() -> Array:
 		{"n": "A slow line of people in grey comes up the road toward Aubermont, on foot, though some have the boots of people who usually ride. They sing as they go: a slow hymn with no name in it."},
 	]
 	if q("aub_sheaf") == "mourners":
-		out.append({"n": "(The Sheaf's mourning grey.)"})
+		out.append({"n": "(The Hollins' mourning grey.)"})
 	if host != "":
 		out.append({"sp": "I know that hymn. They sang it at my crowning. Not this slow."})
 	out.append({"s": "pilgrim", "t": "Walk with us a little, if you're going north. We go to keep a mourning."})
@@ -508,21 +508,21 @@ static func _pilgrims() -> Array:
 	if not pious.is_empty():
 		opts.append({"t": "Let %s pray with them." % _first(pious), "silent": true,
 			"after": [{"n": "%s falls in with them and sings, slowly, the words coming from somewhere. When the hymn ends the oldest of them takes %s's hand." % [_first(pious), _first(pious)]},
-				{"s": "pilgrim", "t": "You know it. Hardly anyone knows it. Here: show this at the Sheaf's gate in Aubermont, if you're ever there. They'll talk to you."},
-				{"n": "(A worn copper token: a crown in a ring. The Sheaf's almoner will talk to you.)"},
+				{"s": "pilgrim", "t": "You know it. Hardly anyone knows it. Here: show this at the Hollins' gate in Aubermont, if you're ever there. They'll talk to you."},
+				{"n": "(A worn copper token: a crown in a ring. The Hollins' almoner will talk to you.)"},
 				_fx("q:road_sheaf_token=1"), _fx("xp:%s" % LehanQuests.CHECK_XP)]})
 	opts.append({"t": "Let them pass.", "silent": true, "after": [{"n": "The hymn goes on up the road after them for a long time."}]})
 	out.append({"choice": "pilgrims", "options": opts})
 	return out
 
 
-## A deserter from the Lions' hired swords, sitting in a ditch.
+## A deserter from the Aldanes' hired swords, sitting in a ditch.
 static func _deserter() -> Array:
 	var host := _host()
 	var food := Game.food_days() > 0.0
 	var out: Array = [
 		{"n": "A man in a torn red tabard with a lion stitched on the chest sits in the ditch eating a raw turnip. He sees your steel and doesn't run; he only sighs."},
-		{"s": "deserter", "t": "Going to hand me in? The Lions pay a silver a head for deserters. I signed on to stand at a feast door in Aubermont looking grand. Then they started drilling us to go through doors. Somebody's door, on Founders' Night."},
+		{"s": "deserter", "t": "Going to hand me in? The Aldanes pay a silver a head for deserters. I signed on to stand at a feast door in Aubermont looking grand. Then they started drilling us to go through doors. Somebody's door, on Founders' Night."},
 		{"s": "deserter", "t": "I don't storm noble houses for a silver a day. Nobody told me which, and I didn't want to know."},
 	]
 	if host != "":
@@ -532,8 +532,8 @@ static func _deserter() -> Array:
 		opts.append({"t": "Share your food with him.", "silent": true,
 			"after": [_fx("eat:1"), {"s": "deserter", "t": "That's- thank you. Here. I won't need it now."},
 				{"n": "He presses a brass token into your hand: a lion's head."},
-				{"s": "deserter", "t": "Gets you past the hill gate, if anyone asks. Show it to Voss and say the Lions hired you. He won't look twice."},
-				_fx("q:road_lion_token=1"), {"n": "(A Lion token: the hill gate in Aubermont will let you through.)"}]})
+				{"s": "deserter", "t": "Gets you past the hill gate, if anyone asks. Show it to Voss and say the Aldanes hired you. He won't look twice."},
+				_fx("q:road_lion_token=1"), {"n": "(An Aldane token, a lion stamped in brass: the hill gate in Aubermont will let you through.)"}]})
 	opts.append({"t": "Take him back for the bounty (a silver).", "silent": true,
 		"after": [{"s": "deserter", "t": "...Fair enough. It's a hard road."},
 			{"n": "At the next farm you leave him with the bailiff, who pays a silver and doesn't look either of you in the eye."},
@@ -543,7 +543,7 @@ static func _deserter() -> Array:
 	return out
 
 
-## A courier with a lame horse, carrying letters for the Wheel.
+## A courier with a lame horse, carrying letters for the Ferrants.
 static func _courier() -> Array:
 	return [
 		{"n": "A courier in a mud-spattered coat stands in the road holding the bridle of a horse that won't put its off forefoot down."},
@@ -551,7 +551,7 @@ static func _courier() -> Array:
 		{"choice": "courier", "options": [
 			{"t": "Look at the hoof.", "silent": true, "try": LehanQuests.attempt("road_courier_hoof", "survival", Game.NORMAL, 0, "", true),
 				"pass": [{"n": "{who} lifts the hoof, finds the stone wedged against the frog, and levers it out with a knife point. The horse puts its foot down and sighs."},
-					{"s": "courier", "t": "You've saved my hide. Here: three silver, and the news free. These are dunning letters for the Wheel, if you want to know. Half the hill owes the Wheel, and the Wheel owes the other half. Somebody's going to fall."},
+					{"s": "courier", "t": "You've saved my hide. Here: three silver, and the news free. These are dunning letters for the Ferrants, if you want to know. Half the hill owes the Ferrants, and the Ferrants owe the other half. Somebody's going to fall."},
 					_fx("silver:3"), _fx("xp:%s" % LehanQuests.CHECK_XP), {"n": "(You get 3 silver.)"}],
 				"fail": [{"n": "{who} pokes at the hoof until the horse objects, firmly."},
 					{"s": "courier", "t": "Thanks for trying. I'll walk her. It'll be a long walk."}]},

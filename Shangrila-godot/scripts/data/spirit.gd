@@ -151,21 +151,21 @@ static func lore() -> Array:
 	if q("aub_crest") == "read":
 		out.append({"title": "The fifth crest", "text": "Aubermont's Founders' statue: five lords round a broken crown. The name under the tower and the key is chiselled off, but a line is left: \"...who keep the key, and the oath, and the door.\""})
 	if q("aub_house") != "":
-		out.append({"title": "House Morvane", "text": "Keepers of the Key, to whom the oath was given, on the Founders' roll. But a later hand in the margin says they gave the key up in the year of the grey fever, and its keeping passed to another house, unnamed. The other oaths: the Ship to carry, the Wheel to count, the Lion to stand at the door, the Sheaf to mourn."})
+		out.append({"title": "House Morvane", "text": "Keepers of the Key, to whom the oath was given, on the Founders' roll. But a later hand in the margin says they gave the key up in the year of the grey fever, and its keeping passed to another house, unnamed. The other oaths: the Calders to carry, the Ferrants to count, the Aldanes to stand at the door, the Hollins to mourn."})
 	if q("aub_hesk") != "":
-		out.append({"title": "Pell", "text": "The runaway footman served two houses, the Sheaf and the Morvanes. Nan knew him in the Sheaf's coat, Odo as a Morvane footman. Under an old tower, behind an iron door with no keyhole, something whispered. Which house's tower, he never said."})
+		out.append({"title": "Pell", "text": "The runaway footman served two houses, the Hollins and the Morvanes. Nan knew him in the Hollins' coat, Odo as a Morvane footman. Under an old tower, behind an iron door with no keyhole, something whispered. Which house's tower, he never said."})
 	if q("aub_ship") != "":
-		out.append({"title": "The black ship's crates", "text": "Old grey shrine stones, carved like the roadside shrine. Someone on the hill is pulling down the old shrines and bringing them home. The ship flies the Ship's pennant."})
+		out.append({"title": "The black ship's crates", "text": "Old grey shrine stones, carved like the roadside shrine. Someone on the hill is pulling down the old shrines and bringing them home. The ship flies the Calders' pennant."})
 	if q("aub_crates") == "morvane":
-		out.append({"title": "Where the crates went", "text": "The night before Founders' Night, Wat watched the carts go up the cart road, past the Ship's yard and the Sheaf's, and in at the back of House Morvane."})
+		out.append({"title": "Where the crates went", "text": "The night before Founders' Night, Wat watched the carts go up the cart road, past the Calders' yard and the Hollins', and in at the back of House Morvane."})
 	if q("aub_shiphouse") == "smuggles":
-		out.append({"title": "The House of the Ship", "text": "They carry and don't ask, and smuggle with Sasska's people: three claws chalked on their bales. Their factor lies about it."})
+		out.append({"title": "House Calder", "text": "They carry and don't ask, and smuggle with Sasska's people: three claws chalked on their bales. Their factor lies about it."})
 	if q("aub_wheel") == "ruined":
-		out.append({"title": "The House of the Wheel", "text": "Nearly ruined, and hiding it. They own the north road's toll and note everyone from Lehan, whose council owes them. The feast is to seal a match with the Lions. Aldric reads in their library."})
+		out.append({"title": "House Ferrant", "text": "Nearly ruined, and hiding it. They own the north road's toll and note everyone from Lehan, whose council owes them. The feast is to seal a match with the Aldanes. Aldric reads in their library."})
 	if q("aub_lions") == "plot":
-		out.append({"title": "The Lions", "text": "Forty hired swords. On Founders' Night they mean to accuse the Morvanes before the whole hill and break them, true or not, and take the first seat. Ysolde stands with them, and has her doubts."})
+		out.append({"title": "The Aldanes", "text": "Forty hired swords. On Founders' Night they mean to accuse the Morvanes before the whole hill and break them, true or not, and take the first seat. Ysolde stands with them, and has her doubts."})
 	if q("aub_sheaf") == "mourners":
-		out.append({"title": "The House of the Sheaf", "text": "Every year, the week before Founders' Night, they go into grey and mourn the old king, whom they think wronged. A chapel with his crowned face in old shrine stone. Their grey is mourning grey."})
+		out.append({"title": "House Hollin", "text": "Every year, the week before Founders' Night, they go into grey and mourn the old king, whom they think wronged. A chapel with his crowned face in old shrine stone. Their grey is mourning grey."})
 	if q("d_tally") != "":
 		out.append({"title": "The Tidefolk's tally", "text": "In the drains under Aubermont's docks, rows of tallies cut by the Tidefolk who hid there: the days, and how many of them were still alive. The last row has one."})
 	if q("d_record") != "":

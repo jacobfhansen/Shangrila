@@ -59,7 +59,7 @@ const TOLL_TALK_LINES := {
 	"joss": "Pilgrims. Coast villages. The steel's for the road, not for you. All we're carrying is prayers for the old town's temples.",
 	"maera": "We're pilgrims, from the coast. Bound for the temples in the old town. The bows are for wolves. That's all.",
 	"ommuk": "We are pilgrims, from the villages by the sea. We carry prayers to the old temples. Prayers weigh nothing. Surely they cost nothing.",
-	"ithrae": "We're bound for the temples in the old town. What we carry there is hope, mostly, and old questions. Nothing the Wheel could tax.",
+	"ithrae": "We're bound for the temples in the old town. What we carry there is hope, mostly, and old questions. Nothing the Ferrants could tax.",
 	"tikkat": "Pilgrims! Very holy, all of us. From the coast. Nothing in my pockets but prayers. You can look. Please don't look.",
 	"lisbet": "Pilgrims, sweet. Coast villages, salt in our hair. All we carry is prayers for the old temples, and you wouldn't tax a girl's prayers.",
 	"boddo": "Pilgrims. From the coast. Boddo carries prayers to the old temples. Nothing else.",
@@ -76,7 +76,7 @@ static func _toll_bridge() -> Array:
 	var thuug := _of_race(Game.THUUG)
 	var out: Array = [
 		{"n": "On the second day the road comes down to the Aube, wide and brown and fast with snowmelt. A stone bridge crosses it, and on the bridge a pole across the road, a hut, and four men in grey-blue livery with halberds."},
-		{"s": "tollman", "t": "Bridge toll. %d a head, by order of the House of the Wheel. And where are you coming from?" % TOLL},
+		{"s": "tollman", "t": "Bridge toll. %d a head, by order of House Ferrant. And where are you coming from?" % TOLL},
 	]
 	var opts: Array = []
 	opts.append({"t": "Pay the toll (%d silver)." % price, "silent": true, "tip": "Needs %d silver in the party purse" % price,
@@ -88,7 +88,7 @@ static func _toll_bridge() -> Array:
 	opts.append({"t": "Pilgrims, from the coast villages. We carry nothing but our prayers for the temples in the old town.",
 		"tip": "Talk your way across: you're pilgrims, bound for the temples of Aubermont.",
 		"lines": TOLL_TALK_LINES, "try": LehanQuests.attempt("north_toll_talk", "talk", Game.NORMAL),
-		"pass": [{"s": "tollman", "t": "Pilgrims don't usually wear that much steel. But the Wheel doesn't tax prayers. Go on, then."},
+		"pass": [{"s": "tollman", "t": "Pilgrims don't usually wear that much steel. But the Ferrants don't tax prayers. Go on, then."},
 			{"n": "As the pole goes up, one of the guards mutters to another: \"Not from Lehan, then. That's what they want to know about, the grey ones. Anyone from Lehan, anyone asking after old shrines.\""},
 			_fx("q:north_toll=talked"), _fx("xp:%s" % LehanQuests.CHECK_XP)],
 		"fail": [{"s": "tollman", "t": "Pilgrims. With swords. From the south, I'd say, by the boots: Lehan way. Double toll for liars, or turn round."},

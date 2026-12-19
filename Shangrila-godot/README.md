@@ -87,7 +87,7 @@ Run it: open the folder in Godot 4.7 and press Play, or run `godot-4 --path .` f
 *New* on the main menu starts with the opening scene from `DIALOGUES.md` in the repository root:
 the spirit's eyes open on the Harrow Company's camp at dawn, it listens to their morning chatter
 (its own thoughts in italics), chooses whom to hold on to, and makes the first choice through
-that host in the new dialogue screen (keys 1-9). The scene moves on by itself; click or Space
+that host in the new dialogue screen (↑/↓ and Enter, keys 1-9, or the mouse). The scene moves on by itself; click or Space
 hurries it, P pauses, and the mouse wheel (or H) opens the history of everything said so far. The screen shows the speaker, the host's inner voice in italics, a "Speaking" row
 (only the host can speak for now) and replies tagged with the host's traits. The text is in
 `scripts/data/prologue.gd`, the portraits for the four races in `scripts/widgets/race_portrait.gd`.
@@ -141,8 +141,8 @@ trip). Mostly they are little scenes, each met once: a tinker selling herbs (hag
 a lost farm boy (Survival or Perception), a storm, a hedge witch who reads the host's hand and
 sees the spirit, an old ring-carved stone of the king's time, a goblin camp; on the causeway
 false toll men and Thuug fishers with a snagged net; on the north road players rehearsing *The
-Tyrant's Fall*, Sheaf pilgrims in grey (their token makes the Sheaf's almoner talk), a deserter
-from the Lions (his token gets you past the hill gate), a courier for the Wheel, and grey men
+Tyrant's Fall*, Hollin pilgrims in grey (their token makes the Hollins' almoner talk), a deserter
+from the Aldanes (his token gets you past the hill gate), a courier for the Ferrants, and grey men
 digging up an old stone. The rest are fights with what lives along that road: wolves, goblins,
 brigands and orcs; leeches, reed stalkers, marsh lights and mire toads on the causeway.
 `tools/tour.sh roads` plays every one.
@@ -463,37 +463,41 @@ and the status line names them; the others lie in ambush and are only met by ste
   gate). Odo Brakk in the graveyard (joins if the party treated him well on the road), Mother
   Hesk (the runaway's mother: an iron door with no keyhole under an old tower, in one of the two
   houses he served), and a man in grey watching from an alley.
-- **Aubermont, the hill:** past Sergeant Voss (a bribe, a story about hired swords for the Lion
-  house, or Aldric's scholar's seal), the road climbs in switchbacks, up real steps (the hill has
+- **Aubermont, the hill:** past Sergeant Voss (a bribe, a story about hired swords for House
+  Aldane, or Aldric's scholar's seal), the road climbs in switchbacks, up real steps (the hill has
   height: `levels` in its district map, `AubermontStreets.ground`), between high garden walls. The
-  houses stand by rank: the Ship and the Wheel lowest on Merchants' Row, with a lookout over the
+  houses stand by rank: the Calders (ship) and the Ferrants (wheel) lowest on Merchants' Row, with a lookout over the
   lower city at the turn; halfway up, **Founders' Square** (a fountain, the stands going up for
   Founders' Night, finished and hung with pennants as the night nears, Master Tobbs the joiner and
   his gossip about who ordered which seats, Fennick's Players rehearsing *The Tyrant's Fall*, who
-  remember the party from the north road), with the Lion house on its north side and the Sheaf on
+  remember the party from the north road), with House Aldane (lion) on its north side and House Hollin (sheaf) on
   its west; at the top, House Morvane alone in black with its old tower behind, and a second
-  lookout at the avenue's end. Behind the houses run the **garden lanes** (green on the plan):
-  nobody watching but the gardeners, who catch the party now and then (Stealth over the wall, or
-  Talk; otherwise Heat), and kitchen doors where a Stealth check overhears the Ship's porters, the
-  Wheel's cook, the Sheaf's mourners and the Lions' drill captain. The Morvane gate (turned away;
+  lookout at the avenue's end. Each great house has its own entrance, set back from the street
+  (`AubermontStreets._entrance`): the Calders' timber porch, the Ferrants' railings, lawn and
+  portico, the Hollins' cloister arch and bread hatch, the Aldanes' gatehouse over a yard of sand,
+  the Morvanes' deep iron arch. Behind the houses run the **garden lanes** (green on the plan):
+  behind gates with a chain and a PRIVATE board; nobody watching but the gardeners, who catch the
+  party now and then (Stealth over the wall, or Talk; otherwise Heat, and marched out of the
+  nearest gate), and kitchen doors where a Stealth check overhears the Calders' porters, the
+  Ferrants' cook, the Hollins' mourners and the Aldanes' drill captain. The Morvane gate (turned away;
   watch it and see the steward's chain: a ward-stone disc, the vault's key), Bett at the
   servants' gate (the feast night: the choir at the second bell, the guards' cider at midnight,
   the vault under the old tower and a grating to the drains), a drain grate with Sasska's chalk
-  mark, Ysolde Marrin at the Lion house (empty chairs at the Lions' feast table), and the gates
-  of the Ship, the Wheel and the Sheaf. "Start at..." has "Aubermont, the river gate".
+  mark, Ysolde Marrin at House Aldane (empty chairs at the Aldanes' feast table), and the gates
+  of the Calders, the Ferrants and the Hollins. "Start at..." has "Aubermont, the river gate".
 - **Doubt in Aubermont:** the clues no longer all point at the Morvanes. Each of the other houses
-  is guilty of something: the Ship smuggles with Sasska's people (the black ship flies their
-  pennant), the Wheel is nearly ruined (it owns the toll and notes everyone from Lehan), the Lions
-  mean to break the Morvanes at the feast with hired swords, and the Sheaf, in grey, mourn the old
+  is guilty of something: the Calders smuggle with Sasska's people (the black ship flies their
+  pennant), the Ferrants are nearly ruined (they own the toll and note everyone from Lehan), the Aldanes
+  mean to break the Morvanes at the feast with hired swords, and the Hollins, in grey, mourn the old
   king in secret. The Morvanes give alms and are kindly spoken of. Witnesses disagree (Nan knew
-  Pell in the Sheaf's coat, Odo as a Morvane footman), and Insight shows what people are, not
+  Pell in the Hollins' coat, Odo as a Morvane footman), and Insight shows what people are, not
   whose side they are on. **Heat** (shown on the quest log's Aubermont page, with the days to
   Founders' Night): asking loudly, Aldric's reports, being seen at the Morvane gate, failed tricks
   and a robbed dead man raise it; it cools a point a day. Noticed: the crier describes you.
   Watched: the hill gate is shut (or 20 silver for the day). Wanted: the watch stops you coming
   into a district (talk, pay, run, or a night in the cells). **The countdown:** Founders' Night
   is nine days after you arrive, and the city moves meanwhile: Mother Hesk is found in the river
-  if nobody has told her about Pell, the Lions arm and Ysolde tells of their plot, the Sheaf shut
+  if nobody has told her about Pell, the Aldanes arm and Ysolde tells of their plot, the Hollins shut
   their gate for their mourning, the mate stops hiring porters, and on the day itself Wat saw
   where the crates went.
 - **Aubermont, the docks:** down the steps from the river gate to a quay on the harbour: two

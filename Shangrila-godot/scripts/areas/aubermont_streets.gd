@@ -75,9 +75,9 @@ const DISTRICTS := {
 		"temple": {"cell": Vector2i(13, 10), "dir": 0},
 	}},
 	# The hill, behind the iron gate: a road that climbs in switchbacks, up steps, from the gate past
-	# the merchant houses (the Ship and the Wheel, with a lookout over the roofs at the turn), to
-	# Founders' Square halfway up (a fountain, the stands going up for Founders' Night, the Lion
-	# house on its north side, the Sheaf on its west), and on up to the avenue at the top, where
+	# the merchant houses (the Calders and the Ferrants, with a lookout over the roofs at the turn), to
+	# Founders' Square halfway up (a fountain, the stands going up for Founders' Night, House
+	# Aldane on its north side, the Hollins on its west), and on up to the avenue at the top, where
 	# House Morvane stands alone with its tower behind it and a second lookout at the end. Its
 	# servants' gate is in the side lane, which ends at a drain grate. Behind the houses run the
 	# garden lanes (,): kitchen doors (e) to listen at, and nobody watching but the gardeners.
@@ -175,6 +175,20 @@ const DISTRICTS := {
 }
 ## Which great house each of the hill's other gates belongs to (AubermontData.noble_gate).
 const NOBLE := {Vector2i(9, 17): "ship", Vector2i(16, 17): "wheel", Vector2i(8, 11): "sheaf"}
+## The great houses' entrances on the hill (see _entrance): each its own. The Calders' timber porch,
+## the Ferrants' railings and front garden before a portico, the Hollins' cloister arch with the
+## bread hatch, the Aldanes' gatehouse over a yard of sand, and the Morvanes' deep iron arch.
+const ENTRY := {Vector2i(9, 17): "calder", Vector2i(16, 17): "ferrant", Vector2i(8, 11): "hollin",
+	Vector2i(12, 8): "aldane", Vector2i(10, 2): "morvane"}
+## How far back from the street a house front stands behind its entrance.
+const SETBACK := {"calder": 1.1, "ferrant": 1.4, "hollin": 1.2, "aldane": 1.6}
+## Each great house's stone, as a tint on the pale card.
+const HOUSE_TINT := {"calder": Color(1.12, 0.98, 0.84), "ferrant": Color(1.18, 1.18, 1.22),
+	"hollin": Color(0.96, 1.03, 0.96), "aldane": Color(1.3, 0.82, 0.7)}
+## The ways into the hill's garden lanes: lane square -> the street square outside its gate, and
+## the way to face when the party is shown out there.
+const LANE_GATES := {Vector2i(16, 6): [Vector2i(17, 6), 2], Vector2i(21, 15): [Vector2i(22, 15), 2],
+	Vector2i(13, 17): [Vector2i(13, 18), 1]}
 ## The hill's kitchen doors in the garden lanes, and whose kitchen is behind each (AubermontData.listen).
 const LISTEN := {Vector2i(9, 16): "ship", Vector2i(17, 16): "wheel", Vector2i(7, 11): "sheaf", Vector2i(13, 7): "lion"}
 ## How high one level of `levels` is (a step).
@@ -194,6 +208,7 @@ const FLAT_TEX := {"y": ["aub_library", "aub_library_up"], "Y": ["aub_library_do
 const FLAT_STOREYS := {"m": 5, "M": 5, "V": 5, "x": 3, "X": 3, "e": 3}
 const CELL := DungeonView.CELL
 const GROUND := 2.3      # the stone ground floor
+const LANE_WALL := 1.75  # the garden walls along the hill's lanes, low enough for the trees to show
 const UPPER := 1.9       # each storey above it
 const JUT := 0.26        # how much further out each storey sits than the one below...
 const MAX_JUT := 0.78    # ... up to this, so across a narrow street the eaves nearly meet
@@ -359,7 +374,11 @@ func build(root: Node3D, cam: Camera3D) -> void:
 				_quad(by_tex["aub_planks"], c, Vector3.UP, Vector3.FORWARD, h, h)
 				for corner in [Vector3(-0.9, 0, -0.9), Vector3(0.9, 0, -0.9), Vector3(-0.9, 0, 0.9), Vector3(0.9, 0, 0.9)]:
 					_cyl(root, c + corner + Vector3(0, -0.75, 0), 0.1, 1.7, _plain(Color(0.14, 0.11, 0.09)))
-			elif (district == "oldtown" and x >= 16 and y <= 9) or here == ",":
+			elif here == ",":   # the hill's garden lanes: gravel, and the gardens' plants
+				_tool(by_tex, "aub_lane_gravel")
+				_quad(by_tex["aub_lane_gravel"], c, Vector3.UP, Vector3.FORWARD, h, h)
+				_garden_lane(root, cell, c)
+			elif district == "oldtown" and x >= 16 and y <= 9:
 				_tool(by_tex, "aub_grass")
 				_quad(by_tex["aub_grass"], c, Vector3.UP, Vector3.FORWARD, h, h)   # the graveyard
 			else:
@@ -385,10 +404,16 @@ func build(root: Node3D, cam: Camera3D) -> void:
 					"K": low = "aub_docks_arch"   # the harbour seen through it, so the way down isn't missed
 					"N": low = "aub_tavern"
 					"H": low = "aub_hill_gate"
+				var house := _house_of(n)
+				var entry: String = ENTRY.get(n, "") if district == "hill" else ""
+				var tk := func(t: String) -> String: return t + "@" + house if house != "" else t
+				if entry != "" and entry != "morvane":
+					low = "aub_door_" + entry
 				var flat := FLAT.contains(ch)
 				var blind := district == "hill" and ch == "#"   # the hill's garden walls: no windows, no jutting
-				if flat:
-					low = FLAT_TEX[ch][0]
+				var low_wall := blind and here == ","   # in the garden lanes the walls are low: trees beyond
+				if flat and entry == "":
+					low = tk.call(FLAT_TEX[ch][0])
 				elif blind:
 					low = "aub_hill_wall"
 					flat = true
@@ -396,13 +421,19 @@ func build(root: Node3D, cam: Camera3D) -> void:
 				var side_g := Vector2i(roundi(side.x), roundi(side.z))
 				var kl := _corner(n, cell, -side_g)
 				var kr := _corner(n, cell, side_g)
-				var storeys: int = (3 if blind else FLAT_STOREYS.get(ch, 4)) if flat else _storeys(n)
-				# The ground floor, flat against the street.
-				_tool(by_tex, low)
-				_band(by_tex[low], wall_c, out, side, 0.0, GROUND, 0.0, 0.0, h, kl, kr)
+				var storeys: int = ((1 if low_wall else 3) if blind else FLAT_STOREYS.get(ch, 4)) if flat else _storeys(n)
+				var front_c := wall_c
+				if SETBACK.has(entry):   # the front stands back behind its entrance
+					wall_c += dv * float(SETBACK[entry])
+					kl = 0
+					kr = 0
+				# The ground floor, flat against the street (the Morvanes': a deep arch, see _entrance).
+				if entry != "morvane":
+					_tool(by_tex, low)
+					_band(by_tex[low], wall_c, out, side, 0.0, LANE_WALL if low_wall else GROUND, 0.0, 0.0, h, kl, kr)
 				# The upper storeys, each further out than the last and leaning outward as it rises.
 				for k in range(1, storeys):
-					var up: String = ("aub_hill_wall" if blind else FLAT_TEX[ch][1]) if flat else "aub_up_%d" % ((variant + k) % 4)
+					var up: String = ("aub_hill_wall" if blind else tk.call(FLAT_TEX[ch][1])) if flat else "aub_up_%d" % ((variant + k) % 4)
 					if flat and ch in "uT" and k != 2:
 						up = "aub_temple"   # tall lancets; the rose window only in the middle
 					_tool(by_tex, up)
@@ -422,7 +453,10 @@ func build(root: Node3D, cam: Camera3D) -> void:
 				var depth := 1.3
 				var eave := wall_c + out * eave_out + Vector3(0, top, 0)
 				var ridge := wall_c - out * depth + Vector3(0, top + 2.6, 0)
-				_slope(roofs, eave, ridge, dv, h + kl * eave_out, h + kr * eave_out, h - kl * depth, h - kr * depth)
+				if low_wall:   # a stone coping instead of a roof
+					_obox(root, wall_c + Vector3(0, LANE_WALL + 0.06, 0), side, out, Vector3(CELL + 0.1, 0.12, 0.36), _mat("aub_hill_wall", Color(1.25, 1.25, 1.3)))
+				else:
+					_slope(roofs, eave, ridge, dv, h + kl * eave_out, h + kr * eave_out, h - kl * depth, h - kr * depth)
 				# Where a taller house stands beside a lower one along the street, close its side.
 				for e in [-1, 1]:
 					var m: Vector2i = n + side_g * int(e)
@@ -440,6 +474,8 @@ func build(root: Node3D, cam: Camera3D) -> void:
 					var reach := o_top + 0.3
 					_quad(by_tex["aub_side"], bnd + out * (reach - depth) / 2.0 + Vector3(0, (y_lo + top + 2.6) / 2.0, 0),
 						side * e, Vector3.UP, (reach + depth) / 2.0, (top + 2.6 - y_lo) / 2.0)
+				if entry != "":
+					_entrance(root, entry, front_c, wall_c, out, side, dv, h, top)
 				# A spire on some outside corners, and a lantern on some walls.
 				var hs := _hash(n)
 				if ch == "M" or ch == "X":   # lanterns either side of the Morvane gate (the only light it gives), and Grell's door
@@ -454,7 +490,8 @@ func build(root: Node3D, cam: Camera3D) -> void:
 					lanterns.append([wall_c + out * 0.18 + Vector3(0, GROUND - 0.35, 0), out])
 	_add(root, floors, _mat("aub_cobbles", Color.WHITE, 2.0))
 	for t in by_tex:
-		_add(root, by_tex[t], _mat(t, Color.WHITE))
+		var parts: PackedStringArray = t.split("@")
+		_add(root, by_tex[t], _mat(parts[0], HOUSE_TINT[parts[1]] if parts.size() > 1 else Color.WHITE))
 	_add(root, roofs, _mat("aub_slate", Color(0.9, 0.9, 0.95)))
 	var slate := _mat("aub_slate", Color(0.8, 0.8, 0.85))
 	for sp in spires:
@@ -470,6 +507,8 @@ func build(root: Node3D, cam: Camera3D) -> void:
 		root.add_child(mi)
 	if district == "hill":
 		_morvane_tower(root)
+		for lane in LANE_GATES:
+			_garden_gate(root, lane, LANE_GATES[lane][0])
 		if AubermontData.days_left() <= 6:
 			_bunting(root)
 	if DISTRICTS[district].has("sea_row"):
@@ -590,6 +629,221 @@ func _morvane_tower(root: Node3D) -> void:
 	mi.rotation = Vector3(0, PI / 4, 0)
 	root.add_child(mi)
 	_box(root, at + Vector3(0, 17.5, 1.81), Vector3(0.5, 1.2, 0.05), _plain(Color(0.96, 0.6, 0.3)))
+
+
+## A square of the garden lanes: against each wall a flower bed and, now and then, a pear tree
+## trained flat on wires or ivy in flower; a small apple tree where the lane turns, a bee skep here
+## and there.
+func _garden_lane(root: Node3D, cell: Vector2i, c: Vector3) -> void:
+	var h := CELL / 2.0
+	var hs := _hash(cell)
+	var open_dirs: Array = []
+	for d in 4:
+		var n: Vector2i = cell + Game.DIR_VEC[d]
+		var ch := _char(n)
+		var dv := Vector3(Game.DIR_VEC[d].x, 0, Game.DIR_VEC[d].y)
+		if not BUILDING.contains(ch):
+			open_dirs.append(d)
+			continue
+		if ch == "e":
+			continue   # a kitchen door: keep it clear
+		var wall := c + dv * h
+		if ch == "#" and (hs + d) % 3 != 1:   # a tree in the garden beyond the low wall
+			var tree := _prop(root, wall + dv * 0.9 + Vector3.UP.cross(dv) * (((hs + d) % 5) * 0.15 - 0.3), "paper_aub_lane_tree",
+				3.6 + float((hs + d) % 4) * 0.3)
+			tree.flip_h = (hs + d) % 2 == 0
+			tree.modulate = [Color.WHITE, Color(0.85, 0.95, 0.8), Color(1.05, 1.0, 0.85)][(hs + d * 3) % 3]
+		var k := (hs + d * 7) % 5
+		if k != 4:
+			_card(root, "paper_aub_lane_bed", wall - dv * 0.08 + Vector3(0, 0.3, 0), -dv, Vector3.UP, 0.9, 0.3, Color.WHITE, true)
+		if k == 0 or k == 3:
+			_card(root, "paper_aub_lane_espalier", wall - dv * 0.04 + Vector3(0, 0.95, 0), -dv, Vector3.UP, 0.8, 0.75, Color.WHITE, true)
+		elif k == 1:
+			var along := Vector3.UP.cross(dv) * (0.5 if hs % 2 == 0 else -0.5)
+			_card(root, "paper_aub_lane_vine", wall - dv * 0.05 + along + Vector3(0, 0.95, 0), -dv, Vector3.UP, 0.4, 0.8, Color.WHITE, true)
+		elif k == 2 and hs % 3 == 0:
+			_prop(root, wall - dv * 0.32, "paper_aub_lane_skep", 0.42)
+	# Where the lane turns a corner: a small apple tree in it.
+	if open_dirs.size() == 2 and (open_dirs[0] + open_dirs[1]) % 2 == 1:
+		var corner := Vector3.ZERO
+		for d in 4:
+			if not d in open_dirs:
+				corner += Vector3(Game.DIR_VEC[d].x, 0, Game.DIR_VEC[d].y)
+		_prop(root, c + corner * 0.55, "paper_aub_lane_tree", 1.5)
+
+
+## The street square outside the nearest gate of the garden lanes, and the way to face there.
+func lane_exit(from: Vector2i) -> Array:
+	var best: Array = []
+	var dist := 1 << 30
+	for lane in LANE_GATES:
+		var d: int = absi(lane.x - from.x) + absi(lane.y - from.y)
+		if d < dist:
+			dist = d
+			best = LANE_GATES[lane]
+	return best
+
+
+## A gate into the garden lanes, where a street meets one: stone posts and an arch, the iron gate
+## standing open into the lane, and a board on the post: PRIVATE.
+func _garden_gate(root: Node3D, lane: Vector2i, street: Vector2i) -> void:
+	var g := maxf(ground(lane), ground(street))
+	var a := Vector3(street.x * CELL, g, street.y * CELL)
+	var dv := Vector3(lane.x - street.x, 0, lane.y - street.y)   # from the street into the lane
+	var out := -dv
+	var side := Vector3.UP.cross(out)
+	var b := a + dv * (CELL / 2.0)
+	var stone := _mat("aub_hill_wall", Color(1.2, 1.2, 1.25))
+	for e in [-1, 1]:
+		_obox(root, b + side * (0.86 * e) + Vector3(0, 1.45, 0), side, out, Vector3(0.28, 2.9, 0.34), stone)
+		_obox(root, b + side * (0.86 * e) + Vector3(0, 2.98, 0), side, out, Vector3(0.36, 0.12, 0.42), stone)
+	_obox(root, b + Vector3(0, 2.75, 0), side, out, Vector3(1.5, 0.3, 0.3), stone)
+	# The gate leaf, swung open against the lane's wall on the left.
+	var hinge := b + side * 0.72
+	var leaf_dir := dv.rotated(Vector3.UP, 0.25)
+	_card(root, "paper_aub_garden_gate", hinge + leaf_dir * 0.36 + Vector3(0, 0.95, 0), leaf_dir.cross(Vector3.UP),
+		Vector3.UP, 0.36, 0.95, Color.WHITE, true)
+	# A chain across the way at waist height (stepped over easily enough), the board hung on it.
+	var iron := _plain(Color(0.11, 0.11, 0.13))
+	for e in [-1, 1]:
+		var tip: Vector3 = b + side * (0.72 * e) + Vector3(0, 1.12, 0)
+		var low := b + Vector3(0, 1.0, 0)
+		var seg := _box_mesh(Vector3(tip.distance_to(low), 0.025, 0.025), iron)
+		seg.transform = Transform3D(Basis(side, Vector3.UP, out).rotated(out, atan2(0.12, 0.72) * e), (tip + low) / 2.0)
+		root.add_child(seg)
+	_card(root, "paper_aub_private", b + out * 0.02 + Vector3(0, 0.86, 0), out, Vector3.UP, 0.3, 0.15)
+	_card(root, "paper_aub_planks", b - out * 0.01 + Vector3(0, 0.86, 0), -out, Vector3.UP, 0.3, 0.15)
+
+
+## Which great house a front on the hill belongs to ("" for none): its stone takes the house's tint.
+func _house_of(n: Vector2i) -> String:
+	if district != "hill":
+		return ""
+	var ch := _char(n)
+	if ch in ["j", "J"]:
+		return "aldane"
+	if ch in ["q", "Q"]:
+		if n.y == 17:
+			return "calder" if n.x <= 12 else "ferrant"
+		if n.x == 8:
+			return "hollin"
+	return ""
+
+
+## A great house's entrance, between the street line (`front`) and its front (`back`, the same for
+## the porch and the arch): `out` toward the street, `side` along it, `top` the eaves.
+func _entrance(root: Node3D, kind: String, front: Vector3, back: Vector3, out: Vector3, side: Vector3,
+		dv: Vector3, h: float, top: float) -> void:
+	var tint: Color = HOUSE_TINT.get(kind, Color.WHITE)
+	var iron := _plain(Color(0.11, 0.11, 0.13))
+	var depth := front.distance_to(back)
+	var mid := (front + back) / 2.0
+	if depth > 0.01:
+		# The sides of the gap between the neighbours, up to the eaves.
+		for e in [-1, 1]:
+			_card(root, "paper_aub_side", mid + side * (h * e) + Vector3(0, top / 2.0, 0), -side * e, Vector3.UP,
+				depth / 2.0, top / 2.0, tint)
+	match kind:
+		"calder":
+			# A porch of tarred timber on two posts, a ship's lantern under it, a bollard by the door.
+			var tar := _plain(Color(0.16, 0.12, 0.1))
+			for e in [-1, 1]:
+				_cyl(root, front + dv * 0.15 + side * (0.74 * e) + Vector3(0, 1.15, 0), 0.07, 2.3, tar)
+			_obox(root, mid + Vector3(0, 2.42, 0), side, out, Vector3(1.9, 0.07, depth + 0.2), tar, 0.18)
+			_obox(root, front + dv * 0.15 + Vector3(0, 2.28, 0), side, out, Vector3(1.6, 0.12, 0.12), tar)
+			_flat_at(root, "paper_aub_lantern", 0.3, front + dv * 0.45 + Vector3(0, 1.95, 0))
+			_cyl(root, back + out * 0.3 + side * 0.62 + Vector3(0, 0.25, 0), 0.12, 0.5, tar)
+			_card(root, "paper_aub_planks", mid + Vector3(0, 0.01, 0), Vector3.UP, out, h, depth / 2.0)
+		"ferrant":
+			# Iron railings on a low plinth, a gate between two posts, a path through a lawn to a
+			# portico of two columns, up two steps.
+			var stone := _mat("aub_hill_wall", Color(1.45, 1.45, 1.5))
+			_card(root, "paper_aub_grass", mid + Vector3(0, 0.01, 0), Vector3.UP, out, h, depth / 2.0)
+			_card(root, "paper_aub_cobbles", mid + Vector3(0, 0.02, 0), Vector3.UP, out, 0.3, depth / 2.0)
+			for e in [-1, 1]:
+				_obox(root, front + side * (0.7 * e) + Vector3(0, 0.12, 0), side, out, Vector3(0.6, 0.24, 0.18), stone)
+				_obox(root, front + side * (0.4 * e) + Vector3(0, 0.75, 0), side, out, Vector3(0.16, 1.5, 0.16), stone)
+				_cyl(root, front + side * (0.4 * e) + Vector3(0, 1.58, 0), 0.09, 0.16, stone)
+				for k in 5:
+					_cyl(root, front + side * ((0.5 + k * 0.1) * e) + Vector3(0, 0.75, 0), 0.015, 1.05, iron)
+				_obox(root, front + side * (0.7 * e) + Vector3(0, 1.22, 0), side, out, Vector3(0.6, 0.03, 0.03), iron)
+				# The portico: a column either side of the door.
+				_cyl(root, back + out * 0.5 + side * (0.62 * e) + Vector3(0, 1.25, 0), 0.11, 2.3, stone)
+			for k in 6:
+				_cyl(root, front + side * (-0.3 + k * 0.12) + Vector3(0, 0.65, 0), 0.015, 1.2, iron)
+			_obox(root, back + out * 0.5 + Vector3(0, 2.48, 0), side, out, Vector3(1.6, 0.26, 0.7), stone)
+			for e in [-1, 1]:   # the pediment: two sloping slabs meeting over the door
+				var b := Basis(out, -0.32 * e) * Basis(side, Vector3.UP, out)
+				var mi := _box_mesh(Vector3(0.88, 0.1, 0.66), stone)
+				mi.transform = Transform3D(b, back + out * 0.5 + side * (0.4 * e) + Vector3(0, 2.75, 0))
+				root.add_child(mi)
+			_obox(root, back + out * 0.35 + Vector3(0, 0.06, 0), side, out, Vector3(1.4, 0.12, 0.7), stone)
+			_obox(root, back + out * 0.2 + Vector3(0, 0.18, 0), side, out, Vector3(1.4, 0.12, 0.4), stone)
+		"hollin":
+			# A cloister screen with a round arch, flagstones beyond, and in mourning grey cloth
+			# hung across the arch.
+			_card(root, "paper_aub_cobbles", mid + Vector3(0, 0.01, 0), Vector3.UP, out, h, depth / 2.0)
+			_card(root, "paper_aub_arch_hollin", front + Vector3(0, 1.6, 0), out, Vector3.UP, h, 1.6, tint, true)
+			_obox(root, front + Vector3(0, 3.25, 0), side, out, Vector3(2.0, 0.1, 0.4), _plain(Color(0.42, 0.43, 0.41)))
+			if AubermontData.sheaf_shut():
+				_card(root, "paper_aub_cloth", front + dv * 0.05 + Vector3(0, 1.3, 0), out, Vector3.UP, 0.64, 1.3)
+		"aldane":
+			# A gatehouse: two squat towers, battlements, the lion over the arch, and bars down to
+			# the yard of raked sand.
+			var red := _mat("aub_hill_wall", Color(1.25, 0.78, 0.66))
+			_card(root, "paper_aub_cobbles", mid + Vector3(0, 0.01, 0), Vector3.UP, out, h, depth / 2.0, Color(1.5, 1.3, 0.95))
+			for e in [-1, 1]:
+				_obox(root, front + out * 0.2 + side * (0.74 * e) + Vector3(0, 2.0, 0), side, out, Vector3(0.52, 4.0, 1.2), red)
+				for k in 2:
+					for o in [-0.4, 0.4]:
+						_obox(root, front + out * (0.2 + o) + side * ((0.6 + k * 0.28) * e) + Vector3(0, 4.12, 0), side, out, Vector3(0.16, 0.24, 0.3), red)
+			_obox(root, front + out * 0.2 + Vector3(0, 3.2, 0), side, out, Vector3(1.0, 0.9, 1.2), red)
+			var gilt := _plain(Color(0.8, 0.62, 0.26))
+			_cyl(root, front + out * 0.82 + Vector3(0, 3.2, 0), 0.22, 0.04, gilt, Vector3(PI / 2, 0, 0) if absf(out.z) > 0.5 else Vector3(0, 0, PI / 2))
+			for k in 9:
+				_cyl(root, front + side * (-0.44 + k * 0.11) + Vector3(0, 1.35, 0), 0.02, 2.7, iron)
+			for y in [0.5, 1.6, 2.6]:
+				_obox(root, front + Vector3(0, y, 0), side, out, Vector3(1.0, 0.05, 0.05), iron)
+		"morvane":
+			# A deep pointed arch in the black wall, an iron grille in it, and the iron door at its end.
+			var dark := Color(0.55, 0.55, 0.6)
+			var d := 1.8
+			var w := 0.62
+			_card(root, "paper_aub_arch_morvane", front + Vector3(0, GROUND / 2.0, 0), out, Vector3.UP, h, GROUND / 2.0, Color.WHITE, true)
+			for e in [-1, 1]:
+				_card(root, "paper_aub_morvane_wall", front + dv * (d / 2.0) + side * (w * e) + Vector3(0, GROUND / 2.0, 0),
+					-side * e, Vector3.UP, d / 2.0, GROUND / 2.0, dark)
+			_card(root, "paper_aub_morvane_wall", front + dv * (d / 2.0) + Vector3(0, GROUND - 0.05, 0), Vector3.DOWN, out, w, d / 2.0, dark * 0.7)
+			_card(root, "paper_aub_cobbles", front + dv * (d / 2.0) + Vector3(0, 0.01, 0), Vector3.UP, out, w, d / 2.0, dark)
+			_card(root, "paper_aub_morvane_gate", front + dv * d + Vector3(0, GROUND / 2.0, 0), out, Vector3.UP, w, GROUND / 2.0)
+			for k in 9:
+				_cyl(root, front + dv * 0.5 + side * (-0.52 + k * 0.13) + Vector3(0, 0.95, 0), 0.022, 1.9, iron)
+			for y in [0.4, 1.2]:
+				_obox(root, front + dv * 0.5 + Vector3(0, y, 0), side, out, Vector3(1.2, 0.05, 0.05), iron)
+
+
+## A card face (a paper texture) with its middle at `c`, facing `n`, `u` up its face.
+func _card(root: Node3D, tex: String, c: Vector3, n: Vector3, u: Vector3, hw: float, hh: float,
+		tint := Color.WHITE, cutout := false) -> void:
+	var st := _st()
+	_quad(st, c, n, u, hw, hh)
+	_add(root, st, _paper(tex, tint, cutout))
+
+
+## A box `sz` (along `side`, up, along `out`), tipped down toward the street by `tilt`.
+func _obox(root: Node3D, at: Vector3, side: Vector3, out: Vector3, sz: Vector3, m: Material, tilt := 0.0) -> void:
+	var mi := _box_mesh(sz, m)
+	mi.transform = Transform3D(Basis(side, tilt) * Basis(side, Vector3.UP, out), at)
+	root.add_child(mi)
+
+
+func _box_mesh(sz: Vector3, m: Material) -> MeshInstance3D:
+	var bm := BoxMesh.new()
+	bm.size = sz
+	var mi := MeshInstance3D.new()
+	mi.mesh = bm
+	mi.material_override = m
+	return mi
 
 
 ## Where the ground steps up to a neighbouring square: the stone face of the step, facing down.

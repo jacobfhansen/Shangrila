@@ -17,14 +17,15 @@ var plan: _Plan
 var map_btn: Button
 var glance: WorldGlance   # the world map, looked at from town (M twice)
 var _enter_drains := false   # a scene asked to go down the warehouse grating
+var _lane_out := false       # a gardener put the party out of the garden lanes
 ## The places on the plan, by AubermontStreets.ENTRANCES key.
 const PLACE_NAMES := {"gate": "River Gate", "inn": "The Lamplighter", "shop": "Corvin's Arms",
 	"oldtown": "To the Old Town", "hill": "Hill Gate", "rivergate": "To the River Gate",
 	"library": "The Great Library", "temple": "Temple of the Hours", "down": "Down to the River Gate",
-	"morvane": "House Morvane", "servants": "Servants' Gate", "lion": "The Lion House",
+	"morvane": "House Morvane", "servants": "Servants' Gate", "lion": "House Aldane",
 	"docks": "Down to the Docks", "up": "Up to the River Gate", "tavern": "The Gull and Anchor",
 	"warehouse": "Grell's Warehouse", "ship": "The black ship",
-	"shiphouse": "The Ship", "wheelhouse": "The Wheel", "sheafhouse": "The Sheaf",
+	"shiphouse": "House Calder", "wheelhouse": "House Ferrant", "sheafhouse": "House Hollin",
 	"lookout": "Lookout", "square": "Founders' Square", "top": "The top"}
 
 
@@ -121,6 +122,9 @@ func _after_move() -> void:
 			and LehanQuests.get_q("aub_lane_day") != str(Game.day) and Game.rng.randf() < LANE_CATCH:
 		_dialog.call_deferred("The garden lanes", AubermontData.lane_caught())
 	var t := area.thing_at(area.ahead())
+	if area.district == "hill" and not area.in_lane(area.pos) and area.in_lane(area.ahead()) and t.is_empty():
+		hint.text = "Ahead: a gate in the garden wall, standing open. A board on the post: PRIVATE. The houses' gardens. Keep out."
+		return
 	match t.get("kind", ""):
 		"person":
 			hint.text = "Ahead: %s.  Walk on or press Space to talk." % AubermontData.PEOPLE[t.id].name
@@ -137,7 +141,7 @@ func _after_move() -> void:
 				"down": "Ahead: the iron gate, back down to the river gate.  Space to go down.",
 				"morvane": "Ahead: the black gate of House Morvane, the tower and the key above it.",
 				"servants": "Ahead: the servants' gate, a low wooden door in the black wall.",
-				"lion": "Ahead: the Lion house's gate, a yard of raked sand beyond the bars.",
+				"lion": "Ahead: House Aldane's gate, a yard of raked sand beyond the bars.",
 				"noble": "Ahead: the gate of %s." % AubermontData.HOUSES[AubermontStreets.NOBLE.get(area.ahead(), "ship")].replace("The ", "the "),
 				"docks": "Ahead: steps going down between the houses, and a smell of salt.  Space to go down.",
 				"up": "Ahead: the steps back up to the river gate.  Space to go up.",
@@ -179,9 +183,9 @@ func _where() -> String:
 		if p.y <= 4:
 			return "The top of the hill: the avenue before House Morvane. Swept, silent, watched."
 		if p.x >= 9 and p.x <= 17 and p.y >= 9 and p.y <= 13:
-			return "Founders' Square, halfway up the hill: the fountain, the stands going up, the Lion house and the Sheaf."
+			return "Founders' Square, halfway up the hill: the fountain, the stands going up, House Aldane and the Hollins."
 		if p.y == 18 or p.x >= 22 and p.y >= 17:
-			return "Merchants' Row: the houses of the Ship and the Wheel, and a lookout at the turn."
+			return "Merchants' Row: the houses of the Calders and the Ferrants, and a lookout at the turn."
 		return "Steps climbing between high garden walls, turning back on themselves as they go up."
 	if area.district == "oldtown":
 		if p.x >= 16 and p.y <= 9:
@@ -317,7 +321,7 @@ func _use(t: Dictionary) -> void:
 				"servants":
 					await _dialog("The servants' gate", AubermontData.servants_gate(), "aubermont", "servants")
 				"lion":
-					await _dialog("The Lion house", AubermontData.lion_gate(), "aubermont", "lion")
+					await _dialog("House Aldane", AubermontData.lion_gate(), "aubermont", "lion")
 				"noble":
 					var house: String = AubermontStreets.NOBLE.get(area.ahead(), "ship")
 					var pic := "sheaf_shut" if house == "sheaf" and AubermontData.sheaf_shut() else house
@@ -381,6 +385,9 @@ func _dialog(title: String, lines: Array, quest := "aubermont", place := "") -> 
 		if fx == "enter:drains":
 			_enter_drains = true   # down the grating once the scene is over
 			return
+		if fx == "lane:out":
+			_lane_out = true   # put out of the garden lanes once the scene is over
+			return
 		var l := AubermontData.apply(fx)
 		if l != "":
 			box.log_line(l))
@@ -396,6 +403,11 @@ func _dialog(title: String, lines: Array, quest := "aubermont", place := "") -> 
 		Game.pos = DrainsArea.START
 		Game.facing = DrainsArea.START_FACING
 		Game.main.goto("dungeon")
+		return
+	if _lane_out:
+		_lane_out = false
+		var exit := area.lane_exit(area.pos)
+		Game.main.goto("city", {"district": area.district, "at_cell": [exit[0].x, exit[0].y], "facing": exit[1]})
 		return
 	talking = false
 	map_btn.disabled = false

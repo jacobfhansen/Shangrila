@@ -1627,6 +1627,219 @@ def aub_grand(kind):
     return c.finish(0.05).convert("RGB")
 
 
+# ---------------------------------------------------------------- the great houses' entrances
+
+def _crest_ship(c, x, y):
+    c.cut([(x - 12, y - 2), (x + 12, y - 2), (x + 8, y + 5), (x - 8, y + 5)], (170, 140, 80), shadow=False)
+    c.line((x, y - 2), (x, y - 16), 1.5, (90, 70, 40), shadow=False)
+    c.cut([(x - 8, y - 4), (x, y - 16), (x + 8, y - 4)], (226, 216, 186), shadow=False)
+
+
+def _crest_wheel(c, x, y):
+    c.ellipse(x, y - 4, 12, 12, (170, 150, 100), n=16, shadow=False)
+    c.ellipse(x, y - 4, 8, 8, (110, 100, 80), n=16, shadow=False)
+    for i in range(4):
+        a = i * np.pi / 4
+        c.line((x - np.cos(a) * 11, y - 4 - np.sin(a) * 11), (x + np.cos(a) * 11, y - 4 + np.sin(a) * 11), 1.6, (170, 150, 100), shadow=False)
+
+
+def _crest_sheaf(c, x, y):
+    for k in range(-3, 4):
+        c.line((x + k * 1.5, y + 10), (x + k * 4, y - 14), 1.6, (190, 160, 80), shadow=False)
+    c.rect(x - 7, y - 1, x + 7, y + 2, (120, 90, 50), shadow=False)
+
+
+def _crest_lion(c, x, y):
+    c.ellipse(x, y - 4, 11, 11, (196, 150, 60), n=14, shadow=False)
+    c.ellipse(x, y - 3, 6, 6, (130, 84, 40), n=10, shadow=False)
+    c.cut([(x - 10, y - 12), (x - 4, y - 18), (x - 2, y - 10)], (196, 150, 60), shadow=False)
+    c.cut([(x + 10, y - 12), (x + 4, y - 18), (x + 2, y - 10)], (196, 150, 60), shadow=False)
+
+
+def _crest_tower(c, x, y):
+    c.rect(x - 8, y - 18, x + 2, y + 10, (40, 38, 42), shadow=False)
+    c.ellipse(x + 9, y - 12, 4, 4, (40, 38, 42), n=8, shadow=False)
+    c.line((x + 9, y - 8), (x + 9, y + 6), 2, (40, 38, 42), shadow=False)
+
+
+ENTRANCE_CRESTS = {"calder": _crest_ship, "ferrant": _crest_wheel, "hollin": _crest_sheaf, "aldane": _crest_lion,
+                   "morvane": _crest_tower}
+
+
+def _cut_out(img, pts):
+    """Make the inside of `pts` see-through (an arch to look through)."""
+    m = Image.new("L", img.size, 255)
+    ImageDraw.Draw(m).polygon([(float(x), float(y)) for x, y in pts], fill=0)
+    img.putalpha(m)
+    return img
+
+
+def aub_entrance(kind):
+    """The back of each great house's entrance (a door) and the fronts cut open (arches): see
+    AubermontStreets._entrance."""
+    seed = 4200 + ["door_calder", "door_ferrant", "door_hollin", "door_aldane", "arch_hollin", "arch_morvane", "cloth"].index(kind)
+    if kind == "door_calder":   # tarred timber, a broad double door, the ship over it
+        c, rng = _a_planks(seed, base=(48, 38, 32))
+        c.rect(36, 52, 220, 262, (30, 24, 20))
+        for x0 in (44, 130):
+            c.rect(x0, 60, x0 + 82, 262, (78, 52, 36))
+            for y in (100, 170, 230):
+                c.rect(x0, y, x0 + 82, y + 6, A_IRON, shadow=False)
+        c.ellipse(120, 180, 4, 4, A_BRASS, n=8)
+        c.ellipse(136, 180, 4, 4, A_BRASS, n=8)
+        _a_shield(c, 128, 28, _crest_ship)
+    elif kind == "door_ferrant":   # pale dressed stone, a panelled door painted green, brass
+        c, rng = _a_card(seed, base=(138, 136, 140), rows=5, cols=2)
+        c.rect(54, 56, 202, 262, shade((138, 136, 140), 0.75))
+        c.rect(64, 66, 192, 262, (40, 70, 56))
+        for x0 in (72, 132):
+            for y0 in (78, 168):
+                c.rect(x0, y0, x0 + 52, y0 + 76, (32, 58, 46), shadow=False)
+        c.ellipse(128, 150, 7, 7, A_BRASS, n=12)
+        _a_shield(c, 128, 28, _crest_wheel)
+    elif kind == "door_hollin":   # grey stone, a plain grey door, and the bread hatch by it
+        c, rng = _a_card(seed, base=(112, 114, 108), rows=5, cols=2)
+        _a_door(c, 120, 70, 220, col=(96, 92, 86))
+        c.rect(26, 120, 98, 176, shade((112, 114, 108), 0.6))
+        c.rect(32, 126, 92, 170, (40, 36, 32))
+        c.rect(22, 172, 102, 182, (140, 120, 90))   # the shelf, and a loaf on it
+        c.ellipse(52, 168, 12, 6, (190, 150, 90), n=12)
+        c.ellipse(74, 168, 10, 5, (176, 136, 80), n=12)
+        _a_shield(c, 64, 60, _crest_sheaf)
+    elif kind == "door_aldane":   # red stone, a heavy door under the lion
+        c, rng = _a_card(seed, base=(124, 72, 56), rows=5, cols=2)
+        _a_door(c, 60, 66, 196, col=(70, 40, 30), studs=True)
+        _a_shield(c, 128, 30, _crest_lion)
+    elif kind == "arch_hollin":   # a cloister screen of grey stone, a round arch cut through it
+        c, rng = _a_card(seed, base=(112, 114, 108), rows=6, cols=2)
+        n = 16
+        hole = [(48, 262)] + [(128 - np.cos(np.pi * i / n) * 80, 112 - np.sin(np.pi * i / n) * 80) for i in range(n + 1)] + [(208, 262)]
+        rim = [(40, 262)] + [(128 - np.cos(np.pi * i / n) * 88, 112 - np.sin(np.pi * i / n) * 88) for i in range(n + 1)] + [(216, 262)]
+        c.cut(rim, shade((112, 114, 108), 1.25))
+        c.cut(hole, (30, 30, 30), shadow=False)
+        _a_shield(c, 128, 22, _crest_sheaf)
+        return _cut_out(c.finish(0.05), hole)
+    elif kind == "arch_morvane":   # the black wall, a deep pointed arch cut into it
+        c, rng = _a_card(seed, base=A_BLACK, mortar=(18, 17, 20))
+        hole = _pointed(50, 40, 206, 262)
+        c.cut(_pointed(40, 28, 216, 262), shade(A_BLACK, 1.4))
+        c.cut(hole, (10, 10, 12), shadow=False)
+        return _cut_out(c.finish(0.05), hole)
+    elif kind == "cloth":   # mourning grey, hung in folds
+        c = Card(256, 256, seed, bg=(120, 120, 122))
+        for k in range(8):
+            c.rect(k * 32 + 4, -4, k * 32 + 20, 260, (104, 104, 108), shadow=False)
+    return c.finish(0.05).convert("RGB")
+
+
+def aub_garden(kind):
+    """The garden lanes' gates on the hill: an open iron gate leaf (cut out) and the board on the post."""
+    if kind == "garden_gate":
+        c = Card(128, 256, 4230)
+        for k in range(7):
+            x = 10 + k * 18
+            c.line((x, 30), (x, 250), 4, A_IRON)
+            c.cut([(x - 4, 32), (x, 16), (x + 4, 32)], A_IRON)
+        for y in (60, 150, 240):
+            c.line((6, y), (122, y), 5, A_IRON)
+        for k in range(6):   # crossed bars between the top rails
+            x = 10 + k * 18
+            c.line((x, 66), (x + 18, 144), 2.5, A_IRON, shadow=False)
+        img = c.finish(0.03)
+        a = np.array(img)
+        mask = (a[..., 3] > 40)
+        a[..., 3] = np.where(mask, 255, 0)
+        return Image.fromarray(a, "RGBA")
+    # A painted board: PRIVATE, the houses' gardens.
+    from PIL import ImageFont
+    c = Card(256, 128, 4231, bg=(70, 50, 36))
+    c.rect(8, 8, 248, 120, (52, 36, 26))
+    c.rect(14, 14, 242, 114, (196, 180, 140))
+    img = c.finish(0.04)
+    d = ImageDraw.Draw(img)
+    big = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf", 40)
+    small = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf", 17)
+    for text, font, y in (("PRIVATE", big, 22), ("The houses' gardens", small, 72), ("Keep out", small, 92)):
+        w = d.textlength(text, font=font)
+        d.text(((256 - w) / 2, y), text, font=font, fill=(110, 30, 24))
+    return img.convert("RGB")
+
+
+def aub_lane(kind):
+    """The hill's garden lanes: gravel underfoot, fruit trees nailed flat to the walls, ivy in
+    flower, beds of flowers at the foot of the walls, small trees in the corners, a bee skep."""
+    rng = np.random.default_rng(4240 + len(kind))
+    leaf = [(52, 84, 46), (62, 98, 52), (44, 72, 40), (74, 108, 58)]
+    if kind == "gravel":   # raked gravel, a weed or two
+        c = Card(256, 256, 4241, bg=(112, 106, 96))
+        for k in range(260):
+            x, y = rng.uniform(0, 256), rng.uniform(0, 256)
+            r = rng.uniform(2, 5)
+            c.ellipse(x, y, r, r * 0.8, shade((120, 114, 104), rng.uniform(0.75, 1.2)), n=7, shadow=False)
+        return c.finish(0.05).convert("RGB")
+    if kind == "espalier":   # a pear tree trained flat on wires: tiers of arms, fruit
+        c = Card(256, 256, 4242)
+        bark = (58, 44, 34)
+        c.rect(122, 60, 134, 256, bark)
+        for y in (80, 130, 180):
+            for e in (-1, 1):
+                c.line((128, y), (128 + e * 112, y - 4), 6, bark)
+                for k in range(9):
+                    x = 128 + e * (16 + k * 11)
+                    c.ellipse(x, y - 9 + rng.uniform(-3, 3), 8, 5, leaf[k % 4], n=8)
+                    c.ellipse(x + 4, y + 7, 7, 4, leaf[(k + 2) % 4], n=8)
+                for k in range(3):
+                    c.ellipse(128 + e * rng.uniform(30, 100), y + 12, 5, 7, (196, 168, 70) if k % 2 else (176, 70, 50), n=10)
+        for k in range(14):
+            c.ellipse(128 + rng.uniform(-8, 8), rng.uniform(40, 70), 8, 5, leaf[k % 4], n=8)
+    elif kind == "vine":   # ivy climbing the wall, with purple flowers
+        c = Card(128, 256, 4243)
+        stem = (60, 50, 36)
+        x = 64.0
+        for y in range(256, 0, -16):
+            nx = x + rng.uniform(-14, 14)
+            c.line((x, y), (nx, y - 16), 3, stem)
+            for e in (-1, 1):
+                c.ellipse(nx + e * rng.uniform(8, 22), y - rng.uniform(0, 16), 9, 7, leaf[int(rng.integers(4))], n=7)
+            if rng.random() < 0.45:
+                c.ellipse(nx + rng.uniform(-16, 16), y - 8, 5, 5, (130, 80, 150), n=8)
+            x = min(max(nx, 30), 98)
+    elif kind == "bed":   # a bed of flowers at the foot of the wall, edged with stone
+        c = Card(256, 96, 4244)
+        for k in range(46):
+            x = rng.uniform(4, 252)
+            h = rng.uniform(26, 70)
+            c.line((x, 96), (x + rng.uniform(-6, 6), 96 - h), 2, (60, 90, 50))
+            col = [(196, 60, 60), (226, 196, 80), (226, 220, 210), (150, 90, 170), (220, 130, 60)][k % 5]
+            c.ellipse(x, 96 - h, rng.uniform(5, 8), rng.uniform(5, 8), col, n=8)
+        for k in range(12):
+            c.ellipse(rng.uniform(0, 256), 86, 16, 10, leaf[k % 4], n=9)
+        c.rect(0, 84, 256, 96, (130, 124, 116))
+    elif kind == "tree":   # a small apple tree, round-headed
+        c = Card(256, 320, 4245)
+        bark = (58, 44, 34)
+        c.cut([(118, 320), (122, 180), (110, 140), (124, 150), (128, 120), (136, 150), (148, 138), (138, 180), (142, 320)], bark)
+        for k in range(70):
+            a = rng.uniform(0, 2 * np.pi)
+            r = rng.uniform(0, 1) ** 0.6 * 100
+            c.ellipse(128 + np.cos(a) * r, 110 + np.sin(a) * r * 0.75, rng.uniform(12, 20), rng.uniform(9, 15), leaf[k % 4], n=9)
+        for k in range(14):
+            a = rng.uniform(0, 2 * np.pi)
+            r = rng.uniform(20, 90)
+            c.ellipse(128 + np.cos(a) * r, 110 + np.sin(a) * r * 0.75, 6, 6, (186, 52, 40), n=10)
+    elif kind == "skep":   # a straw bee skep on a stone
+        c = Card(128, 128, 4246)
+        c.rect(20, 104, 108, 128, (120, 116, 110))
+        for k in range(6):
+            w = 40 - k * 5
+            c.ellipse(64, 98 - k * 13, w, 9, shade((196, 160, 90), 1.0 - k * 0.03), n=14)
+        c.ellipse(64, 96, 6, 4, (30, 24, 18), n=8, shadow=False)
+    img = c.finish(0.04)
+    a = np.array(img)
+    a[..., 3] = np.where(a[..., 3] > 60, 255, 0)
+    return Image.fromarray(a, "RGBA")
+
+
 def aub_side():
     c, rng = _a_card(4060)
     return c.finish(0.05).convert("RGB")
@@ -1899,6 +2112,12 @@ def aubermont():
     for kind in ("library", "library_door", "library_up", "temple", "temple_door", "temple_up", "morvane_wall", "morvane_gate",
                  "morvane_up", "servants_gate", "noble", "noble_gate", "noble_up", "lion_gate", "warehouse", "warehouse_door", "warehouse_up"):
         aub_grand(kind).save(OUT / f"paper_aub_{kind}.png")
+    for kind in ("door_calder", "door_ferrant", "door_hollin", "door_aldane", "arch_hollin", "arch_morvane", "cloth"):
+        aub_entrance(kind).save(OUT / f"paper_aub_{kind}.png")
+    for kind in ("garden_gate", "private"):
+        aub_garden(kind).save(OUT / f"paper_aub_{kind}.png")
+    for kind in ("gravel", "espalier", "vine", "bed", "tree", "skep"):
+        aub_lane(kind).save(OUT / f"paper_aub_lane_{kind}.png")
     aub_backdrop().save(OUT / "paper_aub_backdrop.png")
     aub_backdrop(sea=True).save(OUT / "paper_aub_sea.png")
     for kind in ("lamp", "lantern", "founders", "stall", "barrels", "crates", "grave", "yew", "well", "ship", "black_ship", "gull", "fountain", "stand", "stand_done"):
