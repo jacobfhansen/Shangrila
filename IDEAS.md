@@ -1786,7 +1786,10 @@ levels.
   pass as Aeldroe, or not be seen for what they are. Non-Aeldroe keep the heat down by:
   - **dressing as Aeldroe:** Aeldroe clothes hide what they are at a glance; close up, a check.
     **Only Humans can pass as Aeldroe** (Jacob): a Thuug or a Nisk can't, dressed or not.
-    **Thuug and Nisk leave the party and go to the nearest town with an inn**, to wait there;
+    **Thuug and Nisk leave the party and go to the nearest town with an inn**, to wait there
+    (Jacob: this uses "Splitting the party at obstacles": the secret way in is such an obstacle,
+    the Thuug and Nisk wait there a few days and rejoin when the party comes back out the same
+    way; after that, or if it leaves the valley another way, they walk to the nearest inn);
   - **lying (Talk)** when questioned: from a far settlement, a servant, someone's guest;
   - **magic:** Glamour for the lie, and Fade (the Aeldroe spell found in Aubermont's library) to
     slip past unseen.
@@ -2350,6 +2353,36 @@ Within*, where the party doesn't know which respectable family to trust or blame
 - Does the sect leader appear in person this chapter (a near miss), or only after the heist?
 - What happens after the heist: does the sect know who robbed them, and hunt the party?
 - How long should the chapter be compared with the mines and the shrine?
+
+### Splitting the party at obstacles (Jacob's idea; first part built at the sump)
+
+Some obstacles only part of the party can pass: the sump in Grell's drains (only those who can
+breathe under water), and later perhaps a narrow crawl only a Nisk fits through, or a climb only
+some can make. At such a spot the party can split: those who can go on, go; the others wait on
+that square. There is no general "split" command; only obstacles offer it.
+
+- **The host always goes**: the spirit can't send the others where its own body can't follow.
+- **Regrouping is automatic**: when the active group comes back to the square where the others
+  wait, they join again, in their old order. A wipe also gathers them (everyone wakes at the
+  checkpoint).
+- **Leaving without them**: if the active group leaves the dungeon without going back for them,
+  the waiting ones make their own way to the nearest inn and wait there (like the Lehan split).
+- **They wait a few days** (Jacob): about 3 in-game days, as long as the food they carry lasts.
+  Then they give up and walk to the nearest inn, and leave a sign at the spot saying where they
+  went (a scratched note, a cairn). So a short trip past the obstacle doesn't mean a long walk
+  back to town to fetch them, but a long one does.
+- **Seen in the view**: the waiting ones stand on their square as paper figures, so the player
+  can see where they left them, and on the map as a marker.
+
+Built so far: the split at the sump and the automatic rejoin when the divers swim back up (or
+after a wipe). The flooded deep's only way out is the sump, so there the "leaving without them"
+case can't happen yet. Not built: the paper figures, the map marker, the walk to the inn, and
+other obstacles.
+
+Needed later for **the secret way into the Aeldroe valley** (see "The forest, the hut and the
+cave"): only those who can pass as Aeldroe (Aeldroe, and Humans in Aeldroe clothes) go on into
+the valley; the Thuug and Nisk wait at the way in (a few days, then they make their way to the
+nearest inn).
 
 ### The start screen: Continue, and the latest save's progress (agreed; built)
 
