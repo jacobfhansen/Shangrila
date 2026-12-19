@@ -38,6 +38,10 @@ static func _and(names: Array) -> String:
 	return ", ".join(names.slice(0, -1)) + " and " + str(names[-1])
 
 
+static func _cap(t: String) -> String:
+	return t.left(1).to_upper() + t.substr(1)
+
+
 static func feast() -> Dictionary:
 	if not Game.story.has("feast"):
 		Game.story["feast"] = {"places": {}, "practice": {}}
@@ -94,6 +98,14 @@ static func apply(fx: String) -> String:
 ## Lines for the quest log's Aubermont page: the ways in found so far, and who has a place.
 static func summary() -> Array:
 	var out: Array = []
+	if AubermontData.missed():
+		out.append("[b][color=#e8c46a]Founders' Night has passed[/color][/b]")
+		out.append("[color=#a89878]The feast went by without you. House Morvane is shut and its guard doubled, and the hill watches strangers. The iron door under the old tower is still there, but the easy ways in are gone:[/color]")
+		out.append("[color=#e8c46a]Below, by Sasska's drains[/color]: [color=#a89878]to the old grating under the tower cellar. Not open yet: Below is still to come.[/color]")
+		out.append("[color=#e8c46a]A break-in by night[/color]: [color=#a89878]still to come.[/color]")
+		out.append("[color=#e8c46a]A friend on the hill[/color]: [color=#a89878]a house that would let you in (Ysolde, or the Hollins). Still to come.[/color]")
+		out.append("")
+		return out
 	var any := false
 	for r in ROUTES:
 		if not found(r):
@@ -408,3 +420,77 @@ static func tonight() -> Array:
 		{"choice": "night", "options": [
 			{"t": "Go: it's time.", "silent": true, "after": [_fx("night:go")]},
 			{"t": "Not yet.", "silent": true, "after": []}]}]
+
+
+# ---------------------------------------------------------------- the warnings, and a missed night
+
+## Lines for the end of each day (Game.pass_days: travel, the inn): the days to Founders' Night,
+## who has a place, and the spirit's unease, louder away from the city. Once the night is missed,
+## one line, the first day after.
+static func day_lines() -> Array:
+	if not Game.story.get("aubermont_entered", false) or q("aub_night") != "":
+		return []
+	var away := Game.location != "aubermont"
+	var host: String = Game.story.get("host", "")
+	if AubermontData.passed():
+		if Game.story.get("aub_missed_told", false):
+			return []
+		Game.story["aub_missed_told"] = true
+		var l: Array = ["(Founders' Night has come and gone in Aubermont, without you.)"]
+		if host != "":
+			l.append("The spirit, very quietly: “They'll have moved it deeper, or doubled the guard on it. We'll have to go back for it the hard way.”")
+		return l
+	var d := AubermontData.days_left()
+	if d > 4 and not away:
+		return []
+	var who: Array = placed().map(func(c): return _first(c))
+	var out: Array = []
+	if d == 0:
+		out.append("(Founders' Night is tonight in Aubermont. %s)" % ("With a place at the feast: %s. Go to House Morvane's gate on the hill." % _and(who) if not who.is_empty()
+			else "Nobody has a place at the feast yet: see the quest log."))
+	else:
+		out.append("(%s to Founders' Night in Aubermont. %s)" % [_cap(AubermontData.days_words(d)),
+			"With a place at the feast: %s." % _and(who) if not who.is_empty() else "Nobody has a place at the feast yet: see the quest log."])
+	if host != "":
+		if away:
+			out.append("The spirit pulls at you like a hook in the chest: “We're going the wrong way. It's in that house, and they're opening the doors in %s. We won't get another night like it.”" % AubermontData.days_words(d))
+		elif d <= 1:
+			out.append("The spirit: “%s. It's so close I can taste the iron.”" % ("Tonight" if d == 0 else "Tomorrow"))
+		elif d <= 4:
+			out.append("The spirit: “%s. Every day they're closer to whatever they mean to do with it.”" % _cap(AubermontData.days_words(d)))
+	return out
+
+
+## Before leaving by the river gate: how long is left, and that the night won't wait.
+static func leave_warning() -> String:
+	if q("aub_night") != "" or AubermontData.passed():
+		return ""
+	var d := AubermontData.days_left()
+	var who := placed().size()
+	return "Founders' Night is %s%s. Roads take days, and the feast won't wait: it's the one night House Morvane opens its doors.%s\n\n" % [
+		"in " if d > 1 else "", AubermontData.days_words(d),
+		"" if who > 0 else " Nobody in the party has a place at it yet."]
+
+
+## The Morvane gate after a missed Founders' Night: shut, and the guard doubled.
+static func shut_gate() -> Array:
+	var out: Array = [
+		{"n": "The black gate is shut, and barred from inside; you can hear the bar settle when you stop in front of it. Four guards now, not one old servant, and the bread line is gone."},
+		{"n": "A guard looks at you a long moment, and writes something down."},
+		_fx("heat:1")]
+	if Game.story.get("host", "") != "":
+		out.append({"sp": "Still there. Under the tower. Further off now, as if they'd wrapped it in more iron."})
+	return out
+
+
+## Back in the city after the night went by: what happened, and the heat it left.
+static func missed_scene() -> Array:
+	var out: Array = [
+		{"n": "The lanterns are coming down along the streets, and the stands on the square are being taken apart. Founders' Night has come and gone."},
+		{"n": "The talk at every corner is of the feast: the Aldanes stood up at the table and accused House Morvane, and their swords came into the hall, and in the end nothing came of it. The Morvanes have shut their gate since, and doubled their guard."},
+		{"n": "And the watch has been asking after a band of strangers who were in the city before the feast, asking about shrines, and left."},
+		_fx("q:aub_night=missed"), _fx("heat:3"),
+		{"n": "(The feast went by without you. The iron door is still there, but the easy ways in are gone: see the quest log.)"}]
+	if Game.story.get("host", "") != "":
+		out.append({"sp": "We missed it. One night in three hundred years when that door stood open, and we were somewhere else."})
+	return out

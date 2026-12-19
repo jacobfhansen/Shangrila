@@ -2088,6 +2088,37 @@ func _founders() -> void:
 		await get_tree().create_timer(0.3).timeout
 		box.finished.emit()   # Goodbye
 	print("founders: night ", LehanQuests.get_q("aub_night"), " choir used ", LehanQuests.get_q("aub_choir_used"))
+	# The warnings, and a night gone by without the party.
+	LehanQuests.state().erase("aub_night")
+	Game.day = AubermontData.founders_day() - 3
+	print("founders: leaving: ", FoundersNight.leave_warning().strip_edges())
+	print("founders: a day in the city: ", FoundersNight.day_lines())
+	Game.location = "world"
+	print("founders: a day away: ", FoundersNight.day_lines())
+	Game.day = AubermontData.founders_day()
+	print("founders: the day after: ", Game.pass_days(1).filter(func(l): return "Founders" in l or "spirit" in l))
+	Game.location = "aubermont"
+	m.goto("city", {"district": "hill", "at": "down"})
+	await get_tree().create_timer(1.5).timeout
+	await _drive(m.current, [])
+	print("founders: missed ", LehanQuests.get_q("aub_night"), " heat ", AubermontData.heat())
+	var cg: Node = m.current
+	cg.area.pos = Vector2i(10, 3)
+	cg.area.facing = 0
+	cg.view.snap()
+	cg._use_ahead()
+	await get_tree().create_timer(1.2).timeout
+	await _drive(m.current, [])
+	QuestLog.open()
+	await get_tree().create_timer(0.3).timeout
+	for ch in m.get_children():
+		if ch is QuestLog:
+			ch._show("aubermont")
+			await get_tree().create_timer(0.3).timeout
+			ch.text.scroll_to_line(0)
+			await get_tree().create_timer(0.2).timeout
+			await _shot("61j_log_missed")
+			ch.close()
 
 
 ## The shrine grounds: in from Oggal, the carving, the three sigils (one behind the Reed Stalkers),

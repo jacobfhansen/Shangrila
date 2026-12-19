@@ -2452,6 +2452,20 @@ it. Every way into the feast so far is only a hint. Decided:
   Founders' table, passive, with the Aldanes' accusation at the second bell and the uproar; under
   the tower, everyone arriving at the iron door) and stop at "To be continued"
   (aub_night = "door"; aub_choir_used marks Amsel's debt for later).
+- **Missable, but harder after** (Jacob: the player may not notice the countdown, wander off and
+  miss the feast; decided: missable, with all four warnings; built except the hard ways in):
+  - **Warnings:** leaving by the river gate asks first, saying how long is left and whether anyone
+    has a place; at the end of every day (on the road or at an inn), from four days out or
+    whenever the party is away from the city, a line with the days left and who has a place;
+    the spirit's unease with it, a pull "the wrong way" when away, "I can taste the iron" on the
+    last day; and the city itself (the crier, the stands, the black ship unloading).
+  - **Missed:** the day after, a line on the road ("come and gone, without you"); back in the
+    city, the lanterns coming down, the talk of the Aldanes' failed accusation, the watch asking
+    after the strangers (heat +3, aub_night = "missed"). The Morvane gate is shut and barred with
+    four guards (heat +1 each visit). The quest log lists the hard ways left.
+  - **The hard ways in, later (to build):** Below, by Sasska's drains to the grating under the
+    tower cellar; a break-in by night; a friend on the hill who lets the party in (Ysolde, or the
+    Hollins). The remnant stays under the tower, further off "as if wrapped in more iron".
 
 **Open questions**
 - The sect family's name (the dead servant's crest: a tower and a key).

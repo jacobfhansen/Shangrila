@@ -47,6 +47,7 @@ func _ready() -> void:
 	view.area = area
 	add_child(view)
 	view.moved.connect(_after_move)
+	_missed_night.call_deferred()
 	Ui.frame(self, Rect2(14, 14, 412, 412), Color.BLACK, Color("#a07a40"), 4)
 	var vr := TextureRect.new()
 	vr.texture = view.get_texture()
@@ -296,7 +297,7 @@ func _use(t: Dictionary) -> void:
 		"exit":
 			match t.to:
 				"gate":
-					if await Game.main.confirm("Leave Aubermont by the river gate?", "Leave"):
+					if await Game.main.confirm(FoundersNight.leave_warning() + "Leave Aubermont by the river gate?", "Leave"):
 						Game.main.goto("world")
 				"shop":
 					Game.main.goto("shop", {"shop": "aubermont"})
@@ -339,9 +340,15 @@ func _use(t: Dictionary) -> void:
 						"warehouse_in" if st != "" and st != "taken" else "warehouse")
 
 
+## Back in the city after Founders' Night went by without the party: told once, the heat up.
+func _missed_night() -> void:
+	if AubermontData.missed() and LehanQuests.get_q("aub_night") == "" and not talking:
+		await _dialog("Aubermont", FoundersNight.missed_scene())
+
+
 ## The hill gate lets the party through: they have a way up, and aren't Watched (or paid today).
 func _hill_open() -> bool:
-	if AubermontData.days_left() == 0:   # Founders' Night: the hill gate stands open for the feast
+	if AubermontData.is_tonight():   # Founders' Night: the hill gate stands open for the feast
 		return true
 	return LehanQuests.get_q("aub_hill") != "" and (AubermontData.heat_level() < 2 or LehanQuests.get_q("aub_pass_day") == str(Game.day))
 

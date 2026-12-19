@@ -235,6 +235,21 @@ static func days_left() -> int:
 	return maxi(0, founders_day() - Game.day)
 
 
+## Founders' Night is today.
+static func is_tonight() -> bool:
+	return Game.day == founders_day()
+
+
+## Founders' Night has come and gone.
+static func passed() -> bool:
+	return Game.day > founders_day()
+
+
+## The party wasn't there: it went by without them (the house shut, the hard ways left).
+static func missed() -> bool:
+	return passed() and q("aub_night") != "door"
+
+
 ## "nine days", "two days", "tomorrow", "tonight".
 static func days_words(d := -1) -> String:
 	if d < 0:
@@ -431,6 +446,8 @@ static func _hillguard() -> Array:
 
 
 static func _crier() -> Array:
+	if passed():
+		return [{"s": "crier", "t": "Hear ye! The watch reminds all: curfew at the second bell, and the hill closed to all but its own after dark, by order of the five houses. Strangers will state their business at the gate!"}]
 	var d := days_left()
 	var when := "Founders' Night is tonight" if d == 0 else ("Founders' Night is tomorrow" if d == 1 else "%s to Founders' Night" % days_words(d).capitalize())
 	var out: Array = [
@@ -752,8 +769,10 @@ static func hill_arrival() -> Array:
 ## The Morvane gate. The gatekeeper; watching the gate shows the steward and what he wears on a chain.
 static func morvane_gate() -> Array:
 	var host := _host()
-	if days_left() == 0 and q("aub_night") == "":
+	if is_tonight() and q("aub_night") == "":
 		return FoundersNight.tonight()
+	if missed():
+		return FoundersNight.shut_gate()
 	var out: Array = [
 		{"n": "A double gate of black iron, studded, set deep in the black wall. Over it, the tower and the key, carved and not painted, so old the edges have gone soft. There's no bell, only a grille at head height."},
 		{"n": "A little line of the poor waits by the wall, and an old servant passes bread out through the grille to each of them, with a word for each, by name."},

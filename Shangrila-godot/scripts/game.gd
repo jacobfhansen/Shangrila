@@ -913,6 +913,7 @@ func pass_days(n: int) -> Array:
 			update_derived(c)
 			c.hits = c.max_hits
 			c.magic = c.max_magic
+	lines.append_array(FoundersNight.day_lines())
 	return lines
 
 
