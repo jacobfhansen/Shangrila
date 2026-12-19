@@ -2385,6 +2385,15 @@ Within*, where the party doesn't know which respectable family to trust or blame
   walls with a stone coping, apple trees in the gardens beyond hanging over them, pear trees
   trained flat on wires and ivy in flower against the walls, beds of flowers at their foot, an
   apple tree where a lane turns, and a bee skep here and there.
+- **Wenna keeps the Hollins' secret** (Jacob: "it is too easy to get their opinion on the old
+  king; if it was treason, she would not tell a stranger without a hard skill test"; built): asking
+  about the grey is a Hard Talk try (one try each), +1 with a Pious companion, +1 once the party
+  has put 3 silver in the alms box; the pilgrims' token makes it a Normal try of its own. On a
+  success she adds that her life is in their hands now. Short of that, she lets things slip:
+  small talk at the bread line (the bread is for a man once kept where nobody fed him; grey is for
+  remembering, the week before Founders' Night; asked about drinking to the broken crown, she
+  draws a crown in a ring in the air) and a Lore try at the carving over the chapel door (the old
+  king, in shrine stone). What she let slip goes on the spirit's sheet as "House Hollin?".
 - **Open:** whether the Sheaf's mourners are a later ally (and the Lions' plot a scene of its own
   on Founders' Night); what Founders' Night itself does with the porters, the Lions and the
   heist (step 6).

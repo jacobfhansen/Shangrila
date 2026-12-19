@@ -164,6 +164,17 @@ static func lore() -> Array:
 		out.append({"title": "House Ferrant", "text": "Nearly ruined, and hiding it. They own the north road's toll and note everyone from Lehan, whose council owes them. The feast is to seal a match with the Aldanes. Aldric reads in their library."})
 	if q("aub_lions") == "plot":
 		out.append({"title": "The Aldanes", "text": "Forty hired swords. On Founders' Night they mean to accuse the Morvanes before the whole hill and break them, true or not, and take the first seat. Ysolde stands with them, and has her doubts."})
+	var hints: Array = []
+	if q("aub_sheaf_h_bread") != "":
+		hints.append("they feed the poor for a man who, long ago, was kept where nobody fed him")
+	if q("aub_sheaf_h_grey") != "":
+		hints.append("their grey is for remembering someone, the week before Founders' Night")
+	if q("aub_sheaf_h_crown") != "":
+		hints.append("Wenna drew a crown in a ring in the air when the broken crown was named")
+	if q("aub_sheaf_lore") != "":
+		hints.append("an old carving of the king over their chapel door")
+	if q("aub_sheaf") != "mourners" and not hints.is_empty():
+		out.append({"title": "House Hollin?", "text": "What Wenna let slip: %s. She won't say more to strangers." % "; ".join(hints)})
 	if q("aub_sheaf") == "mourners":
 		out.append({"title": "House Hollin", "text": "Every year, the week before Founders' Night, they go into grey and mourn the old king, whom they think wronged. A chapel with his crowned face in old shrine stone. Their grey is mourning grey."})
 	if q("d_tally") != "":

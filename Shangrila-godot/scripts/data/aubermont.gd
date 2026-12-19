@@ -998,11 +998,12 @@ const SHEAF_GREY_LINES := {
 
 
 ## The Hollins: gentle, pious, bread for the poor; men in grey at night. They are the king's
-## mourners, who think him wronged: the opposite of the sect, and maybe one day an ally.
+## mourners, who think him wronged: the opposite of the sect, and maybe one day an ally. To say so
+## to the other houses would be treason, so Wenna tells no stranger: a Hard Talk try (one try
+## each), easier with a Pious companion, alms in the box, or the pilgrims' token (then Normal).
+## Short of that, the party can piece it together from what she lets slip (aub_sheaf_h_bread,
+## _h_grey, _h_crown; aub_sheaf_lore: the carving seen with Lore).
 static func _sheaf() -> Array:
-	var host := _host()
-	var pious := Game.party.any(func(c): return "Pious" in c.get("traits", []))
-	pious = pious or q("road_sheaf_token") != ""   # the pilgrims' token: she talks
 	if sheaf_shut() and q("aub_sheaf") != "mourners":
 		var shut: Array = [{"n": "The Hollins' gate is shut and hung with grey cloth, and the bread line is gone. A notice on the post, in a fine hand: the house keeps its mourning, and receives no one until after Founders' Night."}]
 		if q("aub_grey") != "":
@@ -1018,24 +1019,93 @@ static func _sheaf() -> Array:
 		out.append_array(_honest("She"))
 		out.append(_fx("q:aub_sheaf=met"))
 	if q("aub_sheaf") != "mourners":
-		var told: Array = ([
-				{"s": "almoner", "a": "after a long moment", "t": "Every year, the week before Founders' Night, the Hollins go into grey. The others drink to the broken crown. We pray for the man who wore it."},
-				{"s": "almoner", "t": "My lord says he was wronged. That the Founders' oath was a lie our grandfathers were made to swear, to put a better face on what they did. So we kneel at the old stones, the ones from his time, and we don't tell the other houses. They'd call it treason."},
-				{"n": "Through the open door behind her, for a moment: a little chapel, and above its altar a face carved in old grey stone, crowned. Rings of lines round it, like the shrine where the spirit woke."},
-				_fx("q:aub_sheaf=mourners"), _fx("xp:%s" % LehanQuests.CHECK_XP),
-				{"n": "(The Hollins mourn the old king in secret: their grey is mourning grey. Not the Quiet, then. Or not only.)"}]
-				+ ([{"sp": "Someone mourns me. All this time, someone has been kneeling. I don't- give me a moment."},
-					{"sp": "They'd want me back. As I was. I'm not sure that's a kindness to anyone."}] if host != "" else []))
-		var ask: Dictionary = {"t": "Ask her about the grey.", "silent": true, "say": host,
-			"after": [{"s": host, "t": "Your cloak. We've seen grey cloaks at night in the old town."}] + told}
-		if not pious:
-			ask = {"t": "Your cloak. We've seen grey cloaks at night in the old town.", "tip": "Ask her about the grey.",
-				"lines": SHEAF_GREY_LINES, "try": LehanQuests.attempt("aub_sheaf_grey", "talk", Game.NORMAL),
-				"pass": told, "fail": [{"s": "almoner", "t": "We give bread. That is all we do at the gate."}]}
-		out.append({"choice": "sheaf", "options": [ask, {"t": "Walk on.", "silent": true, "after": []}]})
+		out.append({"dyn": _sheaf_talk})
 	else:
 		out.append({"s": "almoner", "t": "Bread, if you want it. And a prayer, for the one who wore the crown, if you've one to spare."})
 	return out
+
+
+## What Wenna will talk about at the gate: built afresh each time it comes round, so what was
+## asked is gone and what was learned counts.
+static func _sheaf_talk() -> Dictionary:
+	var host := _host()
+	var again := {"dyn": _sheaf_talk}
+	var told: Array = ([
+			{"s": "almoner", "a": "after a long moment", "t": "Every year, the week before Founders' Night, the Hollins go into grey. The others drink to the broken crown. We pray for the man who wore it."},
+			{"s": "almoner", "t": "My lord says he was wronged. That the Founders' oath was a lie our grandfathers were made to swear, to put a better face on what they did. So we kneel at the old stones, the ones from his time, and we don't tell the other houses. They'd call it treason."},
+			{"s": "almoner", "a": "very low", "t": "So now my life is in your hands, as well as my bread. Please don't make me sorry."},
+			{"n": "Through the open door behind her, for a moment: a little chapel, and above its altar a face carved in old grey stone, crowned. Rings of lines round it, like the shrine where the spirit woke."},
+			_fx("q:aub_sheaf=mourners"), _fx("xp:%s" % LehanQuests.CHECK_XP),
+			{"n": "(The Hollins mourn the old king in secret: their grey is mourning grey. Not the Quiet, then. Or not only.)"}]
+			+ ([{"sp": "Someone mourns me. All this time, someone has been kneeling. I don't- give me a moment."},
+				{"sp": "They'd want me back. As I was. I'm not sure that's a kindness to anyone."}] if host != "" else []))
+	var shut_up: Array = [{"s": "almoner", "a": "her smile gone polite", "t": "We give bread. That is all we do at the gate."},
+		{"n": "(She won't be pressed on it. Not by a stranger. Perhaps what she lets slip will say more.)"}, again]
+	var pious := Game.party.any(func(c): return "Pious" in c.get("traits", []))
+	var token := q("road_sheaf_token") != ""
+	var bonus := (1 if pious else 0) + (1 if q("aub_sheaf_alms") != "" else 0)
+	var why: Array = []
+	if pious:
+		why.append("+1, a Pious companion")
+	if q("aub_sheaf_alms") != "":
+		why.append("+1, alms in the box")
+	var opts: Array = []
+	if token:
+		opts.append({"t": "Show her the pilgrims' token, the crown in a ring.", "silent": true, "say": host,
+			"tip": "The pilgrims on the road said she would talk to whoever showed it. Talk, Normal.",
+			"try": LehanQuests.attempt("aub_sheaf_token", "talk", Game.NORMAL, bonus, ", ".join(why)),
+			"pass": [{"n": "{who} holds out the worn copper token. She looks at it a long time, and then at {who}."}] + told,
+			"fail": [{"n": "{who} holds out the worn copper token, and fumbles what to say with it."},
+				{"s": "almoner", "t": "Pilgrims leave all sorts of things at the gate. Thank you."}, {"n": "(She takes it for a trinket. Someone else might say it better.)"}, again]})
+	opts.append({"t": "Your cloak. We've seen grey cloaks at night in the old town.", "tip": "Ask her about the grey. She won't tell a stranger: Talk, Hard.",
+		"lines": SHEAF_GREY_LINES, "try": LehanQuests.attempt("aub_sheaf_grey", "talk", Game.HARD, bonus, ", ".join(why)),
+		"pass": told, "fail": shut_up})
+	if q("aub_sheaf_h_bread") == "" or q("aub_sheaf_h_grey") == "" or q("aub_sheaf_h_crown") == "":
+		opts.append({"t": "Make small talk while she hands out the bread.", "silent": true, "after": [{"dyn": _sheaf_chat}]})
+	if q("aub_sheaf_lore") == "":
+		opts.append({"t": "Look past her, at the carving over the chapel door.", "silent": true,
+			"tip": "Old carving; whoever knows old things (Lore, Normal) might read it.",
+			"try": LehanQuests.attempt("aub_sheaf_carving", "lore", Game.NORMAL),
+			"pass": [{"n": "{who} looks past her shoulder. Over a little door: a face in old grey stone, worn, with rings of lines round it. Shrine work, from the old king's own time. Nobody carves him now. Nobody is supposed to keep him."},
+				_fx("q:aub_sheaf_lore=1"), {"n": "(The Hollins keep a carving of the old king over a chapel door.)"}, again],
+			"fail": [{"n": "{who} looks past her shoulder: an old carving over a door, a face worn smooth. It could be anyone's."}, again]})
+	if q("aub_sheaf_alms") == "" and Game.party_silver() >= 3:
+		opts.append({"t": "Put some silver in the alms box (3 silver).", "silent": true, "say": host,
+			"tip": "A gift for the bread line. She'll think better of you (+1 on Talk with her).", "after": [
+				_fx("pay:3"), _fx("q:aub_sheaf_alms=1"),
+				{"s": "almoner", "a": "warmly, for the first time", "t": "Thank you. The line's longer every year, and the house isn't as rich as it looks."}, again]})
+	opts.append({"t": "Walk on.", "silent": true, "after": []})
+	return {"choice": "sheaf", "options": opts}
+
+
+## Small talk with Wenna at the bread line: what she lets slip, one thing at a time.
+static func _sheaf_chat() -> Dictionary:
+	var host := _host()
+	var token := q("road_sheaf_token") != ""
+	var again := {"dyn": _sheaf_chat}
+	var opts: Array = []
+	if q("aub_sheaf_h_bread") == "":
+		opts.append({"t": "Who is all the bread for?", "silent": true, "say": host, "after": [
+			{"s": host, "t": "Who is all the bread for? Every morning, the whole line?"},
+			{"s": "almoner", "t": "For whoever's hungry."},
+			{"s": "almoner", "a": "glancing up the hill, at the black tower, and away again", "t": "Once, long ago, a man was kept where nobody brought him bread. The house feeds the line so it can't happen twice. That's what my lord says."},
+			_fx("q:aub_sheaf_h_bread=1"), {"n": "(A man kept where nobody fed him, long ago. Whom do the Hollins feed the poor for?)"}, again]})
+	if q("aub_sheaf_h_grey") == "":
+		opts.append({"t": "Why grey? The Hollin coats are green and gold.", "silent": true, "say": host, "after": [
+			{"s": host, "t": "Why grey? Your house's coats are green and gold."},
+			{"s": "almoner", "t": "Green and gold are for feasts. This is the week before one. Every house remembers something this week. We remember it in grey."},
+			_fx("q:aub_sheaf_h_grey=1"), {"n": "(Their grey is for remembering someone, the week before Founders' Night. Not a feast colour; a mourning one?)"}, again]})
+	if q("aub_sheaf_h_crown") == "":
+		opts.append({"t": "Will you drink to the broken crown on Founders' Night, like the others?", "silent": true, "say": host, "after": [
+			{"s": host, "t": "On Founders' Night, will the Hollins drink to the broken crown like the rest?"},
+			{"s": "almoner", "t": "We'll raise a cup when we're told to. A cup raised isn't a heart."},
+			{"n": "Without seeming to know she does it, she draws a small sign in the air: a ring, with a point at its top."},
+			_fx("q:aub_sheaf_h_crown=1"),
+			{"n": "(A crown in a ring: the sign on the pilgrims' token.)" if token else "(A ring with a point at its top, drawn in the air. A crown in a ring? A sign for someone crowned.)"}, again]})
+	if opts.is_empty():
+		return _sheaf_talk()
+	opts.append({"t": "Enough small talk.", "silent": true, "after": [{"dyn": _sheaf_talk}]})
+	return {"choice": "sheaf_chat", "options": opts}
 
 
 static func _watchman() -> Array:
