@@ -2398,6 +2398,48 @@ Within*, where the party doesn't know which respectable family to trust or blame
   on Founders' Night); what Founders' Night itself does with the porters, the Lions and the
   heist (step 6).
 
+**Founders' Night: the ways in (agreed, not built; step 6)**
+Jacob: the Temple of the Hours is confusing; it hints at joining the choir and nothing comes of
+it. Every way into the feast so far is only a hint. Decided:
+- **One table, and the Morvanes host it.** The Founders' table goes round the five houses, and
+  this year it is House Morvane's turn. Every way in leads into the same house on the same night,
+  where the iron door is. (This settles "the Morvane feast" and "when the five sit down".)
+- **The party splits across the ways in** (uses "Splitting the party at obstacles"): each way has
+  its own limits and starts somewhere different, with different problems; the party can send
+  some one way and some another, and meet up inside (at the old tower's cellar, the iron door).
+  Proposed limits:
+  - **The choir:** two hooded voices, through the servants' gate at the second bell, into the hall
+    to sing; slipping away from it is noticed if they're gone when the hymn starts.
+  - **Ysolde's guests:** two chairs at the Aldanes' end of the table, in silk; seen by everyone,
+    searched by no one.
+  - **Porters:** up to four, the night before, carrying the cold crates in at the back by the cart
+    road; they spend the night in the yard or a store, already inside.
+  - **Hired swords:** anyone, by the Lion token or by signing on; but they come in with the
+    Aldanes' raid at the second bell, in the middle of the trouble.
+  - **Below:** anyone, through Sasska's drains to the grating under the tower cellar (Bett's old
+    grating), once Below is built.
+  - **Bett's midnight:** the guards drink cider in the kitchen at midnight: the servants' gate is
+    unwatched for a while, whichever way you came.
+- **The choir, at the Temple of the Hours** (Sister Amsel; all four agreed):
+  - **Practice at dusk:** the choir practises in the evenings; coming to practise costs a day of
+    the countdown each time, and it takes two evenings before Founders' Night to be taken on.
+  - **A singing check:** there is no singing skill, so Talk (presence) or Lore (the old hymns);
+    one try each, as usual.
+  - **Who can sing:** a hood hides a Human or an Aeldroe; a Thuug or a Nisk would be noticed.
+    Two places at most (the fever took two voices this winter).
+  - **A price later:** Amsel trusts the party. If her choir is used for a crime, she pays for it
+    (the watch, the house, her place at the temple), unless the party protects her. A cost to
+    weigh, and perhaps a scene after the night.
+  - Her scene should say plainly what it offers: a place in the choir, practice at dusk.
+- **Built together, not one by one** (Jacob): all the ways in at once, so they can be playtested
+  as a whole; the choir waits for that.
+- **The quest log shows who has a place at the feast** (Jacob): on "A House That Knows My Name",
+  a list of the ways in found so far and who in the party has secured a place by each (the two
+  singers, the guests, the porters...), so the player can see what to do to get on.
+- **The feast is passive** (Jacob): no fighting or choices at the table; dialogue and description
+  of the guests and how they behave (the five houses at one table, the Aldanes' swords waiting,
+  the Hollins in grey, the Ferrants' match, the choir), while those inside go about their business.
+
 **Open questions**
 - The sect family's name (the dead servant's crest: a tower and a key).
 - Does the sect leader appear in person this chapter (a near miss), or only after the heist?
