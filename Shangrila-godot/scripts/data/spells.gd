@@ -6,7 +6,8 @@ extends RefCounted
 ## classes, some only for one race, whatever the class. A spell is known when the character's
 ## class (or race) may learn it and their Magic reaches its level. A found one must also have been
 ## found (a quest value: the company's knowledge) and then *studied*: the character is left at an
-## inn for some days (study_days) to learn it, like resting (Game.start_study), and keeps it.
+## inn for some days (study_days) to learn it, like resting (Game.start_study), and keeps it. A
+## night the party rests at an inn also counts as a night of study (Game.study_night).
 ##
 ## Each spell: name, cls (Game class indices) and/or races (Game race indices), lvl (Magic needed),
 ## cost (mana), target, when, desc, col (its colour on the fight stage), and for found ones
@@ -130,7 +131,9 @@ static func book(c: Dictionary) -> Array:
 			if c.get("study", "") == id:
 				sp["why"] = "studying it at the inn"
 			elif sp.why == "":
-				sp["why"] = "study it at an inn (%d days)" % study_days(id)
+				var done := int(c.get("study_nights", {}).get(id, 0))
+				sp["why"] = ("study it at an inn (%d of %d nights)" % [done, study_days(id)]) if done > 0 \
+					else "study it at an inn (%d nights)" % study_days(id)
 			sp["study"] = true
 		sp["known"] = ok
 		out.append(sp)
@@ -140,6 +143,11 @@ static func book(c: Dictionary) -> Array:
 ## Days at an inn to learn a found spell.
 static func study_days(id: String) -> int:
 	return 2 + int(LIST[id].lvl)
+
+
+## Nights of study still needed for a found spell (nights already spent at inns count).
+static func study_left(c: Dictionary, id: String) -> int:
+	return maxi(1, study_days(id) - int(c.get("study_nights", {}).get(id, 0)))
 
 
 ## Found spells this character could start studying now (found, theirs to learn, Magic enough).
@@ -184,7 +192,7 @@ static func news() -> Array:
 		var may := Game.party.filter(func(c): return may_learn(c, id) and Game.ability(c, "magic") < int(sp.lvl))
 		var t := "(A spell found: %s. " % sp.name
 		if not can.is_empty():
-			t += "%s could learn it: leave them at an inn to study it for %d days." % [
+			t += "%s could learn it: %d nights' rest at an inn, or leave them there to study it." % [
 				" or ".join(can.map(func(c): return c.name.split(" ")[0])), study_days(id)]
 		elif not may.is_empty():
 			t += "%s could study it at Magic %d." % [" or ".join(may.map(func(c): return c.name.split(" ")[0])), sp.lvl]

@@ -533,6 +533,10 @@ func _travel(to: int, how: String) -> void:
 		say("You go down the steps..." if how == "down" else "You climb the steps, up into the daylight...")
 	elif Game.site == "drains":
 		say("You take a breath and go down into the water..." if how == "down" else "You swim up the shaft and climb out, gasping...")
+		if how == "up":
+			var back := DrainsQuest.rejoin()
+			if back != "":
+				say(back)
 	else:
 		say({"down": "You climb down the ladder...", "up": "You climb up the ladder...", "lift": "The lift sinks and rises through the dark..."}[how])
 	Game.mine_level = to

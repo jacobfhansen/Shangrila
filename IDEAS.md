@@ -135,8 +135,9 @@ should be able to try to heal that in the field, instead of the long walk back t
 - **Learning:** most spells open as Magic rises. A few are *found* while exploring (a carving, a
   teacher, old books): some for certain classes, and some only for one race, whatever the class
   (a Thuug warrior who learns the Thuug charm gets a small mana pool). A found spell is not known
-  at once: the character must be left at an inn to study it for some days (2 + its level), like
-  resting a wound, and a wound heals meanwhile too.
+  at once: the character must study it at an inn for some nights (2 + its level). Each night the
+  party rests at an inn counts (Jacob: resting six nights should teach it), or the character is
+  left there to study, like resting a wound, and a wound heals meanwhile too.
 - **Found so far:** Old Ward (the Drowned Shrine's carving; Cleric, Paladin, Mage), Tide Song (the
   Tidefolk elder's truth; Enchanter, Mage), Stone Shell (Ubba in Oggal; Thuug only), Fade (the
   Aeldroe annals in Aubermont's library; Aeldroe only). Still to place: one for the Nisk, and more
@@ -2228,9 +2229,10 @@ sea, so it needs a harbour)
   Charm** (neck, breathe under water), their store (old coins, the king's face on every one), and
   three groups of the **Tidefolk Dead** (one with **the Tall One**). All three beaten ends it by
   fighting.
-- **The sump:** only a party that can all breathe under water goes down: Thuug, and whoever wears
-  a breath charm. Otherwise it says who couldn't, and that the others could wait at the Gull and
-  Anchor.
+- **The sump:** only those who can breathe under water go down: Thuug, and whoever wears a breath
+  charm. The party can split right there: the divers go down, and the others wait by the sump and
+  join again when the divers swim back up (or when the party wakes after a wipe). The host must
+  be among the divers; the spirit can't send the others where its own body can't follow.
 - **The flooded deep (level 2):** green-blue gloom, weed, drifting motes, a wavering light. The
   elder's record (read by a Thuug, by the spirit at a cost to its host, or with Lore): the night
   of the boat ("she asked the way to the islands; he said west"), the morning of the sea, the

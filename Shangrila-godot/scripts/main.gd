@@ -158,7 +158,14 @@ func confirm(text: String, ok_text := "OK") -> bool:
 
 func message(text: String) -> void:
 	var ov := _overlay(true)
+	# Wide enough that short lines (a list of news, one per line) don't wrap, up to most of the
+	# screen; long running text still wraps at the old widths.
 	var w := 280.0 if text.length() < 120 else 340.0
+	var f: Font = theme.default_font if theme and theme.default_font else ThemeDB.fallback_font
+	for line in text.split("\n"):
+		var lw := f.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 56
+		if lw <= 560.0:
+			w = maxf(w, lw)
 	var th_box := maxf(74.0, _text_height(text, w - 28) + 8)
 	var b := _box(ov, w, th_box + 76)
 	_ink_label(b, text, Rect2(14, 12, w - 28, th_box))

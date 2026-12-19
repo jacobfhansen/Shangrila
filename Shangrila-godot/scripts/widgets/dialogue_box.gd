@@ -57,6 +57,7 @@ var journal := ""              # the quest this scene belongs to ("" for none)
 var journal_place := ""        # where it happens, the heading in the quest log
 var _journal_lines = null      # this scene's lines in the quest log, once it has any
 var flashes := 0               # outcomes shown so far (the tours check it)
+var _crowded := false           # the line shown runs down into the prompt's row: no prompt then
 static var auto_pick := false  # the tours: a try is taken by the best who can, without asking
 
 var italic: SystemFont
@@ -205,7 +206,7 @@ func _next() -> void:
 	_show_line(st)
 	var text: String = st.get("t", st.get("n", st.get("i", st.get("sp", ""))))
 	timer.start(1.8 + text.length() / 24.0)
-	prompt.text = "Click or Space to continue  ·  Mouse wheel: history  ·  P: pause"
+	prompt.text = "" if _crowded else "Click or Space to continue  ·  Mouse wheel: history  ·  P: pause"
 
 
 func _finish() -> void:
@@ -259,7 +260,17 @@ func _text(r: Rect2, t: String, col: Color, is_italic: bool) -> void:
 		text_label.add_theme_font_override("font", italic)
 	else:
 		text_label.remove_theme_font_override("font")
+	# A long line gets a smaller font, so it stays clear of the prompt below it.
 	Ui.place(text_label, r)
+	var fs := 14
+	while true:
+		text_label.add_theme_font_size_override("font_size", fs)
+		var h := text_label.get_line_count() * text_label.get_line_height() \
+			+ maxi(text_label.get_line_count() - 1, 0) * text_label.get_theme_constant("line_spacing")
+		_crowded = h > r.size.y + 4
+		if h <= r.size.y or fs <= 12:
+			break
+		fs -= 1
 
 
 # ---------------------------------------------------------------- choices

@@ -198,12 +198,15 @@ func _use(t: Dictionary) -> void:
 					Game.main.goto("inn")
 				"tannery":
 					Game.discover_place(TOWN, "tannery")
-					await _dialog("The Tannery", SkeeQuest.tannery(), "skee")
+					await _dialog("The Tannery", SkeeQuest.tannery(), "skee",
+						"lehan_tannery_open" if SkeeQuest.way_open() else "lehan_tannery")
 					if SkeeQuest.way_open() and LehanQuests.get_q("skee") != "":
 						Game.main.goto("tunnels")
 				"warehouse":
 					Game.discover_place(TOWN, "warehouse")
-					await _dialog("Gell's Warehouse", BoddoQuest.warehouse(), "boddo")
+					var gell: bool = LehanQuests.get_q("boddo") in ["found", "failed"]
+					await _dialog("Gell's Warehouse", BoddoQuest.warehouse(), "boddo",
+						"lehan_warehouse_gell" if gell else "lehan_warehouse")
 				"council":
 					if not LehanData.has_job():
 						await Game.main.message("A clerk blocks the door of the stone hall.\n\n\"The council sits on council business. Have you any?\"\n\nNot yet, it seems.")
@@ -211,7 +214,9 @@ func _use(t: Dictionary) -> void:
 					Game.discover_place(TOWN, "council")
 					Game.main.goto("council")
 				"hideout":
-					await Game.main.message(LehanData.knock_text())
+					var answered: bool = Game.story.has("employer") and not Game.story.get("left_lehan", false)
+					await _dialog("The Employer's House", Array(LehanData.knock_text().split("\n\n")).map(func(t): return {"n": t}),
+						"", "lehan_employer_door" if answered else "lehan_employer_shut")
 				"gate":
 					if Game.story.has("employer"):
 						Game.story["left_lehan"] = true
@@ -294,8 +299,22 @@ func _arrival() -> void:
 	await box.finished
 	while not walk.done:
 		await get_tree().process_frame
+	# Inside: the bare room over the talk, as for any place gone into.
+	var room := Control.new()
+	add_child(room)
+	Ui.place(room, Rect2(0, 0, 640, 480))
+	Ui.frame(room, Rect2(10, 10, 620, 462), Color("#1a120a"), Color("#a07a40"), 2)
+	Ui.label(room, "The Employer's House", Vector2(22, 16), 15, Ui.GOLD)
+	Ui.image(room, "paper_place_lehan_employer_room", Rect2(20, 36, 600, 136))
+	Ui.frame(room, Rect2(19, 35, 602, 138), Color(0, 0, 0, 0), Color("#a07a40"), 1)
+	scene_back.visible = false
+	box.position = Vector2(20, 180)
+	box.move_to_front()
 	box.play(LehanData.meeting(host))
 	await box.finished
+	room.queue_free()
+	scene_back.visible = true
+	box.position = Vector2(20, 20)
 	LehanData.settle(host)
 	Game.story["employer"] = "met"
 	hint.text = "Off to the inn."
@@ -361,8 +380,10 @@ func _talk(id: String) -> void:
 
 
 ## A conversation or a scene in the street, in a window over the lower part of the view.
-## `quest`: the quest it belongs to, kept in the quest log (see Journal).
-func _dialog(title: String, lines: Array, quest := "") -> void:
+## `quest`: the quest it belongs to, kept in the quest log (see Journal). `place`: going into a
+## place (the tannery, Gell's warehouse, the employer's door): a picture of it (paper_place_*)
+## over the talk, as in Aubermont.
+func _dialog(title: String, lines: Array, quest := "", place := "") -> void:
 	if lines.is_empty():
 		return
 	_lock(true)
@@ -373,8 +394,12 @@ func _dialog(title: String, lines: Array, quest := "") -> void:
 	var ov := Control.new()
 	add_child(ov)
 	Ui.place(ov, Rect2(0, 0, 640, 480))
-	Ui.frame(ov, Rect2(10, 150, 620, 322), Color("#1a120a"), Color("#a07a40"), 2)
-	Ui.label(ov, title, Vector2(22, 156), 15, Ui.GOLD)
+	var top := 10 if place != "" else 150
+	Ui.frame(ov, Rect2(10, top, 620, 472 - top), Color("#1a120a"), Color("#a07a40"), 2)
+	Ui.label(ov, title, Vector2(22, top + 6), 15, Ui.GOLD)
+	if place != "":
+		Ui.image(ov, "paper_place_" + place, Rect2(20, 36, 600, 136))
+		Ui.frame(ov, Rect2(19, 35, 602, 138), Color(0, 0, 0, 0), Color("#a07a40"), 1)
 	var box := DialogueBox.new()
 	box.cast = MarketData.cast()
 	box.host = host

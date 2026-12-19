@@ -259,7 +259,7 @@ func _on_dismiss() -> void:
 	if c.get("wounded", false):
 		plans.append(["Rest, %d days" % Game.REST_DAYS, Game.REST_DAYS, ""])
 	for sp in Spells.studyable(c):
-		var d := Spells.study_days(sp.id)
+		var d := Spells.study_left(c, sp.id)
 		plans.append(["Study %s, %d days" % [sp.name, d], d, sp.id])
 	var plan := []
 	if not plans.is_empty():
@@ -342,6 +342,10 @@ func _on_rest() -> void:
 		c.hits = c.max_hits
 		c.magic = c.max_magic
 	var lines := ["The party sleeps under a roof for once. (%d silver)" % price]
+	for c in Game.party:
+		var l := Game.study_night(c)
+		if l != "":
+			lines.append(l)
 	lines.append_array(Game.pass_days(1))
 	if Game.party.any(func(c): return c.get("wounded", false)):
 		lines.append("A bad wound needs days of proper rest: leave the wounded here (Dismiss).")

@@ -787,6 +787,7 @@ func mines_entered() -> bool:
 ## The whole party fell: they wake at the last checkpoint (a camp in the mines, or the inn),
 ## robbed of half their coins and, after a deadly fight, badly wounded. Returns the screen.
 func party_defeated(wounding := true) -> String:
+	DrainsQuest.rejoin()   # those waiting by the sump in the drains are found and brought along
 	for c in party:
 		if wounding:
 			wound(c)
@@ -865,7 +866,29 @@ func start_rest(c: Dictionary) -> void:
 ## meanwhile too, since it is longer than the rest it needs.
 func start_study(c: Dictionary, id: String) -> void:
 	c["study"] = id
-	c["rest_until"] = day + Spells.study_days(id)
+	c["rest_until"] = day + Spells.study_left(c, id)
+
+
+## A night the party rests at an inn is a night of study for a found spell the character can
+## learn (the first in their book); after Spells.study_days nights it is theirs. Returns what to
+## say about it ("" if they have nothing to study).
+func study_night(c: Dictionary) -> String:
+	var can := Spells.studyable(c)
+	if can.is_empty():
+		return ""
+	var id: String = can[0].id
+	var nm: String = Spells.LIST[id].name
+	var first: String = c.name.split(" ")[0]
+	var nights: Dictionary = c.get_or_add("study_nights", {})
+	nights[id] = int(nights.get(id, 0)) + 1
+	var need := Spells.study_days(id)
+	if nights[id] < need:
+		return "%s studies %s by the fire (%d of %d nights)." % [first, nm, nights[id], need]
+	nights.erase(id)
+	var learned: Array = c.get("spells_learned", [])
+	learned.append(id)
+	c["spells_learned"] = learned
+	return "%s has learned %s!" % [first, nm]
 
 
 ## Days pass (travel, a night's sleep, waiting at the inn). Companions resting at the inn heal.
@@ -880,6 +903,7 @@ func pass_days(n: int) -> Array:
 			var study: String = c.get("study", "")
 			if study != "":
 				c.erase("study")
+				c.get("study_nights", {}).erase(study)
 				var learned: Array = c.get("spells_learned", [])
 				learned.append(study)
 				c["spells_learned"] = learned

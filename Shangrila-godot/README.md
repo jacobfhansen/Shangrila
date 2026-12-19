@@ -383,8 +383,9 @@ and the status line names them; the others lie in ambush and are only met by ste
   character sheet), which lists every spell the character could learn: known ones in gold, the
   rest greyed with what they wait for. A few spells are **found** while exploring, some for one
   race only (Stone Shell for the Thuug, Fade for the Aeldroe); the scene that finds one says so,
-  and the caster must then be left at an inn to study it (Dismiss offers it), for 2 + its level
-  days.
+  and the caster must then study it at an inn for 2 + its level nights: each night the party
+  rests at an inn counts ("Ithrae studies Old Ward by the fire, 2 of 5 nights"), or they can be
+  left there to study while the party goes on (Dismiss offers it, for the nights still needed).
 - Winning gives experience, silver and sometimes an item. Experience is scaled so grinding does
   not pay: a fight at a character's own power (best fighting ability + Toughness, + 1 for every 2 raises bought in other abilities) gives 1% of
   their next raise, each monster level above doubles it, each below halves it, and three below
@@ -448,7 +449,11 @@ and the status line names them; the others lie in ambush and are only met by ste
   district; click a place to walk there. The inn screen shows the inn's own room, with a fire
   burning in the hearth. Going into a place (the library, the temple, a noble house's gate, the
   warehouse) shows a paper picture of it over the talk (`paper_place_*`, from
-  `tools/paper_textures.py places`), so it's clear the party has gone in.
+  `tools/paper_textures.py places`), so it's clear the party has gone in. Lehan has them too: the
+  tannery yard (the grate shut, or propped open once the way down is found), Gell's warehouse (the
+  clerk at his high desk, or Gell himself once you have the proof), and the employer's house (the
+  bare room for the first meeting; afterwards a grey sleeve and an eye at the door, or the
+  shutters closed once he has gone).
 - **Aubermont, the old town:** west through the arch, a second district (each district is its
   own street map in `AubermontStreets.DISTRICTS`). The Great Library, where the Founders' roll
   gives each house its oath and names House Morvane keepers of the key, though a later hand says

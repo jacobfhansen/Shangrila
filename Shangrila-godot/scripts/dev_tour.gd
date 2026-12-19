@@ -224,6 +224,20 @@ func _who_tries() -> void:
 	var m: Node = Game.main
 	m.goto("city", {"district": "oldtown", "at_cell": [7, 4], "facing": 0})
 	await get_tree().create_timer(0.8).timeout
+	# A long line (Old Henne's story) gets a smaller font, clear of the prompt.
+	m.current._dialog("Talking to Old Henne", AubermontData._henne().slice(0, 3))
+	await get_tree().create_timer(0.6).timeout
+	var hb: DialogueBox = _find_box(m.current)
+	for i in 3:
+		if hb.text_label.text.length() > 200:
+			break
+		hb._next()
+		await get_tree().create_timer(0.2).timeout
+	await _shot("73s_long_line")
+	print("long line: ", hb.text_label.text.length(), " chars at size ", hb.text_label.get_theme_font_size("font_size"))
+	hb.get_parent().queue_free()
+	m.current.talking = false
+	await get_tree().create_timer(0.3).timeout
 	var t := LehanQuests.attempt("tour_inscription", "lore", Game.NORMAL)
 	var line := {"t": "Read the inscription over the door.", "silent": true, "try": t,
 		"pass": [{"n": "{who} makes it out: \"Kept for the Hours.\""}], "fail": [{"n": "{who} can't make sense of it."}]}
@@ -496,6 +510,11 @@ func _market_walk(shots: bool) -> void:
 		mk._travel("hideout")
 		await get_tree().create_timer(0.4).timeout
 		await _shot("24i_tanners_row")
+		mk._use_ahead()   # knock at the employer's door
+		await get_tree().create_timer(1.2).timeout
+		await _shot("24i2_employer_door")
+		await _drive(mk, [])
+		await get_tree().create_timer(0.4).timeout
 		mk._turn(-1)
 		await get_tree().create_timer(0.3).timeout
 		mk._turn(-1)
@@ -1699,6 +1718,14 @@ func _magic_part() -> void:
 	print("magic: done: ", Game.pass_days(1), " knows ", Spells.known(th).map(func(sp): return sp.name), " mana ", th.max_magic)
 	Game.roster.erase(th)
 	Game.party.insert(4, th)
+	# Resting at the inn with the party counts as study too: a night at a time.
+	for k in 6:
+		print("magic: a night at the inn: ", Game.study_night(ae), " | ", Spells.book(ae).filter(func(sp): return sp.has("study")).map(func(sp): return "%s: %s" % [sp.name, sp.why]))
+	Game.main.message("The party sleeps under a roof for once. (6 silver)\nIthrae studies Old Ward by the fire (1 of 5 nights).\nOmmuk studies Stone Shell by the fire (1 of 3 nights).")
+	await get_tree().create_timer(0.5).timeout
+	await _shot("62s_study_rest_message")
+	Game.main._modal_done.emit(true)
+	await get_tree().create_timer(0.3).timeout
 	for pair in [[ae, "fade"], [ma, "old_ward"], [ma, "tide_song"], [cl, "old_ward"], [en, "tide_song"]]:
 		var learned: Array = pair[0].get("spells_learned", [])
 		learned.append(pair[1])
@@ -2525,18 +2552,17 @@ func _drains() -> void:
 	await _shot("56k_sump")
 	m.current._on_examine()
 	await _drive(m.current, [])
-	# Only the host (wearing the shell charm) and the Thuug can go down: the rest wait at the inn.
+	# Only the host (wearing the shell charm) and the Thuug can go down: the rest wait by the sump.
 	var host := LehanQuests.host_char()
-	var away: Array = Game.party.filter(func(c): return c != host and c.race != Game.THUUG)
-	for c in away:
-		Game.party.erase(c)
+	var before := Game.party.map(func(c): return c.name)
 	Game.take_item(DrainsQuest.CHARM)
 	Game.set_slot(host, Game.SLOT_NECK, DrainsQuest.CHARM)
 	print("drains: party for the deep ", Game.party.map(func(c): return [c.name, Game.RACES[c.race], DrainsQuest.can_breathe(c)]))
 	for c in Game.party:
 		c.hits = c.max_hits
-	await _mine_use(1, Vector2i(10, 7), 3, [0])
+	await _mine_use(1, Vector2i(10, 7), 3, [0], "56k2_sump_split")
 	await get_tree().create_timer(1.5).timeout
+	print("drains: divers ", Game.party.map(func(c): return c.name), " waiting ", Game.story.get("sump_wait", []).map(func(c): return c.name))
 	print("drains: deep, level ", Game.mine_level, " at ", Game.pos)
 	await _drive(m.current, [])
 	await _shot("57a_deep")
@@ -2563,10 +2589,9 @@ func _drains() -> void:
 	m.current._walk(0)
 	await get_tree().create_timer(1.5).timeout
 	print("drains: up, level ", Game.mine_level, " at ", Game.pos)
+	print("drains: rejoined ", Game.party.map(func(c): return c.name) == before, " ", Game.party.map(func(c): return c.name), " left waiting ", Game.story.has("sump_wait"))
 	await _mine_at(1, Vector2i(9, 4), 0)
 	await _shot("56l_drains_quiet")
-	for c in away:
-		Game.party.append(c)
 	await _mine_at(1, DrainsArea.START, 0)
 	var dg: Node = m.current
 	dg.map_btn.button_pressed = true

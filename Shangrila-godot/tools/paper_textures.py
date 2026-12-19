@@ -3618,6 +3618,163 @@ def place_warehouse(inside):
     return c.finish()
 
 
+# ---------------------------------------------------------------- Lehan's places
+
+def _beams(c, col, rng, y=14):
+    """A plank wall with a roof beam and posts: the inside of a Lehan building."""
+    for x in range(0, PW, 22):
+        c.rect(x, 0, x + 20, PH, shade(col, rng.uniform(0.85, 1.12)), off=(0.5, 0.7))
+    c.rect(0, y - 8, PW, y, shade(col, 0.55))
+
+
+def place_lehan_warehouse(gell):
+    """Gell's warehouse: sacks and barrels, a hoist, porters, the clerk's high desk and the wage
+    book; or Master Gell himself at the desk, rings on every finger."""
+    rng = np.random.default_rng(5200 + gell)
+    c = Card(PW, PH, 5200 + gell, bg=(48, 36, 26))
+    _beams(c, (92, 66, 44), rng)
+    for x in (130, 330, 520):   # posts
+        c.rect(x - 7, 6, x + 7, PH, (60, 42, 28))
+    c.cut([(380, 0), (440, 0), (440, 70), (380, 70)], (196, 170, 120))   # light from the loading door
+    c.line((410, 6), (410, 52), 1.4, (40, 34, 30), shadow=False)   # the hoist rope and hook
+    c.cut([(404, 52), (416, 52), (414, 60), (408, 64), (406, 58)], A_IRON)
+    _floor(c, 104, (104, 80, 56))
+    for k in range(9):   # barrels, stacked against the wall
+        x = 30 + (k % 5) * 30 + (k // 5) * 15
+        y = 114 - (k // 5) * 26
+        c.ellipse(x, y, 14, 13, shade((120, 78, 42), rng.uniform(0.9, 1.1)), n=16)
+        c.rect(x - 14, y - 2, x + 14, y + 1.5, (50, 36, 26), shadow=False)
+    for k in range(7):   # sacks, heaped
+        x = 200 + k * 20 + (k % 2) * 6
+        y = 120 - (k % 3) * 10
+        c.ellipse(x, y, 13, 10, shade((176, 150, 104), rng.uniform(0.88, 1.08)), n=14)
+    _figure(c, 272, 134, (70, 56, 46), 1.8)   # a porter with a sack on his shoulder
+    c.ellipse(286, 66, 16, 11, (176, 150, 104), n=14)
+    _figure(c, 356, 132, (84, 64, 50), 1.6)
+    if not gell:
+        _figure(c, 512, 96, (60, 54, 70), 1.4)   # the clerk, perched behind the desk, quill up
+        c.line((526, 52), (532, 36), 1.6, (230, 226, 214), shadow=False)
+    # the high desk, the ledger, a candle
+    c.cut([(452, 76), (566, 70), (566, 80), (452, 86)], (100, 66, 40))
+    c.rect(458, 86, 464, 126, (70, 48, 30))
+    c.rect(556, 80, 562, 126, (70, 48, 30))
+    c.cut([(488, 72), (530, 70), (532, 78), (490, 80)], (230, 216, 180))   # the wage book, open
+    c.line((509, 71), (510, 79), 1, (120, 100, 80), shadow=False)
+    c.rect(546, 60, 550, 70, (236, 226, 200))
+    c.ellipse(548, 56, 2.5, 4, A_LIT, n=8, shadow=False)
+    if gell:
+        # Master Gell: a heavy man in a rich coat, standing at the desk, gold at his fingers
+        c.cut([(484, 126), (488, 80), (494, 70), (530, 70), (536, 80), (540, 126)], (110, 40, 36))
+        c.ellipse(512, 60, 9, 10, (214, 168, 132), n=14)
+        c.cut([(503, 56), (512, 48), (521, 56)], (80, 60, 44))
+        for x, y in ((490, 96), (494, 100), (532, 96), (528, 101)):
+            c.ellipse(x, y, 2.2, 2.2, (230, 190, 70), n=8, shadow=False)
+    return c.finish()
+
+
+def place_lehan_tannery(open_):
+    """The tannery yard: vats, hides on frames, the lime pit, the tanner with brown arms, and the
+    iron grate over the old cellar steps (lifted once the way down is open)."""
+    rng = np.random.default_rng(5210 + open_)
+    c = Card(PW, PH, 5210 + open_, bg=(150, 156, 150))   # an overcast sky over the yard
+    for x in range(0, PW, 26):   # the yard's wooden fence
+        c.rect(x, 30 + (x // 26 % 3) * 3, x + 24, 96, shade((96, 76, 54), rng.uniform(0.85, 1.12)), off=(0.5, 0.7))
+    c.cut([(380, 34), (600, 20), (600, 70), (380, 70)], (84, 68, 52))   # the shed roof
+    c.rect(390, 70, 600, 100, (62, 50, 40))
+    _floor(c, 96, (120, 104, 80), lines=2)
+    for k, x in enumerate((70, 150, 230)):   # hides stretched on frames
+        c.rect(x - 30, 24, x - 26, 100, (70, 52, 36))
+        c.rect(x + 26, 24, x + 30, 100, (70, 52, 36))
+        c.line((x - 30, 28), (x + 30, 28), 3, (70, 52, 36))
+        c.cut([(x - 22, 32), (x + 22, 32), (x + 18, 60), (x + 24, 88), (x - 4, 82), (x - 24, 90), (x - 18, 58)],
+              shade([(170, 120, 80), (140, 96, 62), (190, 150, 110)][k], 1.0))
+    for k, (x, col) in enumerate(((300, (110, 70, 40)), (360, (70, 84, 110)), (420, (120, 96, 60)))):   # the vats
+        c.ellipse(x, 108, 26, 8, (60, 46, 34), n=20)
+        c.ellipse(x, 107, 22, 6, col, n=20, shadow=False)
+    c.ellipse(480, 120, 34, 8, (232, 228, 214), n=20)   # the lime pit
+    if not open_:
+        c.cut([(520, 104), (590, 104), (596, 128), (514, 128)], (26, 22, 20))   # the grate, shut
+        for x in range(520, 594, 9):
+            c.line((x, 104), (x - 4, 128), 2.4, A_IRON, shadow=False)
+        c.ellipse(560, 116, 4, 4, (110, 100, 90), n=10)   # its padlock
+    else:
+        c.cut([(520, 104), (590, 104), (596, 128), (514, 128)], (12, 10, 10))   # steps going down
+        for k in range(3):
+            c.rect(524 + k * 4, 110 + k * 6, 586 - k * 4, 112 + k * 6, (60, 54, 48), shadow=False)
+        c.cut([(516, 70), (592, 70), (590, 104), (518, 104)], (40, 36, 34))   # the grate, propped up
+        for x in range(520, 590, 9):
+            c.line((x, 72), (x, 102), 2.4, A_IRON, shadow=False)
+    # the tanner, arms brown to the elbow, with a long paddle
+    _figure(c, 250, 134, (90, 80, 70), 1.9, skirt=True)
+    c.line((240, 82), (222, 108), 6, (110, 70, 40), shadow=False)
+    c.line((260, 82), (282, 104), 6, (110, 70, 40), shadow=False)
+    c.line((300, 40), (276, 126), 3, (100, 80, 56))
+    c.cut([(272, 120), (282, 122), (278, 134), (268, 132)], (100, 80, 56))
+    return c.finish()
+
+
+def place_lehan_employer(kind):
+    """The employer's house. "room": the bare room inside, a table, two chairs, a cold hearth, the
+    man in the grey coat; "door": the door open a crack, a grey sleeve and an eye; "shut": the
+    shutters closed, nobody home."""
+    rng = np.random.default_rng(5220 + ["room", "door", "shut"].index(kind))
+    if kind == "room":
+        c = Card(PW, PH, 5220, bg=(70, 64, 58))
+        for x in range(0, PW, 24):   # bare plaster, streaked
+            c.rect(x, 0, x + 23, PH, shade((150, 140, 124), rng.uniform(0.92, 1.06)), off=(0.3, 0.5))
+        c.rect(0, 0, PW, 8, (60, 50, 40))
+        c.rect(70, 30, 170, 104, (110, 100, 90))   # the cold hearth
+        c.rect(84, 50, 156, 104, (30, 26, 24))
+        c.cut([(96, 104), (144, 104), (136, 96), (104, 96)], (70, 66, 62))   # dead ash
+        c.rect(430, 26, 500, 74, (96, 104, 112))   # a shuttered window, grey light in the cracks
+        for x in (446, 464, 482):
+            c.line((x, 28), (x, 72), 1.2, (210, 210, 200), shadow=False)
+        _floor(c, 104, (110, 86, 60))
+        c.rect(250, 86, 380, 92, (96, 66, 42))   # the table, bare
+        c.rect(258, 92, 264, 124, (70, 48, 30))
+        c.rect(366, 92, 372, 124, (70, 48, 30))
+        for x in (226, 404):   # two chairs
+            c.rect(x - 10, 96, x + 10, 100, (90, 62, 40))
+            c.rect(x - 10, 70, x - 7, 124, (70, 48, 30))
+            c.rect(x + 7, 100, x + 10, 124, (70, 48, 30))
+        _figure(c, 530, 134, (120, 120, 124), 2.0)   # the man in the plain grey coat
+        for x in (456, 472):   # boots by the door, caked with the red mud of the shrine road
+            c.cut([(x - 5, 108), (x + 3, 108), (x + 3, 124), (x + 10, 124), (x + 10, 130), (x - 5, 130)], (60, 44, 32))
+            c.rect(x - 5, 124, x + 10, 130, (150, 70, 50), shadow=False)
+        return c.finish()
+    c = Card(PW, PH, 5221 if kind == "door" else 5222, bg=(140, 132, 118))
+    for y in range(0, PH, 14):   # the narrow house's plain stone front
+        for x in range(-((y // 14) % 2) * 20, PW, 40):
+            c.rect(x, y, x + 38, y + 12, shade((150, 140, 124), rng.uniform(0.88, 1.08)), off=(0.3, 0.5))
+    for x in (110, 490):   # shuttered windows either side
+        c.rect(x - 34, 26, x + 34, 84, (70, 56, 42))
+        c.line((x, 26), (x, 84), 2, (40, 32, 26), shadow=False)
+    c.rect(240, 10, 360, PH, (52, 42, 34))   # the doorway
+    c.rect(248, 16, 352, PH, (84, 62, 42))   # the door
+    for y in (40, 96):
+        c.line((250, y), (350, y), 3, (50, 38, 28), shadow=False)
+    if kind == "door":
+        c.rect(334, 16, 352, PH, (14, 12, 12))   # open a crack
+        c.cut([(334, 64), (344, 62), (346, 92), (334, 94)], (120, 120, 124))   # a grey sleeve
+        c.ellipse(343, 46, 3.6, 2.4, (230, 226, 214), n=10, shadow=False)   # an eye
+        c.ellipse(343.5, 46, 1.4, 1.4, (30, 26, 24), n=8, shadow=False)
+    else:
+        c.rect(296, 70, 304, 76, (40, 36, 34))   # a bolted door, the step unswept
+        for k in range(6):
+            c.ellipse(rng.uniform(250, 350), rng.uniform(124, 134), 6, 2, (120, 100, 60), n=8, shadow=False)
+    c.rect(0, 128, PW, PH, (110, 100, 86))
+    return c.finish()
+
+
+def lehan_places():
+    place_lehan_warehouse(0).save(OUT / "paper_place_lehan_warehouse.png")
+    place_lehan_warehouse(1).save(OUT / "paper_place_lehan_warehouse_gell.png")
+    place_lehan_tannery(0).save(OUT / "paper_place_lehan_tannery.png")
+    place_lehan_tannery(1).save(OUT / "paper_place_lehan_tannery_open.png")
+    for k in ("room", "door", "shut"):
+        place_lehan_employer(k).save(OUT / ("paper_place_lehan_employer_%s.png" % k))
+
+
 def places():
     place_library().save(OUT / "paper_place_library.png")
     place_temple().save(OUT / "paper_place_temple.png")
@@ -3630,6 +3787,7 @@ def places():
     place_sheaf(1).save(OUT / "paper_place_sheaf_shut.png")
     place_warehouse(0).save(OUT / "paper_place_warehouse.png")
     place_warehouse(1).save(OUT / "paper_place_warehouse_in.png")
+    lehan_places()
 
 
 if __name__ == "__main__":

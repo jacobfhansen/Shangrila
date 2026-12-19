@@ -67,6 +67,13 @@ static func _first(c: Dictionary) -> String:
 	return c.name.split(" ")[0]
 
 
+## "Maera", "Maera and Odo", "Maera, Ithrae and Odo".
+static func _and(names: Array) -> String:
+	if names.size() < 2:
+		return "".join(names)
+	return ", ".join(names.slice(0, -1)) + " and " + str(names[-1])
+
+
 const ELDER := {"name": "The drowned elder", "race": "Tidefolk", "look": {"skin": "#c4d0c8", "cloth": "#2e3e3a"}}
 
 
@@ -267,7 +274,9 @@ static func _chest(k: String, done: bool) -> Array:
 	return out
 
 
-## The sump: the way down into the flooded deep. Only for a party that can all breathe there.
+## The sump: the way down into the flooded deep. Only those who can breathe there go down; the
+## others can wait by the sump until the divers come back up (story "sump_wait"). The host always
+## goes: the spirit can't send the others where its own body can't follow.
 static func _sump() -> Array:
 	var out: Array = [{"n": "The channel ends in a round pool, black and very still. Far down in it, a faint green light: the drains go on under the water, flooded to the roof, out toward the sea."}]
 	var cant := Game.party.filter(func(c): return not can_breathe(c))
@@ -278,15 +287,57 @@ static func _sump() -> Array:
 		]})
 		return out
 	var names: Array = cant.map(func(c): return _first(c))
+	var can := Game.party.filter(func(c): return can_breathe(c))
+	var host_c := LehanQuests.host_char() if _host() != "" else {}
+	if not can.is_empty() and (host_c.is_empty() or can_breathe(host_c)):
+		var divers: Array = can.map(func(c): return _first(c))
+		out.append({"n": "%s can go down there. %s cannot, but could wait here by the sump until the others come back up." % [_and(divers), _and(names)]})
+		out.append({"choice": "sump", "options": [
+			{"t": "Go down: %s. %s wait%s here." % [_and(divers), _and(names), "s" if names.size() == 1 else ""],
+				"silent": true, "after": [_fx("sump_split"), _fx("travel:2:down")]},
+			{"t": "Not yet.", "silent": true, "after": []},
+		]})
+		return out
 	var line := "Nobody could go down there and come back: only Thuug, who hold their breath like turtles, or someone wearing a breath charm."
-	if cant.size() < Game.party.size():
-		line = "The Thuug could go down there, holding their breath like turtles. %s could not, and the party goes together or not at all." % " and ".join(names)
+	if not can.is_empty():
+		line = "%s could go down there, but %s could not, and where %s's body can't go, the spirit can't send the others." % [
+			_and(can.map(func(c): return _first(c))), _first(host_c), _first(host_c)]
 	out.append({"n": line})
 	var holder := Game.holder_of(CHARM)
 	if not holder.is_empty() and holder.items[Game.SLOT_NECK] != CHARM:
 		out.append({"n": "(The shell charm only works worn at the neck.)"})
-	out.append({"n": "(A party that can all breathe under water can go down: Thuug, and whoever wears a breath charm. The others could wait at the Gull and Anchor.)"})
+	out.append({"n": "(Whoever can breathe under water can go down, Thuug and whoever wears a breath charm, as long as the host is among them. The others wait by the sump.)"})
 	return out
+
+
+## Those who can't breathe under water stay by the sump (story "sump_wait", in party order).
+static func _split_at_sump() -> void:
+	var waiting: Array = []
+	Game.story["sump_order"] = Game.party.map(func(c): return c.name)
+	for c in Game.party.duplicate():
+		if not can_breathe(c):
+			waiting.append(c)
+			Game.party.erase(c)
+	Game.story["sump_wait"] = waiting
+
+
+## The divers are back up (or the party woke after a wipe): those waiting by the sump join again,
+## in the order they had. Returns a line, or "".
+static func rejoin() -> String:
+	var waiting: Array = Game.story.get("sump_wait", [])
+	if waiting.is_empty():
+		Game.story.erase("sump_wait")
+		Game.story.erase("sump_order")
+		return ""
+	var order: Array = Game.story.get("sump_order", [])
+	for c in waiting:
+		Game.update_derived(c)
+	Game.party.append_array(waiting)
+	Game.party.sort_custom(func(a, b): return order.find(a.name) < order.find(b.name))
+	Game.story.erase("sump_wait")
+	Game.story.erase("sump_order")
+	var names: Array = waiting.map(func(c): return _first(c))
+	return "%s %s waiting by the sump, and join%s you again." % [_and(names), "was" if names.size() == 1 else "were", "s" if names.size() == 1 else ""]
 
 
 static func _remains() -> Array:
@@ -439,7 +490,9 @@ static func _open_gate() -> Array:
 # ---------------------------------------------------------------- effects
 
 static func apply(fx: String) -> void:
-	if fx == "through":
+	if fx == "sump_split":
+		_split_at_sump()
+	elif fx == "through":
 		# Over the rubble of the breach, to its other side.
 		var outside := Game.pos.y > BREACH_CELL.y
 		Game.pos = BREACH_CELL + Vector2i(0, -1 if outside else 1)
