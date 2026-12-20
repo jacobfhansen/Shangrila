@@ -2030,6 +2030,16 @@ func _founders() -> void:
 	m.current._dialog("The Temple of the Hours", AubermontData.temple(), "aubermont", "temple")
 	await _drive(m.current, [0, 0, 0, 0], "61a_choir")
 	print("founders: choir ", FoundersNight.members("choir").map(func(c): return c.name), " practising ", FoundersNight.feast().practice, " days left ", AubermontData.days_left())
+	# Two voices in training practise together: two evenings, two days, not four.
+	var saved: Dictionary = FoundersNight.feast().duplicate(true)
+	var d0 := Game.day
+	FoundersNight.apply("trial:Joss Harrow")
+	FoundersNight.apply("trial:Maera Vell")
+	FoundersNight.apply("practice")
+	FoundersNight.apply("practice")
+	print("founders: two singers, two evenings: ", Game.day - d0, " days, choir ", FoundersNight.feast().places, " still practising ", FoundersNight.feast().practice)
+	Game.day = d0
+	Game.story["feast"] = saved
 	if FoundersNight.members("choir").is_empty():   # every audition failed: a singer anyway, to see the night
 		for ch in Game.party:
 			if ch.race == Game.HUMAN or ch.race == Game.AELDROE:

@@ -4,7 +4,8 @@ extends RefCounted
 ## This year House Morvane hosts the Founders' table. The party splits across the ways in, each
 ## with its own limits, and meets at the iron door under the old tower:
 ##   choir    two hooded voices (Humans or Aeldroe), Sister Amsel's; an audition (Talk or Lore,
-##            one try each) and two evenings of practice at dusk, a day of the countdown each
+##            one try each), then two evenings of practice at dusk, a day of the countdown each;
+##            everyone in training practises together, so two singers cost no more than one
 ##   guests   two chairs at the Aldanes' end of the table, once Ysolde hears something true
 ##   porters  up to four (no Nisk), carrying the black ship's crates in the night before
 ##   swords   any number, signed on with the Aldanes' captain once they arm (the Lion token helps)
@@ -36,6 +37,11 @@ static func _and(names: Array) -> String:
 	if names.size() < 2:
 		return "".join(names)
 	return ", ".join(names.slice(0, -1)) + " and " + str(names[-1])
+
+
+## "two evenings to go", "one evening to go".
+static func _to_go(n: int) -> String:
+	return "one evening to go" if n == 1 else "%s evenings to go" % (["no", "one", "two", "three"][n] if n < 4 else str(n))
 
 
 static func _cap(t: String) -> String:
@@ -73,22 +79,26 @@ static func found(route: String) -> bool:
 	return false
 
 
-## Scene effects: feast:ROUTE:NAME (a place), practice:NAME (an evening at the temple: a day goes
-## by, and after PRACTICE evenings the voice is taken on), night (Founders' Night was played).
+## Scene effects: feast:ROUTE:NAME (a place), trial:NAME (taken on to practise), practice (an
+## evening at the temple for everyone in training: a day goes by, and after PRACTICE evenings
+## each voice is taken on).
 static func apply(fx: String) -> String:
 	if fx.begins_with("feast:"):
 		var p := fx.split(":")
 		feast().places[p[2]] = p[1]
 		return ""
-	if fx.begins_with("practice:"):
-		var nm := fx.substr(9)
-		var n: int = int(feast().practice.get(nm, 0)) + 1
-		feast().practice[nm] = n
+	if fx.begins_with("trial:"):
+		feast().practice[fx.substr(6)] = 0
+		return ""
+	if fx == "practice":
 		var lines := Game.pass_days(1)
-		if n >= PRACTICE:
-			feast().places[nm] = "choir"
-			feast().practice.erase(nm)
-			lines.append("(%s has a place in the choir: a hooded voice at the Morvanes' table on Founders' Night.)" % nm.split(" ")[0])
+		for nm in feast().practice.keys():
+			var n: int = int(feast().practice[nm]) + 1
+			feast().practice[nm] = n
+			if n >= PRACTICE:
+				feast().places[nm] = "choir"
+				feast().practice.erase(nm)
+				lines.append("(%s has a place in the choir: a hooded voice at the Morvanes' table on Founders' Night.)" % str(nm).split(" ")[0])
 		return "\n".join(lines)
 	return ""
 
@@ -133,6 +143,19 @@ static func summary() -> Array:
 	return out
 
 
+## For the quest log's pinned list: each in the party as [first name, short way in ("" for
+## none), practising]. Empty when there's nothing to show (no way in found, or the night is over).
+const SHORT := {"choir": "choir", "guests": "guest", "porters": "porter", "swords": "sword", "below": "Below"}
+
+
+static func roster() -> Array:
+	if q("aub_night") != "" or AubermontData.passed() or not ROUTES.any(func(r): return found(r)):
+		return []
+	return Game.party.map(func(c):
+		var r := route_of(c)
+		return [_first(c), SHORT.get(r, ""), feast().practice.has(c.name)])
+
+
 static func _limit_words(r: String) -> String:
 	match r:
 		"choir": return "two hooded voices, Humans or Aeldroe"
@@ -149,11 +172,11 @@ static func _how(r: String) -> String:
 		"choir":
 			var trial: Array = []
 			for nm in feast().practice:
-				trial.append("%s %d of %d evenings" % [str(nm).split(" ")[0], int(feast().practice[nm]), PRACTICE])
+				trial.append("%s, %s" % [str(nm).split(" ")[0], _to_go(PRACTICE - int(feast().practice[nm]))])
 			if not trial.is_empty():
-				return "Practising: %s. Sister Amsel's choir practises at dusk." % _and(trial)
+				return "Practising: %s. Sister Amsel's choir practises at dusk, everyone together." % _and(trial)
 			if members(r).size() < LIMIT.choir:
-				return "Offer a voice to Sister Amsel at the Temple of the Hours: an audition, then %d evenings' practice at dusk." % PRACTICE
+				return "Offer a voice to Sister Amsel at the Temple of the Hours: an audition, then %d evenings' practice at dusk (both voices together)." % PRACTICE
 		"guests":
 			if members(r).is_empty():
 				return "Bring Ysolde something true about the Morvanes." if q("aub_ysolde") != "" else ""
@@ -208,14 +231,15 @@ static func choir() -> Dictionary:
 	var opts: Array = []
 	var days := AubermontData.days_left()
 	var taken: int = members("choir").size() + feast().practice.size()
+	var training: Array = []
 	for nm in feast().practice:
-		var c := _char(nm)
-		if c.is_empty():
-			continue
-		if days >= 1:
-			opts.append({"t": "Stay for practice at dusk (%s: %d of %d evenings)." % [_first(c), int(feast().practice[nm]), PRACTICE], "silent": true, "after": [
-				{"n": "The choir practises in the cold of the nave as the light goes: twelve hooded shapes, and %s among them, learning the old Founders' hymns by heart." % _first(c)},
-				_fx("practice:" + nm), {"dyn": choir}]})
+		if not _char(nm).is_empty():
+			training.append("%s, %s" % [str(nm).split(" ")[0], _to_go(PRACTICE - int(feast().practice[nm]))])
+	if not training.is_empty() and days >= 1:
+		var who: Array = feast().practice.keys().filter(func(nm): return not _char(nm).is_empty()).map(func(nm): return str(nm).split(" ")[0])
+		opts.append({"t": "Stay for practice at dusk (%s). A day goes by." % "; ".join(training), "silent": true, "after": [
+			{"n": "The choir practises in the cold of the nave as the light goes: twelve hooded shapes, and %s among them, learning the old Founders' hymns by heart." % _and(who)},
+			_fx("practice"), {"dyn": choir}]})
 	if taken < LIMIT.choir and days >= PRACTICE and not _singers().is_empty():
 		opts.append({"t": "Offer a voice for the choir.", "silent": true, "after": [{"dyn": _choir_who}]})
 	if taken < LIMIT.choir and days >= PRACTICE and _singers().is_empty() and not _free("choir").is_empty():
@@ -254,7 +278,7 @@ static func _audition(nm: String) -> Dictionary:
 	var k := LehanQuests.key_of(c)
 	var only: Array = [k] if k != "" else []
 	var passed: Array = [{"s": "amsel", "a": "after a long moment", "t": "Yes. Yes, that will do. Come at dusk, and keep coming. Two evenings, and you'll know the hymns well enough not to shame me."},
-		_fx("practice:" + nm), {"n": "(%s sang through the first evening's practice. One more evening at dusk, and the place in the choir is %s.)" % [_first(c), "kept"]},
+		_fx("trial:" + nm), {"n": "(%s is taken on to practise: two evenings at dusk, with whoever else is in training, and the place in the choir is kept.)" % _first(c)},
 		{"dyn": choir}]
 	var failed: Array = [{"s": "amsel", "a": "kindly", "t": "Not this year, I think. The Founders' hymns are hard, and the Morvanes have good ears."},
 		{"dyn": choir}]

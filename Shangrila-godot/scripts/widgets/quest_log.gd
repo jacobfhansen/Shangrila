@@ -151,8 +151,12 @@ func _heat(on: bool) -> void:
 		ch.queue_free()
 	heat_strip.visible = on
 	var r := TEXT_RECT
+	var places := FoundersNight.roster() if on else []
+	var rows := ceili(places.size() / 3.0)
+	var h := STRIP_H + (22 + rows * 18 if rows > 0 else 0)
 	if on:
-		r = Rect2(r.position + Vector2(0, STRIP_H), r.size - Vector2(0, STRIP_H))
+		r = Rect2(r.position + Vector2(0, h), r.size - Vector2(0, h))
+		Ui.place(heat_strip, Rect2(TEXT_RECT.position, Vector2(TEXT_RECT.size.x, h)))
 	Ui.place(text, r)
 	if not on:
 		return
@@ -178,11 +182,23 @@ func _heat(on: bool) -> void:
 	var d := -1 if AubermontData.passed() else AubermontData.days_left()
 	var when := "Founders' Night has passed" if d < 0 else "Founders' Night: tonight" if d == 0 else ("Founders' Night: tomorrow" if d == 1 else "Founders' Night in %d days" % d)
 	Ui.label(heat_strip, when, Vector2(0, 22), 12, Ui.DIM, 392)
+	# Who has a place at the feast, pinned: a green tick and the way in, or a cross.
+	if rows > 0:
+		Ui.label(heat_strip, "Places at the feast:", Vector2(0, 40), 12, Ui.GOLD)
+		for i in places.size():
+			var p: Array = places[i]
+			var pos := Vector2((i % 3) * 130.0, 56.0 + (i / 3) * 18.0)
+			if p[1] != "":
+				Ui.label(heat_strip, "✓ %s, %s" % [p[0], p[1]], pos, 13, Color("#8fd07a"), 128)
+			elif p[2]:
+				Ui.label(heat_strip, "… %s, practising" % p[0], pos, 13, Color("#e0c050"), 128)
+			else:
+				Ui.label(heat_strip, "✗ %s" % p[0], pos, 13, Color("#c07060"), 128)
 	var rule := ColorRect.new()
 	rule.color = Color("#a07a40", 0.6)
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	heat_strip.add_child(rule)
-	Ui.place(rule, Rect2(0, STRIP_H - 3, 384, 1))
+	Ui.place(rule, Rect2(0, h - 3, 384, 1))
 	heat_strip.tooltip_text = Ui.tip("Heat: how much the city has noticed you. Asking loudly, being seen at the wrong gates, failed tricks and a robbed dead man raise it; it cools a point for every day you lie low.\nNoticed: people talk. Watched: the hill gate is shut to you. Wanted: the watch stops you in the street.")
 	heat_strip.mouse_filter = Control.MOUSE_FILTER_STOP
 

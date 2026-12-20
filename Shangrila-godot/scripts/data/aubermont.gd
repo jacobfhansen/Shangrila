@@ -157,7 +157,7 @@ static func apply(fx: String) -> String:
 		return join(fx.substr(5))
 	if fx.begins_with("heat:"):
 		return add_heat(int(fx.substr(5)))
-	if fx.begins_with("feast:") or fx.begins_with("practice:"):
+	if fx.begins_with("feast:") or fx.begins_with("trial:") or fx == "practice":
 		return FoundersNight.apply(fx)
 	if fx == "cells":   # a night in the watch-house: a day gone, the heat down to Noticed
 		Game.pass_days(1)
