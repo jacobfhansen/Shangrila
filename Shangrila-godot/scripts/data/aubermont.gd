@@ -845,8 +845,12 @@ static func drain() -> Array:
 	]
 	if q("aub_wick") != "":
 		out.append({"n": "(Three claws: Sasska's mark. Below, Wick said, goes all the way up under the hill.)"})
+		if q("aub_shiphouse") == "smuggles" and q("aub_henne") == "":
+			out.append({"n": "(The same mark as on House Calder's bales. The Calders smuggle with Sasska's people.)"})
 	else:
 		out.append({"n": "(Someone small uses these drains, and marks them.)"})
+		if q("aub_shiphouse") == "smuggles":
+			out.append({"n": "(Three claws, like the chalk on House Calder's bales. Whoever it is, the Calders deal with them.)"})
 	if q("aub_servants") != "":
 		out.append({"n": "(Bett said an old grating runs from the tower cellar down to the drains. From below, then.)"})
 	return out
@@ -926,6 +930,12 @@ const SHIP_PRESS_LINES := {
 
 ## The Calders: merchants. The black ship sails under their pennant; they carry and don't ask, and
 ## they smuggle with Sasska's people. That is what Quayle lies about.
+## Whether the party knows three claws is Sasska's mark: Old Henne said so, or Wick named Sasska
+## and the party has seen the mark by the drain on the hill.
+static func claws_known() -> bool:
+	return q("aub_henne") != "" or (q("aub_wick") != "" and q("aub_drain") != "")
+
+
 static func _shiphouse() -> Array:
 	var host := _host()
 	var out: Array = [
@@ -947,12 +957,15 @@ static func _shiphouse() -> Array:
 			"pass": [{"n": "{who} drifts along the cart. Half the bales carry the Calders' stamp. The other half carry a mark in chalk, small, low down, where a porter's hand would rub it off: three claws."},
 				{"s": "factor", "a": "following the look, and smiling with only his mouth", "t": "Wet cargo. Off the night boats. Every house on this hill has something it doesn't put in the roll."},
 				_fx("q:aub_shiphouse=smuggles"), _fx("xp:%s" % LehanQuests.CHECK_XP),
-				{"n": "(House Calder smuggles with Sasska's people. That's what Quayle lies about. Is it all?)"}],
+				{"n": "(House Calder smuggles with Sasska's people: three claws is her mark. That's what Quayle lies about. Is it all?)" if claws_known()
+					else "(House Calder smuggles: wet cargo off the night boats, marked with three claws. That's what Quayle lies about. Whose mark is that? Someone in the streets or on the docks might know.)"}],
 			"fail": [{"n": "Bales. Wool, by the smell. Quayle watches you watch them."}]})
-	opts.append({"t": "A name. Who paid for the Vigil?", "tip": "Press him: who chartered her?",
-		"lines": SHIP_PRESS_LINES, "try": LehanQuests.attempt("aub_ship_press", "talk", Game.NORMAL),
-		"pass": [{"s": "factor", "t": "A name on paper, and good coin, brought by a man in grey. I don't ask, and I don't say. If you want to know where her crates go, follow them; they don't go to us."}, _fx("heat:1")],
-		"fail": [{"s": "factor", "a": "raising a hand to the guard", "t": "Good day. See them off the drive, Tam."}, _fx("heat:1")]})
+	if q("aub_ship_pressed") == "":
+		opts.append({"t": "A name. Who paid for the Vigil?", "tip": "Press him: who chartered her?",
+			"lines": SHIP_PRESS_LINES, "try": LehanQuests.attempt("aub_ship_press", "talk", Game.NORMAL),
+			"pass": [{"s": "factor", "t": "A name on paper, and good coin, brought by a man in grey. I don't ask, and I don't say. If you want to know where her crates go, follow them; they don't go to us."},
+				_fx("q:aub_ship_pressed=1"), _fx("heat:1")],
+			"fail": [{"s": "factor", "a": "raising a hand to the guard", "t": "Good day. See them off the drive, Tam."}, _fx("heat:1")]})
 	opts.append({"t": "Walk on.", "silent": true, "after": []})
 	out.append({"choice": "shiphouse", "options": opts})
 	return out
@@ -1398,6 +1411,8 @@ static func _henne() -> Array:
 		out.append({"s": "henne", "t": "And if you're looking for Sasska, you're not, because nobody is. But her lot come and go under the wharves at low tide, where the drains open on the water. You'll see her claw marks on the piles, if you look."})
 		out.append(_fx("q:aub_henne=told"))
 		out.append({"n": "(The Tidefolk of the mudflats, drowned in one night \"when the old king was angry\". And Sasska's smugglers use the drains that open under the wharves.)"})
+		if q("aub_shiphouse") == "smuggles":
+			out.append({"n": "(Claw marks: three claws, like the chalk on House Calder's bales. The Calders smuggle with Sasska's people.)"})
 	else:
 		out.append({"s": "henne", "t": "Still nothing biting. There never is. Mind the planks on your way back."})
 	return out

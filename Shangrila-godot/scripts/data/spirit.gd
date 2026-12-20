@@ -159,7 +159,8 @@ static func lore() -> Array:
 	if q("aub_crates") == "morvane":
 		out.append({"title": "Where the crates went", "text": "The night before Founders' Night, Wat watched the carts go up the cart road, past the Calders' yard and the Hollins', and in at the back of House Morvane."})
 	if q("aub_shiphouse") == "smuggles":
-		out.append({"title": "House Calder", "text": "They carry and don't ask, and smuggle with Sasska's people: three claws chalked on their bales. Their factor lies about it."})
+		out.append({"title": "House Calder", "text": "They carry and don't ask, and smuggle with Sasska's people: three claws chalked on their bales. Their factor lies about it."
+			if AubermontData.claws_known() else "They carry and don't ask, and smuggle: wet cargo off the night boats, marked with three claws in chalk. Whose mark? Their factor lies about it."})
 	if q("aub_wheel") == "ruined":
 		out.append({"title": "House Ferrant", "text": "Nearly ruined, and hiding it. They own the north road's toll and note everyone from Lehan, whose council owes them. The feast is to seal a match with the Aldanes. Aldric reads in their library."})
 	if q("aub_lions") == "plot":
